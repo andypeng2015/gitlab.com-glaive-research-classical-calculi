@@ -1,0 +1,10 @@
+[custom.all.classical-calculi]
+type = "local"
+path = "."
+ipkg = "classical-calculi.ipkg"
+test = "test/test.ipkg"
+
+[custom.all.classical-calculi-test]
+type = "local"
+path = "test"
+ipkg = "test.ipkg"
