@@ -1,5 +1,7 @@
 import Simple.CBV.Term
+import Simple.CBV.Shift
 import Data.List.Elem
+import Ctxs.Subset
 
 -- Types
 BOOL : Ty 
@@ -8,10 +10,76 @@ BOOL = Sum One One
 Maybe : Ty -> Ty 
 Maybe a = Sum One a 
 
--- Helper functions 
-lam : {g, d : List Ty} -> {a, b : Ty} -> Term (a::g) b d -> Term g (Imp a b) d
-lam t = Val $ Lam $ C (renameTerm ids wk t) (CoVar Here)
+Nothing : {a : Ty} ->  Term g (Maybe a) d  
+Nothing = Val $ Inl Init 
 
+Just : {a : Ty} -> Value g a d -> Term g (Maybe a) d  
+Just t = Val $ Inr t 
+
+natCase : Cmd [NAT] [Sum One NAT]
+
+merge : {a, b, c : Ty} -> Cmd [a] [c] -> Cmd [b] [c] -> Cmd [Sum a b] [c]
+merge l r = C (Val $ Var Here) (shiftCoTerm $ (MatS l r))
+
+Comp : {a, b, c : Ty} -> Cmd [a] [b] -> Cmd [b] [c] -> Cmd [a] [c]
+Comp c1 c2 = 
+  Let 
+    (shiftCmd {is2 = Cons2 $ ConsR Id} c1) 
+    (shiftCmd {is1 = Cons2 $ ConsR Id} c2) 
+
+idCmd : {a : Ty} -> Cmd [a] [a]
+idCmd = C (Val $ Var Here) (CoVar Here)
+
+maybeElim : {a, b : Ty} -> Cmd [] [b] -> Cmd [a] [b] -> Cmd [Maybe a] [b] 
+maybeElim nothing just = 
+  (C (Val $ Var Here) 
+    (MatS 
+      (shiftCmd nothing) 
+      (shiftCmd $ Comp just idCmd ))) 
+
+-- Morally correct Fix?
+
+Fix : {a : Ty} -> Cmd (a::g) (a::d) -> Cmd g (a::d) 
+Fix c = C (Val $ FixV (shiftCmd c)) (CoVar Here) 
+
+-- 
+natElim :  {a : Ty} -> Cmd [] [a] -> Cmd [(Ten a NAT)] [a] -> Cmd [NAT] [a]
+natElim acc plus = let t = Mu natCase in  
+ Fix
+    (C 
+      (shiftTerm t) 
+      (MatS 
+        (shiftCmd acc)
+        (shiftCmd $ Let {g=[a, NAT]} {d=[a]} {b=(Ten a NAT)} 
+          (shiftCmd $ 
+            (C {g=[a, NAT]} {d=[Ten a NAT]} (Val $ Pair (Var $ Here) (Var $ There Here)) (CoVar Here)))  
+          (shiftCmd plus))))
+
+
+lam : {a, b : Ty} -> Term (a::g) b d -> Term g (Imp a b) d
+lam t =
+  Val $ Lam $ C (shiftTerm t) (CoVar Here)
+
+-- App can't be implemented without a way to lower a term?
+Down : Term g a d -> Value g a d 
+
+app : {a, b : Ty} -> Term g (Imp a b) d -> Term g a d -> Term g b d
+app t u =
+  Mu $
+    C (shiftTerm t) (AppC (shiftValue $ Down u) (CoVar Here))
+
+ImpL : {a, b : Ty} -> Cmd (b::g) d -> Cmd g (a::d) ->  Cmd (Imp a b::g)  d
+ImpL c1 c2 = 
+  C 
+    (Val $ Var Here) 
+    (AppC (shiftValue $ Down $ Mu $ c2) (shiftCoTerm $ Mut c1)) 
+
+ImpR : {a, b : Ty} -> Cmd (a::g) (b::d) -> Cmd g (Imp a b :: d)
+ImpR c =
+  C (shiftTerm $ Val $ Lam c) (CoVar Here)
+
+
+-- Helper functions 
 -- Examples
 
 swapPair : Cmd [Ten NAT BOOL] [Ten BOOL NAT]
@@ -37,48 +105,3 @@ ifte =
       (C (Val Zero) (CoVar Here))
       (C (Val (Succ Zero)) (CoVar Here)))
 
---head : Cmd [LIST] [Maybe NAT]
---head = C 
---  (Val $ Var Here)
---  (CaseList 
---    (C (Val $ Inl {y = One} Init) (CoVar Here)) 
---    (C (Val $ Inr {x = NAT} $ Var Here) (CoVar $  Here)))
-
---sum : Cmd [LIST] [NAT] 
---sum = C 
---  (Val $ Var Here)
---  (CaseList 
---    (C (Val $ Inl {y = NAT} Zero) (CoVar Here)) 
---    (C (Val $ Inr {x = NAT} $ Var Here) (CoVar $  Here)))
-
-let_ : {g, d : List Ty} -> {a, b : Ty} -> Term g a d -> Term (a::g) b d -> Term g b d    
-let_ t u = Mu $ C (renameTerm ids wk t) 
-                  (?mm $ C (renameTerm ids wk u) (CoVar Here))
-
---testSwap : let x = stepIter termSwap in x = C (Val (Pair (Succ Zero) Zero)) (CoVar Here)
---testSwap = Refl
-
---letRec : {g, d : List Ty} -> {a, b : Ty} -> Term (a::g) a d -> Term (a::g) b d -> Term g b d
---letRec t u = Mu' $ C (renameTerm ids wk t) 
---              (?muts $ C (renameTerm ids wk u) (CoVar Here))
-
-
-
--- TODO: functions on Nat to define
--- ¬ 0 
--- < n
--- add
--- odd/even
-
--- TODO: functions on List
--- length
--- append
-
--- TODO: functions on streams
--- take n 
-
-
---cata : {x : Ty} -> Cmd [Maybe x, p] [x] -> Term [NAT, p] x [] -> Cmd [NAT, p] [x]
--- cata c t = C t (MatS ?xs ?xss) 
-
---((f a, p) -> a) -> (Mu f, p) -> a

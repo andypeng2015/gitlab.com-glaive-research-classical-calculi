@@ -1,10 +1,11 @@
 module Simple.CBV.Term
 
 import Data.List.Elem
+import Ctxs.Thin 
 
 public export
 data Ty = 
-  A | Imp Ty Ty | Ten Ty Ty | Sum Ty Ty | NAT | One | LIST | Not Ty 
+  A | Imp Ty Ty | Ten Ty Ty | Sum Ty Ty | NAT | One | LIST 
 
 public export 
 Ctx : Type 
@@ -27,13 +28,14 @@ mutual
     Pair : Value g a d -> Value g b d -> Value g (Ten a b) d
     Inl : {x, y : Ty} -> Value g x d -> Value g (Sum x y) d
     Inr : {x, y : Ty} -> Value g y d -> Value g (Sum x y) d
-    Lam : Cmd (a::g) (b::d) -> Value g (Imp a b) d
---    NotV : CoTerm g e d -> Value g (Not e) d 
+    Lam  : Cmd (a::g) (b::d) -> Value g (Imp a b) d
+    FixV : Cmd (a::g) (a::d) -> Value g a d
+
     Init : Value g One d 
     Zero : Value g NAT d 
     Succ : Value g NAT d -> Value g NAT d 
-    NilV : Value g LIST d
-    ConsV : Value g NAT d -> Value g LIST d -> Value g LIST d 
+    Nil : Value g LIST d
+    Cons : Value g NAT d -> Value g LIST d -> Value g LIST d 
 
   public export
   data CoTerm : Ctx -> Ty -> Ctx -> Type where
@@ -43,32 +45,19 @@ mutual
     MatP  : {x, y : Ty} -> Cmd (x::y::g) d -> CoTerm g (Ten x y) d
     MatS  : {x : Ty} -> Cmd (x::g) d -> Cmd (y::g) d -> CoTerm g (Sum x y) d 
     AppC  : Value g a d -> CoTerm g b d -> CoTerm g (Imp a b) d
---    NotC : Term g a d -> CoTerm g (Not a) d 
     CaseList : Cmd g d
             -> Cmd (NAT :: LIST :: g) d
             -> CoTerm g LIST d
 
 public export
-data Thin : Ctx -> Ctx -> Type where 
-  Stop : Thin [][] 
-  Drop : Thin g d -> Thin (a :: g) d
-  Keep : Thin g d -> Thin (a :: g) (a :: d)
-
-public export
 data Env : Ctx -> Ctx -> Ctx -> Type where 
-  Nil  : Env g [] d 
-  Cons : Env g g' d -> Value g a d -> Env g (a::g') d 
+  NilV  : Env g [] d 
+  ConsV : Env g g' d -> Value g a d -> Env g (a::g') d 
 
 public export
 data CoEnv : Ctx -> Ctx -> Ctx -> Type where 
   NilC  : CoEnv g d Nil 
   ConsC : CoEnv g d d' -> CoTerm g a d -> CoEnv g d (a :: d') 
-
-renVar : Thin g g' -> Elem a g' -> Elem a g
-renVar Stop v = v
-renVar (Drop x) v = There $ renVar x v
-renVar (Keep x) Here = Here
-renVar (Keep x) (There y) = There $ renVar x y
 
 mutual
   export
@@ -93,8 +82,9 @@ mutual
   renameValue _ _ Zero = Zero
   renameValue tht thc (Succ t) = Succ $ renameValue tht thc t 
   renameValue _ _ Init = Init
-  renameValue _ _ NilV = NilV
-  renameValue tht thc (ConsV a m) = ?renameValue_missing_case_3
+  renameValue _ _ Nil = Nil
+  renameValue tht thc (Cons a m) = Cons (renameValue tht thc a) (renameValue tht thc m)
+  renameValue tht thc (FixV c) =  FixV $ rename (Keep tht) (Keep thc) c
 
   renameCoTerm : Thin g g' -> Thin d d' -> CoTerm g' a d' -> CoTerm g a d 
   renameCoTerm tht thc (CoVar x)  = CoVar $ renVar thc x  
@@ -106,18 +96,9 @@ mutual
   renameCoTerm tht thc (CaseList a m) 
     = CaseList (rename tht thc a) (rename (Keep (Keep tht)) thc m)
 
-public export
-ids : {g : Ctx} -> Thin g g
-ids {g = []} = Stop
-ids {g = (x :: xs)} = Keep (ids {g=xs})
-
-public export
-wk : {g : Ctx} -> Thin (v :: g) g
-wk = Drop ids
-
 leftAct : {d : Ctx} -> Env g g' d -> Thin sig g -> Env sig g' d 
-leftAct [] env = []
-leftAct (Cons sig t) th = Cons (leftAct sig th) (renameValue th ids t)
+leftAct NilV env = NilV
+leftAct (ConsV sig t) th = ConsV (leftAct sig th) (renameValue th ids t)
 
 rightAct : {g : Ctx} -> CoEnv g d d' -> Thin sig d -> CoEnv g sig d' 
 rightAct NilC env = NilC
@@ -127,7 +108,7 @@ dropS : {g, d : Ctx} -> Env g g' d -> Env (a :: g) g' d
 dropS sub = leftAct sub wk 
 
 keepS : {g, d : Ctx} -> Env g g' d -> Env (a :: g) (a :: g') d 
-keepS sub = Cons (dropS sub) (Var Here)
+keepS sub = ConsV (dropS sub) (Var Here)
 
 dropC : {g, d : Ctx} -> CoEnv g d d' -> CoEnv g (a :: d) d' 
 dropC sub = rightAct sub wk 
@@ -139,17 +120,13 @@ public export
 wkL : {g, d : Ctx} -> Value g x d -> Value (y :: g) x d
 wkL v = renameValue wk ids v 
 
-wkCmdL : {g, d : Ctx} -> Cmd g d -> Cmd (y :: g) d
-
-wkCmdR : {g, d : Ctx} -> Cmd g d -> Cmd g (y :: d)
-
 public export
 wkVR : {g, d : Ctx} -> Value g x d -> Value g x (a::d)
 wkVR v = renameValue ids wk v 
 
 wkR : {g, d : Ctx} -> Env g g' d -> Env g g' (v :: d)
-wkR [] = []
-wkR (Cons env v) = Cons (wkR env) (renameValue ids wk v)
+wkR NilV = NilV
+wkR (ConsV env v) = ConsV (wkR env) (renameValue ids wk v)
 
 wkRC : {g, d : Ctx} -> CoEnv g d d' -> CoEnv (v::g) d d'
 wkRC NilC = NilC
@@ -157,7 +134,7 @@ wkRC (ConsC env v) = ConsC (wkRC env) (renameCoTerm wk ids v)
 
 public export
 idSub : {g, d : Ctx} -> Env g g d 
-idSub {g = []} = [] 
+idSub {g = []} = NilV 
 idSub {g = (x :: xs)} = keepS $ idSub {g = xs} 
 
 public export
@@ -165,10 +142,12 @@ idCoSub : {g, d : Ctx} -> CoEnv g d d
 idCoSub {d = []} = NilC 
 idCoSub {d = (x :: xs)} = keepC $ idCoSub {d = xs} 
 
+public export
 subVar : Env g g' d -> Elem a g' -> Value g a d
-subVar (Cons x y) Here = y 
-subVar (Cons y z) (There x) = subVar y x  
+subVar (ConsV x y) Here = y 
+subVar (ConsV y z) (There x) = subVar y x  
 
+public export
 subCoVar : CoEnv g d d' -> Elem a d' -> CoTerm g a d
 subCoVar (ConsC x y) Here = y 
 subCoVar (ConsC y z) (There x) = subCoVar y x 
@@ -193,8 +172,9 @@ mutual
   substValue _ _ Zero = Zero
   substValue subt subc (Succ t) = Succ $ substValue subt subc t 
   substValue _ _ Init = Init
-  substValue _ _ NilV = NilV
-  substValue subt subc (ConsV a m) = ConsV (substValue subt subc a) (substValue subt subc m)
+  substValue _ _ Nil = Nil
+  substValue subt subc (Cons a m) = Cons (substValue subt subc a) (substValue subt subc m)
+  substValue subt subc (FixV c) = FixV $ subst (wkR (keepS subt)) (wkRC (keepC subc)) c
 
   substCoTerm : {g, d, d', g' : Ctx} -> {a : Ty} -> Env g g' d -> CoEnv g d d' -> CoTerm g' a d' -> CoTerm g a d 
   substCoTerm subt subc (CoVar x)  = subCoVar subc x 
@@ -203,19 +183,21 @@ mutual
   substCoTerm subt subc (MatP x)   = MatP $ subst (keepS (keepS subt)) (wkRC (wkRC subc)) x
   substCoTerm subt subc (MatS x y) = MatS (subst (keepS subt) (wkRC subc) x) (subst (keepS subt) (wkRC subc) y) 
   substCoTerm subt subc (AppC x y) = AppC (substValue subt subc x) (substCoTerm subt subc y) 
-  substCoTerm subt subc (CaseList a m) = CaseList ?xx ?substCoTerm_missing_case_1
+  substCoTerm subt subc (CaseList a m) = CaseList (subst subt subc a) (subst (keepS (keepS subt)) (wkRC (wkRC subc)) m) 
 
 public export
 subst1 : {g, d : Ctx} -> {a : Ty} -> Cmd (a::g) d -> Value g a d -> Cmd g d
-subst1 c v = subst (Cons idSub v) idCoSub c 
+subst1 c v = subst (ConsV idSub v) idCoSub c 
 
-subst2 : {g, d : Ctx} -> {a : Ty} -> Cmd (a::b::g) d 
+subst2 : {g, d : Ctx} -> {a, b : Ty} -> Cmd (a::b::g) d 
     -> Value g a d -> Value g b d -> Cmd g d
+subst2 c v1 v2 = subst (ConsV (ConsV idSub v2) v1) idCoSub c 
 
 public export
 cosubst1 : {g, d : Ctx} -> {a : Ty} -> Cmd g (a::d) -> CoTerm g a d -> Cmd g d
 cosubst1 c co = subst idSub (ConsC idCoSub co) c
 
+public export
 subCmd : {g, d : Ctx} -> {b : Ty} 
     -> Cmd g (b :: d) -> Cmd (b :: g) d -> Cmd g d
 subCmd c1 c2 = subst idSub (ConsC idCoSub (Mut c2)) c1
@@ -225,13 +207,15 @@ reduce : {g, d : Ctx} -> Cmd g d -> Maybe (Cmd g d)
 reduce (Let l r) = Just $ subCmd l r 
 reduce (C (Mu   c)       e )           = Just $ cosubst1 c e
 reduce (C (Val  v) (Mut  c))           = Just $ subst1 c v
+reduce (C (Val (FixV c)) co)           =  let v = FixV c in
+  Just $ cosubst1 (subst1 c (wkVR v)) co
 reduce (C (Val (Pair t u)) (MatP c))   = Just $ subst1 (subst1 c (wkL t)) u 
 reduce (C (Val (Inl v)) (MatS l _))    = Just $ subst1 l v 
 reduce (C (Val (Inr v)) (MatS _ r))    = Just $ subst1 r v
 reduce (C (Val (Lam c)) (AppC t e))    = Just $ cosubst1 (subst1 c (wkVR t)) e
 reduce (C (Val v) Empty) = Nothing 
-reduce (C (Val NilV) (CaseList acc _)) = Just $ acc
-reduce (C (Val (ConsV x y)) (CaseList _ mult)) = Just $ subst2 mult x y 
+reduce (C (Val Nil) (CaseList acc _)) = Just $ acc
+reduce (C (Val (Cons x y)) (CaseList _ mult)) = Just $ subst2 mult x y 
 reduce _ = Nothing 
 
 public export
@@ -247,63 +231,5 @@ public export
 stepIter : {g, d : List Ty} -> Cmd g d -> Cmd g d
 stepIter = iter reduce
 
-wkCoL : CoTerm g a d -> CoTerm (x::g) a d
-wkCoR : CoTerm g a d -> CoTerm g a (x::d)
 
-
-merge : {a, b, c : Ty} -> Cmd [a] [c] -> Cmd [b] [c] -> Cmd [Sum a b] [c]
-merge l r = C (Val $ Var Here) (wkCoL $ (MatS l r))
-
--- backwards, it should deconstruct the Nat first
-natElim :  {a : Ty} -> Cmd [] [a] -> Cmd [a, NAT] [a] -> Cmd [NAT] [a]
-natElim acc plus = 
-  Let (wkCmdR $ wkCmdL acc) 
-    (Let (wkCmdR plus) (C ?xxs ?yy))
-
-natCase : Cmd [NAT] [Sum One NAT]
-
-swapCoR : CoTerm g ty (a::b::d) -> CoTerm g ty (b :: a :: d)
-
-Maybe : Ty -> Ty 
-Maybe a = Sum One a 
-
-Nothing : {a : Ty} ->  Term g (Maybe a) d  
-Nothing = Val $ Inl Init 
-
-Just : {a : Ty} -> Value g a d -> Term g (Maybe a) d  
-Just t = Val $ Inr t 
-
-
-
-maybeElim : {a, b : Ty} -> Cmd [] [b] -> Cmd [a] [b] -> Cmd [Maybe a] [b] 
-maybeElim nothing just = 
-  Let (C (Val $ Var Here) 
-    (MatS 
-      (?wks $ wkCmdL $ wkCmdR $ nothing) 
-      ?r)) ?bx 
-
-natElim' :  {a : Ty} -> Cmd [] [a] -> Cmd [a, NAT] [a] -> Cmd [NAT] [a]
-natElim' acc plus = 
-  Let (C (Val $ Var Here) 
-    (swapCoR $ wkCoR $ wkCoL $ Mut $ natCase)) 
-      (C (Val $ Var Here) 
-        (MatS 
-          (wkCmdL $ wkCmdL (wkCmdL acc)) 
-          ?c2))
-
--- split NAT into Z or NAT 
--- feed Zero to acc
--- feed NAT to plus (??)
--- try Maybe Elim first!
--- then the missing variable is given by the letrec 
--- try a version with two outputs/inputs
-
---    NatRec : 
---  pnatElim : (() -> a) -> ((a, Nat) -> a) -> Nat -> a 
---  pnatElim z s = pfix (\(nat, rem) =>
---    (z +++ (\a => s (rem, a))) $ natCase nat) 
-
---  pnatElim' : (() -> a) -> ((Nat, a) -> a) -> Nat -> a 
---  pnatElim' z s = pfix 
---    (((z . fst) +++ s) . distL . first natCase)
 
