@@ -3,6 +3,7 @@ module Simple.CBV.Shift
 import Data.List.Elem 
 import Ctxs.Subset
 import Simple.CBV.Term
+import Simple.CBV.Ty
 
 mutual
   public export
@@ -30,6 +31,7 @@ mutual
   shiftValue {is1} {is2} (Lam c)     = Lam $ shiftCmd {is1=Cons2 is1} {is2=Cons2 is2} c
 --  shiftValue             (MatR c1 c2) = MatR (shiftCmd c1) (shiftCmd c2)
   shiftValue {is1} {is2} (FixV v) = FixV $ shiftCmd {is1=Cons2 is1} {is2=Cons2 is2} v
+  shiftValue (In v) = In $ shiftValue v
 
   public export
   shiftCoTerm : {auto is1 : IsSubset g g1} -> {auto is2 : IsSubset d d1} -> CoTerm g a d -> CoTerm g1 a d1
@@ -42,5 +44,6 @@ mutual
   shiftCoTerm             (AppC t e)   = AppC (shiftValue t) (shiftCoTerm e)
 --  shiftCoTerm             (Prjl e1)    = Prjl $ shiftCoTerm e1
 --  shiftCoTerm             (Prjr e2)    = Prjr $ shiftCoTerm e2
+  shiftCoTerm {is1} (Out c) = Out $ shiftCmd {is1=Cons2 is1} c
 
 
