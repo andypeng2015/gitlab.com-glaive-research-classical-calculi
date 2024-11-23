@@ -23,4 +23,3 @@ idThin {g = (S k)} = idThin
 public export
 wk : {n : _} -> Thin (S n) n
 wk = Drop idThin 
-

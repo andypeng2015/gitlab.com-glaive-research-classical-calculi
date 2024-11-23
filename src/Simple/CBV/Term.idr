@@ -4,7 +4,7 @@ import Simple.CBV.Ty
 import Data.List.Elem
 import Ctxs.Thin
 import Data.Fin 
-
+import Ctxs.Run 
 
 public export 
 Ctx : Nat -> Type 
@@ -22,15 +22,15 @@ mutual
     Mu   : Cmd g (a::d) -> Term g a d
 
   public export
-  data Value : Ctx n -> Ty n -> Ctx n -> Type where    
+  data Value : Ctx n -> Ty n -> Ctx n -> Type where
     Var  : Elem a g -> Value g a d
     Pair : Value g a d -> Value g b d -> Value g (Ten a b) d
     Inl : {x, y : Ty n} -> Value g x d -> Value g (Sum x y) d
     Inr : {x, y : Ty n} -> Value g y d -> Value g (Sum x y) d
     Lam  : Cmd (a::g) (b::d) -> Value g (Imp a b) d
     FixV : Cmd (a::g) (a::d) -> Value g a d
+    Triv : Value g One d 
 
-    Init : Value g One d 
     Zero : Value g NAT d 
     Succ : Value g NAT d -> Value g NAT d 
     Nil : Value g LIST d
@@ -83,7 +83,7 @@ mutual
   renameValue tht thc (Lam x)    = Lam $ rename (Keep tht) (Keep thc) x
   renameValue _ _ Zero = Zero
   renameValue tht thc (Succ t) = Succ $ renameValue tht thc t 
-  renameValue _ _ Init = Init
+  renameValue _ _ Triv = Triv
   renameValue _ _ Nil = Nil
   renameValue tht thc (Cons a m) = Cons (renameValue tht thc a) (renameValue tht thc m)
   renameValue tht thc (FixV c) =  FixV $ rename (Keep tht) (Keep thc) c
@@ -109,32 +109,35 @@ rightAct NilC env = NilC
 rightAct (ConsC sig t) th = ConsC (rightAct sig th) (renameCoTerm ids th t)
 
 dropS : {g, d : Ctx n} -> Env g g' d -> Env (a :: g) g' d 
-dropS sub = leftAct sub wk 
+dropS sub = leftAct sub DropT 
 
 keepS : {g, d : Ctx n} -> Env g g' d -> Env (a :: g) (a :: g') d 
 keepS sub = ConsV (dropS sub) (Var Here)
 
 dropC : {g, d : Ctx n} -> CoEnv g d d' -> CoEnv g (a :: d) d' 
-dropC sub = rightAct sub wk 
+dropC sub = rightAct sub DropT 
 
 keepC : {g, d : Ctx n} -> CoEnv g d d' -> CoEnv g (a :: d) (a :: d')
 keepC env = ConsC (dropC env) (CoVar Here)
 
 public export
 wkL : {g, d : Ctx n} -> Value g x d -> Value (y :: g) x d
-wkL v = renameValue wk ids v 
+wkL v = renameValue DropT ids v 
+
+wkCL : {g, d : Ctx n} -> CoTerm g x d -> CoTerm (y :: g) x d
+wkCL v = renameCoTerm DropT ids v 
 
 public export
 wkVR : {g, d : Ctx n} -> Value g x d -> Value g x (a::d)
-wkVR v = renameValue ids wk v 
+wkVR v = renameValue ids DropT v 
 
 wkR : {g, d : Ctx n} -> Env g g' d -> Env g g' (v :: d)
 wkR NilV = NilV
-wkR (ConsV env v) = ConsV (wkR env) (renameValue ids wk v)
+wkR (ConsV env v) = ConsV (wkR env) (renameValue ids DropT v)
 
 wkRC : {g, d : Ctx n} -> CoEnv g d d' -> CoEnv (v::g) d d'
 wkRC NilC = NilC
-wkRC (ConsC env v) = ConsC (wkRC env) (renameCoTerm wk ids v)
+wkRC (ConsC env v) = ConsC (wkRC env) (renameCoTerm DropT ids v)
 
 public export
 idSub : {g, d : Ctx n} -> Env g g d 
@@ -175,7 +178,7 @@ mutual
   substValue subt subc (Lam x)    = Lam $ subst (wkR (keepS subt)) (wkRC (keepC subc)) x
   substValue _ _ Zero = Zero
   substValue subt subc (Succ t) = Succ $ substValue subt subc t 
-  substValue _ _ Init = Init
+  substValue _ _ Triv = Triv
   substValue _ _ Nil = Nil
   substValue subt subc (Cons a m) = Cons (substValue subt subc a) (substValue subt subc m)
   substValue subt subc (FixV c) = FixV $ subst (wkR (keepS subt)) (wkRC (keepC subc)) c
@@ -206,36 +209,24 @@ cosubst1 c co = subst idSub (ConsC idCoSub co) c
 public export
 subCmd : {n : Nat} -> {g, d : Ctx n} -> {b : Ty n} 
     -> Cmd g (b :: d) -> Cmd (b :: g) d -> Cmd g d
-subCmd c1 c2 = subst idSub (ConsC idCoSub (Mut c2)) c1
+subCmd out body = subst idSub (ConsC idCoSub (Mut body)) out
 
 public export
-reduce : {n : Nat} -> {g, d : Ctx n} -> Cmd g d -> Maybe (Cmd g d)
-reduce (Let l r) = Just $ subCmd l r 
-reduce (C (Mu   c)       e )           = Just $ cosubst1 c e
-reduce (C (Val  v) (Mut  c))           = Just $ subst1 c v
+reduce : {n : Nat} -> {g, d : Ctx n} -> Cmd g d -> Run (Cmd g d)
+reduce (Let l r) = Ok $ subCmd l r 
+reduce (C (Mu   c)       e )           = Ok $ cosubst1 c e
+reduce (C (Val  v) (Mut  c))           = Ok $ subst1 c v
 reduce (C (Val (FixV c)) co)           =  let v = FixV c in
-  Just $ cosubst1 (subst1 c (wkVR v)) co
-reduce (C (Val (Pair t u)) (MatP c))   = Just $ subst1 (subst1 c (wkL t)) u 
-reduce (C (Val (Inl v)) (MatS l _))    = Just $ subst1 l v 
-reduce (C (Val (Inr v)) (MatS _ r))    = Just $ subst1 r v
-reduce (C (Val (Lam c)) (AppC t e))    = Just $ cosubst1 (subst1 c (wkVR t)) e
-reduce (C (Val Nil) (CaseList acc _)) = Just $ acc
-reduce (C (Val (Cons x y)) (CaseList _ mult)) = Just $ subst2 mult x y 
-reduce (C (Val (In v)) (Out c)) = Just $ subst1 c v 
-reduce _ = Nothing 
-
-public export
-iter : (a -> Maybe a) -> a -> a
-iter step = loop
-  where
-  loop : a -> a
-  loop t = case step t of
-    Nothing => t
-    Just t2 => assert_total $ loop t2
+  Ok $ (subst1 (cosubst1 c (wkCL co)) v) 
+reduce (C (Val (Pair t u)) (MatP c))   = Ok $ subst1 (subst1 c (wkL t)) u 
+reduce (C (Val (Inl v)) (MatS l _))    = Ok $ subst1 l v 
+reduce (C (Val (Inr v)) (MatS _ r))    = Ok $ subst1 r v
+reduce (C (Val (Lam c)) (AppC t e))    = Ok $ cosubst1 (subst1 c (wkVR t)) e
+reduce (C (Val Nil) (CaseList acc _)) = Ok $ acc
+reduce (C (Val (Cons x y)) (CaseList _ mult)) = Ok $ subst2 mult x y 
+reduce (C (Val (In v)) (Out c)) = Ok $ subst1 c v 
+reduce _ = Stop 
 
 public export
 stepIter : {n : Nat} -> {g, d : Ctx n} -> Cmd g d -> Cmd g d
 stepIter = iter reduce
-
-
-

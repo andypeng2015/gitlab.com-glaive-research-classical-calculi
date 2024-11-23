@@ -12,12 +12,10 @@ Maybe : Ty n -> Ty n
 Maybe a = Sum One a 
 
 Nothing : {a : Ty n} ->  Term g (Maybe a) d  
-Nothing = Val $ Inl Init 
+Nothing = Val $ Inl Triv 
 
 Just : {a : Ty n} -> Value g a d -> Term g (Maybe a) d  
 Just t = Val $ Inr t 
-
-natCase : Cmd [NAT] [Sum One NAT]
 
 merge : {a, b, c : Ty n} -> Cmd [a] [c] -> Cmd [b] [c] -> Cmd [Sum a b] [c]
 merge l r = C (Val $ Var Here) (shiftCoTerm $ (MatS l r))
@@ -45,31 +43,39 @@ Fix : {a : Ty n} -> Cmd (a::g) (a::d) -> Cmd g (a::d)
 Fix c = C (Val $ FixV (shiftCmd c)) (CoVar Here) 
 
 -- 
+natCaseFalse : Cmd [NAT] [Sum One NAT]
+natCaseFalse = C (Val $ Inl Triv) (CoVar Here)
+
+natCaseTrue : Cmd [NAT] [Sum One NAT]
+natCaseTrue = C (Val $ Inr $ Var Here) (CoVar Here)
+
 natElim :  {a : Ty n} -> Cmd [] [a] -> Cmd [Ten a NAT] [a] -> Cmd [NAT] [a]
-natElim acc plus = let t = Mu natCase in  
+natElim acc plus = let t = Mu natCaseTrue in  
  Fix
     (C 
       (shiftTerm t) 
-      (MatS 
+      (MatS
         (shiftCmd acc)
         (shiftCmd $ Let {g=[a, NAT]} {d=[a]} {b=(Ten a NAT)} 
           (shiftCmd $ 
-            (C {g=[a, NAT]} {d=[Ten a NAT]} (Val $ Pair (Var $ Here) (Var $ There Here)) (CoVar Here)))  
+            (C {g=[a, NAT]} {d=[Ten a NAT]} (Val $ Pair (Var $ Here) (Var $ There Here)) (CoVar Here)))
           (shiftCmd plus))))
 
 ex1 : Cmd [] [NAT]
 ex1 = 
-  C (Just $ Succ Zero) (Mut $ 
-    maybeElim (C (Val $ Zero) (CoVar Here)) idCmd) 
+  Let 
+    (C (Just $ Succ Zero) (CoVar Here))
+    (C (Val $ Var Here) (shiftCoTerm $ Mut $ 
+      maybeElim (C (Val $ Zero) (CoVar Here)) idCmd) )
 
 right : Cmd [Ten (Sum One One) NAT] [Sum One One]
 right = C (Val $ Var Here) 
-  (MatP $ C (Val $ Inr Init) (CoVar Here))  
+  (MatP $ C (Val $ Inr Triv) (CoVar Here))  
 
 ex2 : Cmd [] [BOOL]
 ex2 = 
-  C (Val Zero) (Mut $ 
-    natElim (C (Val $ Inl Init) (CoVar Here)) right) 
+  C (Val $ Succ Zero) (Mut $ 
+    natElim (C (Val $ Inl Triv) (CoVar Here)) right) 
 
 lam : {a, b : Ty n} -> Term (a::g) b d -> Term g (Imp a b) d
 lam t =
@@ -119,4 +125,29 @@ ifte =
     (MatS 
       (C (Val Zero) (CoVar Here))
       (C (Val (Succ Zero)) (CoVar Here)))
+
+--head : Cmd [LIST] [Maybe NAT]
+--head = C 
+--  (Val $ Var Here)
+--  (CaseList 
+--    (C (Val $ Inl {y = One} Triv) (CoVar Here)) 
+--    (C (Val $ Inr {x = NAT} $ Var Here) (CoVar $  Here)))
+
+--sum : Cmd [LIST] [NAT] 
+--sum = C 
+--  (Val $ Var Here)
+--  (CaseList 
+--    (C (Val $ Inl {y = NAT} Zero) (CoVar Here)) 
+--    (C (Val $ Inr {x = NAT} $ Var Here) (CoVar $  Here)))
+
+--let_ : {g, d : List Ty n} -> {a, b : Ty n} -> Term g a d -> Term (a::g) b d -> Term g b d    
+--let_ t u = Mu $ C (shiftTerm t) 
+--                  (C (shiftTerm u) (CoVar Here))
+
+--testSwap : let x = stepIter termSwap in x = C (Val (Pair (Succ Zero) Zero)) (CoVar Here)
+--testSwap = Refl
+
+--letRec : {g, d : List Ty n} -> {a, b : Ty n} -> Term (a::g) a d -> Term (a::g) b d -> Term g b d
+--letRec t u = Mu' $ C (renameTerm ids wk t) 
+--              (?muts $ C (renameTerm ids wk u) (CoVar Here))
 
