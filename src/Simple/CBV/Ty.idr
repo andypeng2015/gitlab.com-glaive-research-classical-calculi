@@ -2,6 +2,7 @@ module Simple.CBV.Ty
 
 import Data.Fin 
 import Ctxs.ThinFin
+import Decidable.Equality
 
 public export
 data Ty : Nat -> Type where
@@ -13,6 +14,10 @@ data Ty : Nat -> Type where
   Fix   : Ty (S n) -> Ty n
   LIST : Ty n 
   NAT : Ty n 
+
+public export
+DecEq (Ty n) where 
+  decEq x1 x2 = ?x000 
 
 data Env : Nat -> Nat -> Type where
   Nil   : Env n 0

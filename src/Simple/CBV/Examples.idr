@@ -3,6 +3,7 @@ import Simple.CBV.Ty
 import Simple.CBV.Shift
 import Data.List.Elem
 import Ctxs.Subset
+import Simple.CBV.Ctx 
 
 -- Types
 BOOL : Ty n 
@@ -14,9 +15,12 @@ Maybe a = Sum One a
 Nothing : {a : Ty n} ->  Term g (Maybe a) d  
 Nothing = Val $ Inl Triv 
 
-Just : {a : Ty n} -> Value g a d -> Term g (Maybe a) d  
+Just : {a : Ty n} -> {g, d : Ctx} -> Value g a d -> Term g (Maybe a) d  
 Just t = Val $ Inr t 
 
+-- TODO: Redo with the surface syntax 
+
+{-}
 merge : {a, b, c : Ty n} -> Cmd [a] [c] -> Cmd [b] [c] -> Cmd [Sum a b] [c]
 merge l r = C (Val $ Var Here) (shiftCoTerm $ (MatS l r))
 
