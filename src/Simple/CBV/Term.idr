@@ -4,48 +4,52 @@ import Simple.CBV.Ty
 import Simple.CBV.Ctx
 import Data.Fin 
 import Ctxs.Run 
+import Data.List.Elem 
+import Ctxs.Thin 
 
+-- Iso-recursive types for System L
+-- E is an existential wrapper to hide the scope of the type
 mutual 
   public export
   data Cmd : Ctx -> Ctx -> Type where 
     C : {a : Ty n} -> Term g a d -> CoTerm g a d -> Cmd g d
-    Let : {a : Ty n} -> (s : String) -> Cmd g (a::d) -> Cmd (a::g) d -> Cmd g d
+    Let : {n : Nat} -> {a : Ty n} -> (s : String) -> Cmd g (E a::d) -> Cmd (E a::g) d -> Cmd g d
 
   public export
   data Term : Ctx -> Ty n -> Ctx -> Type where
     Val  : Value g a d -> Term g a d
-    Mu   : {n : Nat} -> (s : String) -> {a : Ty n} -> Cmd g (a::d) -> Term g a d
+    Mu   : {n : Nat} -> (s : String) -> {a : Ty n} -> Cmd g (E a::d) -> Term g a d
 
   public export
   data Value : Ctx -> Ty n -> Ctx -> Type where
-    Var  : (s : String) -> {a : Ty n} -> Elem a g -> Value g a d
+    Var  : {n : Nat} -> (s : String) -> {a : Ty n} -> Elem (E a) g -> Value g a d
     Pair : Value g a d -> Value g b d -> Value g (Ten a b) d
     Inl : {x, y : Ty n} -> Value g x d -> Value g (Sum x y) d
     Inr : {x, y : Ty n} -> Value g y d -> Value g (Sum x y) d
-    Lam  : (s, t : String) -> {a, b : Ty n} -> Cmd (a::g) (b::d) -> Value g (Imp a b) d
-    FixV : (s : String) ->  {a : Ty n} -> Cmd (a::g) (a::d) -> Value g a d
+    Lam  : (s, t : String) -> {n : Nat} -> {a, b : Ty n} -> Cmd (E a::g) (E b::d) -> Value g (Imp a b) d
+    FixV : {n : Nat} -> (s : String) ->  {a : Ty n} -> Cmd (E a::g) (E a::d) -> Value g a d
     Triv : Value g One d 
     In   : {n : Nat} -> {f : Ty (S n)} -> Value g (subst1t f (Fix f)) d  -> Value g (Fix f) d
 
   public export
   data CoTerm : Ctx -> Ty n -> Ctx -> Type where
-    CoVar : {a : Ty n} -> (s : String) -> Elem a d -> CoTerm g a d
+    CoVar : {n : Nat} -> {a : Ty n} -> (s : String) -> Elem (E a) d -> CoTerm g a d
     Empty : {n : Nat} -> {a : Ty n} -> CoTerm g a d
-    Mut   : (s : String) -> {a : Ty n} -> Cmd (a::g) d -> CoTerm g a d
-    MatP  : (a, b : String) -> {x, y : Ty n} -> Cmd (x::y::g) d -> CoTerm g (Ten x y) d
-    MatS  : (a, b : String) -> {x, y : Ty n} -> Cmd (x::g) d -> Cmd (y::g) d -> CoTerm g (Sum x y) d 
+    Mut   : {n : Nat} -> (s : String) -> {a : Ty n} -> Cmd (E a::g) d -> CoTerm g a d
+    MatP  : {n : Nat} -> (a, b : String) -> {x, y : Ty n} -> Cmd (E x :: E y::g) d -> CoTerm g (Ten x y) d
+    MatS  : {n : Nat} -> (a, b : String) -> {x, y : Ty n} -> Cmd (E x::g) d -> Cmd (E y::g) d -> CoTerm g (Sum x y) d 
     AppC  : Value g a d -> CoTerm g b d -> CoTerm g (Imp a b) d
-    Out   : {n : Nat} -> {f : Ty (S n)} -> Cmd (subst1t f (Fix f) :: g) d -> CoTerm g (Fix f) d            
+    Out   : {n : Nat} -> {f : Ty (S n)} -> Cmd (E (subst1t f (Fix f)) :: g) d -> CoTerm g (Fix f) d            
 
 public export
 data Env : Ctx -> Ctx -> Ctx -> Type where 
   NilV  : Env g [] d 
-  ConsV : Env g g' d -> Value g a d -> Env g (a::g') d 
+  ConsV : Env g g' d -> Value g a d -> Env g (E a::g') d 
 
 public export
 data CoEnv : Ctx -> Ctx -> Ctx -> Type where 
   NilC  : CoEnv g d [] 
-  ConsC : CoEnv g d d' -> CoTerm g a d -> CoEnv g d (a :: d') 
+  ConsC : CoEnv g d d' -> CoTerm g a d -> CoEnv g d (E a :: d') 
 
 mutual
   export
@@ -91,13 +95,13 @@ rightAct (ConsC sig t) th = ConsC (rightAct sig th) (renameCoTerm ids th t)
 dropS : {g, d : Ctx} -> Env g g' d -> Env (a :: g) g' d 
 dropS sub = leftAct sub DropT 
 
-keepS : {g, d : Ctx} -> {a : Ty n} -> Env g g' d -> Env (a :: g) (a :: g') d 
+keepS : {g, d : Ctx} -> {n : Nat} -> {a : Ty n} -> Env g g' d -> Env (E a :: g) (E a :: g') d 
 keepS sub = ConsV (dropS sub) (Var "" Here)
 
 dropC : {g, d : Ctx} -> CoEnv g d d' -> CoEnv g (a :: d) d' 
 dropC sub = rightAct sub DropT 
 
-keepC : {g, d : Ctx} -> {a : Ty n} -> CoEnv g d d' -> CoEnv g (a :: d) (a :: d')
+keepC : {g, d : Ctx} -> {n : Nat} -> {a : Ty n} -> CoEnv g d d' -> CoEnv g (E a :: d) (E a :: d')
 keepC env = ConsC (dropC env) (CoVar "" Here)
 
 public export
@@ -122,20 +126,20 @@ wkRC (ConsC env v) = ConsC (wkRC env) (renameCoTerm DropT ids v)
 public export
 idSub : {g, d : Ctx} -> Env g g d 
 idSub {g = []} = NilV 
-idSub {g = (x :: xs)} = keepS $ idSub {g = xs} 
+idSub {g = (E {n} x :: xs)} = keepS $ idSub {g = xs} 
 
 public export
 idCoSub : {g, d : Ctx} -> CoEnv g d d 
 idCoSub {d = []} = NilC 
-idCoSub {d = (x :: xs)} = keepC $ idCoSub {d = xs} 
+idCoSub {d = (E x :: xs)} = keepC $ idCoSub {d = xs} 
 
 public export
-subVar : Env g g' d -> Elem a g' -> Value g a d
+subVar : Env g g' d -> Elem (E a) g' -> Value g a d
 subVar (ConsV x y) Here = y 
 subVar (ConsV y z) (There x) = subVar y x  
 
 public export
-subCoVar : CoEnv g d d' -> Elem a d' -> CoTerm g a d
+subCoVar : CoEnv g d d' -> Elem (E a) d' -> CoTerm g a d
 subCoVar (ConsC x y) Here = y 
 subCoVar (ConsC y z) (There x) = subCoVar y x 
 
@@ -150,12 +154,12 @@ mutual
   substTerm subt subc (Mu s x) 
     = Mu s $ subst (wkR subt) (keepC subc) x 
 
-  substValue : {g, d, d', g' : Ctx} -> {a : Ty _} -> Env g g' d -> CoEnv g d d' -> Value g' a d' -> Value g a d
+  substValue : {g, d, d', g' : Ctx} -> {a : Ty n} -> Env g g' d -> CoEnv g d d' -> Value g' a d' -> Value g a d
   substValue subt subc (Var s x)    = subVar subt x 
   substValue subt subc (Pair x y) = Pair (substValue subt subc x) (substValue subt subc y) 
   substValue subt subc (Inl x)    = Inl (substValue subt subc x)
   substValue subt subc (Inr x)    = Inr (substValue subt subc x) 
-  substValue subt subc (Lam s t x)    = Lam s t  $ subst (wkR (keepS subt)) (wkRC (keepC subc)) x
+  substValue subt subc (Lam s t x)    = Lam s t $ subst (wkR (keepS subt)) (wkRC (keepC subc)) x
   substValue _ _ Triv = Triv
   substValue subt subc (FixV s c) = FixV s $ subst (wkR (keepS subt)) (wkRC (keepC subc)) c
   substValue subt subc (In v) = In $ substValue  subt subc v
@@ -170,20 +174,20 @@ mutual
   substCoTerm subt subc (Out c) = Out $ subst (keepS subt) (wkRC subc) c 
 
 public export
-subst1 : {g, d : Ctx} -> {a : Ty n} -> Cmd (a::g) d -> Value g a d -> Cmd g d
+subst1 : {g, d : Ctx} -> {n : Nat} -> {a : Ty n} -> Cmd (E a::g) d -> Value g a d -> Cmd g d
 subst1 c v = subst (ConsV idSub v) idCoSub c 
 
-subst2 : {g, d : Ctx} -> {a, b : Ty n} -> Cmd (a::b::g) d 
+subst2 : {g, d : Ctx} -> {n : Nat} ->  {a, b : Ty n} -> Cmd (E a :: E b::g) d 
     -> Value g a d -> Value g b d -> Cmd g d
 subst2 c v1 v2 = subst (ConsV (ConsV idSub v2) v1) idCoSub c 
 
 public export
-cosubst1 : {g, d : Ctx} -> {a : Ty n} -> Cmd g (a::d) -> CoTerm g a d -> Cmd g d
+cosubst1 : {g, d : Ctx} -> {n : Nat} ->  {a : Ty n} -> Cmd g (E a::d) -> CoTerm g a d -> Cmd g d
 cosubst1 c co = subst idSub (ConsC idCoSub co) c
 
 public export
-subCmd : {g, d : Ctx} -> {b : Ty n} 
-    -> Cmd g (b :: d) -> Cmd (b :: g) d -> Cmd g d
+subCmd : {g, d : Ctx} -> {n : Nat} ->  {b : Ty n} 
+    -> Cmd g (E b :: d) -> Cmd (E b :: g) d -> Cmd g d
 subCmd out body = subst idSub (ConsC idCoSub (Mut "" body)) out
 
 public export

@@ -15,9 +15,52 @@ data Ty : Nat -> Type where
   LIST : Ty n 
   NAT : Ty n 
 
+data TyEq : Ty n -> Ty n -> Type where
+  One' : TyEq One One
+  Imp' : TyEq (Imp a b) (Imp c d)
+  Sum' : TyEq (Sum a b) (Sum c d)
+  Ten' : TyEq (Ten a b) (Ten c d)
+  
+
+view : (a, b : Ty n) -> Maybe (TyEq a b)
+view One One = Just One'
+view (TVar x) b = ?view_rhs_1
+view (Imp x y) (Imp x' y') = Just Imp' 
+view (Sum x y) (Sum x' y') = Just Sum' 
+view (Ten x y) (Ten x' y') = Just Ten' 
+view (Fix x) b = ?view_rhs_5
+view LIST b = ?view_rhs_6
+view NAT b = ?view_rhs_7
+view _ _ = Nothing 
+
+viewDiag : (t : Ty n) -> Not (view t t = Nothing)
+viewDiag One = absurd
+viewDiag (TVar x) = ?xls_1 
+viewDiag (Imp x y) = absurd 
+viewDiag (Ten x y) = absurd 
+viewDiag (Sum x y) = absurd 
+viewDiag (Fix x) = ?xls_5 
+viewDiag LIST = ?xls_6 
+viewDiag NAT = ?xls_7 
+
+Biinjective Imp where 
+  biinjective Refl = (Refl, Refl) 
+
+Biinjective Sum where 
+  biinjective Refl = (Refl, Refl) 
+
+Biinjective Ten where 
+  biinjective Refl = (Refl, Refl) 
+
 public export
 DecEq (Ty n) where 
-  decEq x1 x2 = ?x000 
+  decEq a b with (view a b)
+    decEq a b | Nothing = ?ass_0 
+    decEq One One | (Just One') = Yes Refl 
+    decEq (Imp a b) (Imp c d) | (Just Imp') = decEqCong2 (decEq a c) (decEq b d) 
+    decEq (Sum a b) (Sum c d) | (Just Sum') = decEqCong2 (decEq a c) (decEq b d) 
+    decEq (Ten a b) (Ten c d) | (Just Ten') = decEqCong2 (decEq a c) (decEq b d) 
+    decEq _ _ | _ = ?oops
 
 data Env : Nat -> Nat -> Type where
   Nil   : Env n 0

@@ -4,6 +4,8 @@ import Simple.CBV.Shift
 import Data.List.Elem
 import Ctxs.Subset
 import Simple.CBV.Ctx 
+import Simple.CBV.Raw 
+import Simple.CBV.TypeCheck 
 
 -- Types
 BOOL : Ty n 
@@ -18,6 +20,25 @@ Nothing = Val $ Inl Triv
 Just : {a : Ty n} -> {g, d : Ctx} -> Value g a d -> Term g (Maybe a) d  
 Just t = Val $ Inr t 
 
+id' : Cmd 
+id' = C (Val $ Var 0 ("i", BOOL)) (CoVar 0 ("o", BOOL))
+
+empty : CoTerm 
+empty = Empty 0 One 
+
+test1 : Cmd 
+test1 = C (Val Triv) empty
+
+-- prjl: Cmd [Ten a b] [a]
+prjl : Cmd 
+prjl = C (Val $ Var 0 ("a", Ten BOOL One))
+  (MatP 0 ("l", BOOL) ("r", One) $ C (Val $ Var 0 ("l", BOOL)) (CoVar 0 ("o", BOOL)))  
+
+cprjl = check [("a", E {n=0} (Ten BOOL One))] [("o", E {n=0} BOOL)] prjl 
+
+-- [Ten (Sum One One) NAT] [Sum One One]
+
+--check [("i", E BOOL)] [("o", E BOOL)] id'
 -- TODO: Redo with the surface syntax 
 
 {-}
