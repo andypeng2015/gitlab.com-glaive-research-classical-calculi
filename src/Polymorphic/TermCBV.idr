@@ -67,7 +67,7 @@ mutual
 
   renameValue : (t : Thin k l) -> Thin2 g t g' -> Thin2 d t d' 
         ->  Value l g' a d' -> Value k g (renameTy t a) d 
-  renameValue r rg rd (Var x) = ?x0s_0
+  renameValue r rg rd (Var x) = Var $ renVar r rg x 
   renameValue r rg rd (Pack x y) 
     = Pack (renameTy r x) (convValue Refl ?e2 Refl $ renameValue r rg rd y)
   renameValue r rg rd (In x y) 
@@ -80,7 +80,7 @@ mutual
 
   renameCoTerm : (t : Thin k l) -> Thin2 g t g' -> Thin2 d t d' 
         ->  CoTerm l g' a d' -> CoTerm k g (renameTy t a) d 
-  renameCoTerm r rg rd (CoVar x) = ?xls_0
+  renameCoTerm r rg rd (CoVar x) = CoVar $ renVar r rd x
   renameCoTerm r rg rd Empty = Empty
   renameCoTerm r rg rd (Mut x) = ?xls_2
   renameCoTerm r rg rd (Out x) = Out $ rename r (?f rg) rd x
@@ -92,7 +92,7 @@ mutual
 BOOL : Ty g Set
 BOOL = Sum One One
 
--- an object is exists a . (a, a -> Bool)
+-- an object is `exists a . (a, a -> Bool)`
 BoolObj : Ty [Set] Set
 BoolObj = Ten (TVar Here) (TVar Here ~> BOOL)
 
