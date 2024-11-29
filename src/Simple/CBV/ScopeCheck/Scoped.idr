@@ -48,6 +48,7 @@ prjl =
       C (Val $ Var "l" Here) (CoVar "o" Here))
 
 mutual
+  public export
   checkCmd : Cmd -> (g : Names) -> (d : Names) 
           -> Maybe (Cmd g d)
   checkCmd (C t m) g d = do 
@@ -55,6 +56,7 @@ mutual
     m' <- checkCoTerm m g d  
     pure (C t' m') 
 
+  public export
   checkTerm : Term -> (g : Names) -> (d : Names) 
           -> Maybe (Term g d)
   checkTerm (Val v) g d = do
@@ -62,6 +64,7 @@ mutual
     pure (Val v')
   checkTerm (Mu str x) g d = ?as_1 
 
+  public export
   checkValue : Value -> (g : Names) -> (d : Names) 
           -> Maybe (Value g d)
   checkValue (Var str) g d  = case isElem str g of 
@@ -75,6 +78,7 @@ mutual
   checkValue Triv g d = ?bs_6 
   checkValue (In x) g d = ?bs_7 
 
+  public export
   checkCoTerm : CoTerm -> (g : Names) -> (d : Names) 
           -> Maybe (CoTerm g d)
   checkCoTerm (CoVar str) g d = case isElem str d of 
@@ -92,6 +96,15 @@ mutual
   checkCoTerm (AppC x y) g d = ?whats_5 
 
 -- (a |- b) -> (a |- c) -> (a + b |- c)
+public export
 merge : Cmd -> Cmd -> Cmd 
 merge l r = 
   C ("sum a b") (MatS "a" "b" l r)
+
+public export
+chkMerge : Cmd 
+chkMerge = merge cmd1 cmd2 where 
+  cmd1 : Cmd 
+  cmd1 = C "a" "c"
+  cmd2 : Cmd 
+  cmd2 = C "b" "c"

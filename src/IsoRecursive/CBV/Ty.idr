@@ -3,6 +3,7 @@ module IsoRecursive.CBV.Ty
 import Data.Fin 
 import Ctxs.ThinFin
 import Decidable.Equality
+import Control.Function
 
 public export
 data Ty : Nat -> Type where
