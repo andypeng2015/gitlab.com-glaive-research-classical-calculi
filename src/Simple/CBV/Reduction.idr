@@ -1,0 +1,30 @@
+module Simple.CBV.Reduction
+
+import Simple.CBV.Ty 
+import Simple.CBV.Term 
+import Simple.CBV.Renaming
+import Simple.CBV.Substitution 
+import Ctxs.Thin 
+import Ctxs.Run 
+
+import Data.List.Elem 
+
+public export
+reduce : {g, d : Ctx} -> Cmd g d -> Run (Cmd g d)
+reduce (Let l r) = Ok $ subCmd l r 
+reduce (C (Mu   c)       e )           = Ok $ cosubst1 c e
+reduce (C (Val  v) (Mut  c))           = Ok $ subst1 c v
+reduce (C (Val (FixV c)) co)           =  let v = FixV c in
+  Ok $ cosubst1 (subst1 c (wkVR v)) co
+reduce (C (Val (Pair t u)) (MatP c))   = Ok $ subst1 (subst1 c (wkL t)) u 
+reduce (C (Val (Inl v)) (MatS l _))    = Ok $ subst1 l v 
+reduce (C (Val (Inr v)) (MatS _ r))    = Ok $ subst1 r v
+reduce (C (Val (Lam c)) (AppC t e))    = Ok $ cosubst1 (subst1 c (wkVR t)) e
+reduce (C (Val v) Empty) = Stop 
+reduce (C (Val Nil) (CaseList acc _)) = Ok $ acc
+reduce (C (Val (Cons x y)) (CaseList _ mult)) = Ok $ subst2 mult x y 
+reduce _ = Stop 
+
+public export
+stepIter : {g, d : List Ty} -> Cmd g d -> Cmd g d
+stepIter = iter reduce
