@@ -5,14 +5,16 @@ import Ctxs.ThinFin
 import Decidable.Equality
 import Control.Function
 
+
 public export
 data Ty : Nat -> Type where
   One  : Ty n
   TVar : Fin n -> Ty n
   Imp  : Ty n -> Ty n -> Ty n
-  Ten : Ty n -> Ty n -> Ty n
+  Ten  : Ty n -> Ty n -> Ty n
   Sum  : Ty n -> Ty n -> Ty n
-  Fix   : Ty (S n) -> Ty n
+  Fix  : Ty (S n) -> Ty n
+--  TLet : Ty (S n) -> Ty n -> Ty n 
 
 public export
 data TyEq : Ty n -> Ty n -> Type where

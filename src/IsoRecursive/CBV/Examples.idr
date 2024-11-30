@@ -121,6 +121,21 @@ natCaseTrue : Cmd [NAT] [Sum One NAT]
 natCaseTrue = C (Val $ Inr $ Var Here) (CoVar Here)
 
 
+--Fix : {a : Ty n} -> Cmd (a::g) (a::d) -> Cmd g (a::d) 
+Fix : Cmd -> Cmd 
+Fix c = C (Val $ FixV ("c", ?a) c) (CoVar "out")
+
+{-
+Prelude> let fact n = if n == 0 then 1 else n * fact (n-1) in fact 5
+120
+Prelude> fix (\rec n -> if n == 0 then 1 else n * rec (n-1)) 5
+120
+
+fix (\rec f l -> if null l then [] else f (head l) : rec f (tail l)) (+1) [1..3]
+[2,3,4]
+-}
+
+
 ex1 : Cmd [] [NAT]
 ex1 = 
   Let 
