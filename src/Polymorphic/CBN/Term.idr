@@ -1,4 +1,4 @@
-module Polymorphic.TermCBN
+module Polymorphic.CBN.Term
 
 import Polymorphic.Ty
 import Polymorphic.Ctx

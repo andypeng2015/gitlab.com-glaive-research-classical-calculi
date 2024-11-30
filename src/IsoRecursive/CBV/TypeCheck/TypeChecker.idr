@@ -69,7 +69,7 @@ mutual
   synthCoTerm g d (CoVar s prf) = case find d prf of 
     ((Nothing ** snd)) => NoC 
     ((Just (E {n} x)) ** snd) => YesC (newMap.snd) d (CoVar s prf) (n ** x ** CoVar snd prf)
-  synthCoTerm g d Empty = ?when_1 
+  synthCoTerm g d Empty     = ?when_1 
   synthCoTerm g d (Mut s x) = ?when_2 
   synthCoTerm g d (MatP l r cmd) with (checkCmd (l::r::g) d cmd)
     synthCoTerm g d (MatP l r cmd') | (YesCmd (Cons l (Just (E {n=n1} lty)) (Cons r (Just (E {n=n2} rty)) g')) d' cmd' dcmd) 

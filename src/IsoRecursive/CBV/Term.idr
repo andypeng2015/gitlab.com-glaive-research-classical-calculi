@@ -40,7 +40,8 @@ mutual
     MatS  : {n : Nat} -> {x, y : Ty n} -> Cmd (E x::g) d -> Cmd (E y::g) d -> CoTerm g (Sum x y) d 
     AppC  : Value g a d -> CoTerm g b d -> CoTerm g (Imp a b) d
     Out   : CoTerm g (subst1t f (Fix f)) d -> CoTerm g (Fix f) d            
---    Out   : {f : Ty (S n)} -> Cmd (E (subst1t f (Fix f)) :: g) d -> CoTerm g (Fix f) d            
+--  Out   : {f : Ty (S n)} -> Cmd (E (subst1t f (Fix f)) :: g) d -> CoTerm g (Fix f) d            
+--  Out   : {f : Ty (S n)} -> Cmd (E f :: g) d -> CoTerm g (Fix f) d            
 
 NAT : Ty 0
 NAT = Fix (Sum One (TVar FZ))

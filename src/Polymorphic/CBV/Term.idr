@@ -1,4 +1,4 @@
-module Polymorphic.TermCBV
+module Polymorphic.CBV.Term
 
 import Ctxs.Thin 
 import Ctxs.Thin2 
@@ -7,13 +7,16 @@ import Polymorphic.Ctx
 import Data.List.Elem 
 
 mutual 
+  public export
   data Cmd : (ks : List Kind) -> Ctx ks -> Ctx ks -> Type where
     C : {ty : Ty ks s} -> Term ks g ty d -> CoTerm ks g ty d -> Cmd ks g d 
 
+  public export
   data Term : (ks : List Kind) -> Ctx ks -> Ty ks k -> Ctx ks -> Type where 
     Val : Value ks g a d   -> Term ks g a d 
     Mu   : Cmd ks g (a::d) -> Term ks g a d
 
+  public export
   data Value : (ks : List Kind) -> Ctx ks -> Ty ks k -> Ctx ks -> Type where 
     Var : Elem ks g a -> Value ks g a d
 
@@ -30,6 +33,7 @@ mutual
     Lam  : Cmd ks (a::g) (b::d) -> Value ks g (a ~> b) d
     Triv : Value ks g One d
 
+  public export
   data CoTerm : (ks : List Kind) -> Ctx ks -> Ty ks k -> Ctx ks -> Type where 
     Unpack  : {f : Ty (k::ks) s} 
             -> Cmd (k :: ks) (f :: k ::: g) (k:::d) -> CoTerm ks g (Exists f) d 
@@ -43,51 +47,6 @@ mutual
     MatP  : {x, y : Ty ks k} -> Cmd ks (x::y::g) d -> CoTerm ks g (Ten x y) d
 --    UnpackF : {f : Ty ks (s~~>Set)} -> Cmd ks (TApp f a :: g) d -> CoTerm ks g (Exists' f) d
 
-convCmd : g = g' -> d = d' -> Cmd ks g d -> Cmd ks g' d' 
-convCmd Refl Refl c = c 
-
-convTerm : g = g' -> a = a' -> d = d' -> Term ks g a d -> Term ks g' a' d' 
-convTerm Refl Refl Refl t = t
-
-convCoTerm : g = g' -> a = a' -> d = d' -> CoTerm ks g a d -> CoTerm ks g' a' d' 
-convCoTerm Refl Refl Refl t = t
-
-convValue : g = g' -> a = a' -> d = d' -> Value ks g a d -> Value ks g' a' d' 
-convValue Refl Refl Refl t = t
-
-mutual 
-  rename : (t : Thin k l) -> Thin2 g t g' -> Thin2 d t d' 
-        -> Cmd l g' d' -> Cmd k g d 
-  rename r rg rd (C t c) = ?x000_0 
-
-  renameTerm : (t : Thin k l) -> Thin2 g t g' -> Thin2 d t d' 
-        ->  Term l g' a d' -> Term k g (renameTy t a) d 
-  renameTerm r rg rd (Val x) = Val $ renameValue r rg rd x 
-  renameTerm r rg rd (Mu c)  = Mu $ rename r rg (KeepT rd) c
-
-  renameValue : (t : Thin k l) -> Thin2 g t g' -> Thin2 d t d' 
-        ->  Value l g' a d' -> Value k g (renameTy t a) d 
-  renameValue r rg rd (Var x) = Var $ renVar r rg x 
-  renameValue r rg rd (Pack x y) 
-    = Pack (renameTy r x) (convValue Refl ?e2 Refl $ renameValue r rg rd y)
-  renameValue r rg rd (In x y) 
-    = In (renameTy (Keep r) x) (convValue Refl ?es2 Refl $ renameValue r rg rd y)
-  renameValue r rg rd (Pair x y) = ?x0s_4
-  renameValue r rg rd (Inl x)    = ?x0s_5
-  renameValue r rg rd (Inr x)    = ?x0s_6
-  renameValue r rg rd (Lam x)    = ?x0s_7
-  renameValue r rg rd Triv       = Triv
-
-  renameCoTerm : (t : Thin k l) -> Thin2 g t g' -> Thin2 d t d' 
-        ->  CoTerm l g' a d' -> CoTerm k g (renameTy t a) d 
-  renameCoTerm r rg rd (CoVar x) = CoVar $ renVar r rd x
-  renameCoTerm r rg rd Empty = Empty
-  renameCoTerm r rg rd (Mut x) = ?xls_2
-  renameCoTerm r rg rd (Out x) = Out $ rename r (?f rg) rd x
-  renameCoTerm r rg rd (Unpack x) 
-    = Unpack $ ?smth --(convCmd ?s Refl $ rename r (KeepT rg) rd x)
-  renameCoTerm r rg rd (AppC _ _)  = ?renameCoTerm_missing_case_1'
-  renameCoTerm r rg rd (MatP _)    = ?renameCoTerm_missing_case_1s
 
 BOOL : Ty g Set
 BOOL = Sum One One
