@@ -2,6 +2,7 @@ module Polymorphic.Ty
 
 import Data.List.Elem 
 import Ctxs.Thin 
+import Decidable.Equality
 
 export infixr 5 ~>
 export infixr 5 ~~>
@@ -12,6 +13,11 @@ data Kind : Type where
   (~~>) : Kind -> Kind -> Kind
 
 public export
+DecEq Kind where 
+  decEq = ?what 
+
+
+public export
 Ctx : Type 
 Ctx = List Kind 
 
@@ -20,7 +26,7 @@ mutual
   data Ty : List Kind -> Kind -> Type where 
     TVar : Elem a g -> Ty g a 
     Forall : {s : Kind} -> Ty (s :: g) k -> Ty g k 
-    Exists : {s : Kind} -> Ty (s :: g) k -> Ty g k 
+    Exists : (s : Kind) -> Ty (s :: g) k -> Ty g k 
     Fix : Ty (Set :: g) Set -> Ty g Set 
 
     TFun : {s : Kind} -> Ty (s :: g) k -> Ty g (s ~~> k)
@@ -54,7 +60,7 @@ renameTy r (TVar x) = TVar $ renVar r x
 renameTy r (Forall x) = Forall $ renameTy (Keep r) x
 renameTy r (Fix x) = Fix $ renameTy (Keep r) x
 renameTy r (t ~> u) = (renameTy r t) ~> (renameTy r u)
-renameTy r (Exists t) = Exists $ renameTy (Keep r) t
+renameTy r (Exists s t) = Exists s $ renameTy (Keep r) t
 renameTy r (Ten t u) = Ten (renameTy r t) (renameTy r u)
 renameTy r (Sum t u) = Sum (renameTy r t) (renameTy r u)
 renameTy r (TFun t) = TFun $ renameTy (Keep r) t
@@ -92,7 +98,7 @@ substTy s (TVar x) = subVar s x
 substTy s (Forall t) = Forall $ substTy (keepS s) t
 substTy s (Fix t) = Fix $ substTy (keepS s) t
 substTy s (t ~> u) = (substTy s t) ~> (substTy s u)
-substTy r (Exists t) = Exists $ substTy (keepS r) t
+substTy r (Exists s t) = Exists s $ substTy (keepS r) t
 substTy r (Ten t u) = Ten (substTy r t) (substTy r u)
 substTy r (Sum t u) = Sum (substTy r t) (substTy r u)
 substTy r (TFun t) = TFun $ substTy (keepS r) t
@@ -102,8 +108,8 @@ substTy r One = One
 --substTy r (Exists' t) = Exists' $ substTy r t
 
 public export
-subst1 : {k : Kind} -> {g : Ctx} -> Ty (k::g) b -> Ty g k -> Ty g b
-subst1 t s = substTy (idSub :: s) t
+subst1t : {k : Kind} -> {g : Ctx} -> Ty (k::g) b -> Ty g k -> Ty g b
+subst1t t s = substTy (idSub :: s) t
 
 public export
 Wk : {k : Kind} -> {g : Ctx} -> Ty g k -> Ty (a::g) k

@@ -1,7 +1,6 @@
 module Polymorphic.CBV.Scoped 
 
 import Ctxs.Thin 
-import Ctxs.Thin2 
 import Polymorphic.Ty
 import Polymorphic.Ctx
 import Data.List.Elem 
@@ -21,15 +20,15 @@ mutual
 
   public export
   data Term : (ks : List Kind) -> (gs, ds : Names) -> Type where 
-    Val : Value ks g d   -> Term ks g d 
-    Mu   : (a : Name) -> Cmd ks g (a::d) -> Term ks g d
+    Val : Value ks g d -> Term ks g d 
+    Mu   : (a : Name)  -> Cmd ks g (a::d) -> Term ks g d
 
   public export
   data Value : (ks : List Kind) -> (gs, ds : Names) -> Type where 
     Var : Elem ks g a -> Value ks gs ds
 
     -- substitution in Value
-    Pack  :Value ks g d  -> Value ks g d
+    Pack : {k : Kind} -> (ty : Ty ks k) -> Value ks g d  -> Value ks g d
     In   : Value ks g d -> Value ks g d
 --    PackF : Value ks g (TApp f a) d -> Value ks g (Exists' f) d
 
@@ -42,7 +41,7 @@ mutual
 
   public export
   data CoTerm : (ks : List Kind) -> (gs, ds : Names) -> Type where 
-    Unpack  : (f : Name) -> Cmd (k :: ks) (f :: g) d -> CoTerm ks g d 
+    Unpack  : (k : Kind) -> (f : Name) -> Cmd (k :: ks) (f :: g) d -> CoTerm ks g d 
     Out   : Cmd ks g d -> CoTerm ks g d
 
     -- Simply-typed

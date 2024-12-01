@@ -1,7 +1,6 @@
 module Polymorphic.CBV.Term
 
 import Ctxs.Thin 
-import Ctxs.Thin2 
 import Polymorphic.Ty
 import Polymorphic.Ctx
 import Data.List.Elem 
@@ -22,12 +21,12 @@ mutual
 
     -- substitution in Value
     Pack  : (a : Ty ks s) -> {f : Ty (s :: ks) k} 
-      -> Value ks g (subst1 f a) d  -> Value ks g (Exists f) d
-    In   : (a : Ty (Set :: ks) Set) -> Value ks g (subst1 f (Fix f)) d -> Value ks g (Fix f) d
+      -> Value ks g (subst1t f a) d  -> Value ks g (Exists s f) d
+    In   : (f : Ty (Set :: ks) Set) -> Value ks g (subst1t f (Fix f)) d -> Value ks g (Fix f) d
 --    PackF : Value ks g (TApp f a) d -> Value ks g (Exists' f) d
 
     -- Simply-typed
-    Pair : Value ks g a d -> Value ks g b d -> Value ks g (Ten a b) d
+    Pair : Value ks g a d  -> Value ks g b d -> Value ks g (Ten a b) d
     Inl : {x, y : Ty ks k} -> Value ks g x d -> Value ks g (Sum x y) d
     Inr : {x, y : Ty ks k} -> Value ks g y d -> Value ks g (Sum x y) d
     Lam  : Cmd ks (a::g) (b::d) -> Value ks g (a ~> b) d
@@ -36,8 +35,9 @@ mutual
   public export
   data CoTerm : (ks : List Kind) -> Ctx ks -> Ty ks k -> Ctx ks -> Type where 
     Unpack  : {f : Ty (k::ks) s} 
-            -> Cmd (k :: ks) (f :: k ::: g) (k:::d) -> CoTerm ks g (Exists f) d 
-    Out   : Cmd ks (subst1 f (Fix f) :: g) d -> CoTerm ks g (Fix f) d
+            -> Cmd (k :: ks) (f :: k ::: g) (k:::d) -> CoTerm ks g (Exists k f) d 
+    
+    Out   : Cmd ks (subst1t f (Fix f) :: g) d -> CoTerm ks g (Fix f) d
 
     -- Simply-typed
     CoVar : Elem ks d a -> CoTerm ks g a d
@@ -57,9 +57,10 @@ BoolObj = Ten (TVar Here) (TVar Here ~> BOOL)
 
 notb : Value n g (Sum One One ~> Sum One One) d 
 
-pack : {s : Kind} -> {a : Ty [] s} -> {f : Ty [s] k} ->  Cmd [] [subst1 f a] [Exists f]
+pack : {s : Kind} -> {a : Ty [] s} -> {f : Ty [s] k} ->  Cmd [] [subst1t f a] [Exists s f]
 pack = C (Val $ Pack _ (Var Here)) (CoVar Here)  
 
+{-}
 -- Packs 'false' and 'not' into Obj. This is the correct one
 packObj : Cmd [] [Ten BOOL (BOOL ~> BOOL)] [Exists BoolObj]
 packObj = C (Val $ Pack BOOL $ (Pair (Inl Triv) notb)) (CoVar Here)
@@ -73,12 +74,12 @@ unpackObj' =
       C (Val $ Var Here) 
         (MatP (C (Val $ Var $ There Here) (AppC (Var Here) (CoVar $ SK Here))))) 
 
---unpack : {s : Kind} -> {a : Ty [] s} -> {f : Ty [s] k} -> Cmd [] [Exists f] [subst1 f a] 
+--unpack : {s : Kind} -> {a : Ty [] s} -> {f : Ty [s] k} -> Cmd [] [Exists f] [subst1t f a] 
 --unpack = C (Val $ Var Here) (Unpack $  C (Val $ Var Here) (CoVar Here))
 
 
 
-subst1 : Cmd ks (x::g) d -> Value ks g x d -> Cmd ks g d
+subst1t : Cmd ks (x::g) d -> Value ks g x d -> Cmd ks g d
 
 -- SystemF
 --subTermTy1 : Term (k :: ks) (k ::: g) b -> (ty : Ty ks k) -> Term ks g (Clos b (Cons ty Id))
@@ -86,7 +87,7 @@ subst1 : Cmd ks (x::g) d -> Value ks g x d -> Cmd ks g d
 step : Cmd n g d -> Maybe (Cmd n g d)
 -- new ones
 step (C (Val (Pack ty v)) (Unpack c)) = Just $ ?subx c ty v 
---step (C (Val (PackF x)) (UnpackF y)) = Just $ subst1 y ?x''
+--step (C (Val (PackF x)) (UnpackF y)) = Just $ subst1t y ?x''
 step _ = Nothing 
 
 
