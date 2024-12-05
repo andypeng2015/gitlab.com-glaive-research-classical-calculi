@@ -5,20 +5,23 @@ import Ctxs.KFin
 import Polymorphic.CBV.Relevant.Ty
 import Ctxs.Run 
 
-data Cover2 : (k, l, m : Nat) -> Type where
+data Cover2 : (g : KNat m) -> (d : KNat n) -> (f : KNat l) -> Type where
   Done2   :                Cover2      Z       Z       Z
   Left2   : Cover2 k l m -> Cover2 (S k)       l  (S m)
   Right2  : Cover2 k l m -> Cover2       k  (S l) (S m)
   Both2 : Cover2 k l m -> Cover2 (S k) (S l) (S m)
 
 mutual
+  public export
   data Cmd : (n, m : Nat) -> KNat n -> KNat m -> Type where 
     C : Term n m g d -> CoTerm n m g d -> Cmd n m g d
 
+  public export
   data Term : (n, m : Nat) -> KNat n -> KNat m -> Type where
     Val  : Value n m g d -> Term n m g d
     Mu   : (a : Ty n) -> Cmd n m g (S d) -> Term n m g d
 
+  public export
   data Value : (n, m : Nat) -> KNat n -> KNat m -> Type where
     Var : Value 0 0 (S Z) Z
 
@@ -35,8 +38,9 @@ mutual
 
 --    TLam : (b : Ty (S n)) -> Cmd (S n) (S (K g)) (K d)  -> Value n g d
 
+  public export
   data CoTerm : (n, m : Nat) -> KNat n -> KNat m -> Type where
-    CoVar : KFin {n=m} d -> CoTerm n m g d
+    CoVar : CoTerm 0 0 Z (S Z)
     Out : (f : Ty (S n)) -> Cmd n m (S g) d -> CoTerm n m g d
     Unpack : {n, m : Nat} -> {g : KNat n} -> {d : KNat m} 
       -> (f : Ty (S n)) -> Cmd (S n) m (S (K g)) d -> CoTerm n m g d
@@ -51,7 +55,7 @@ data BiEnv : KNat n' -> Env n' n -> KNat n -> KNat m -> Env m' m -> KNat m' -> T
   NilB   : BiEnv Z Nil Z Z Nil Z 
   ConsBV : {n', n, m, m' : Nat} -> {env : Env n' n} -> {stk : Env m' m} 
     -> {g' : KNat n'} -> {g : KNat n} -> {d : KNat m} -> {d' : KNat m'} 
-    -> Value n' m g' d ---> Cover2 g1' g2' g'
+    -> Value n' m g' d -> Cover2 g1' g2' g' 
     -> BiEnv g' env g d stk d' -> BiEnv g' env (S g) d stk d'
 
   ConsBC : {n', n, m, m' : Nat} ->  {g' : KNat n'} -> {g : KNat n} -> {d : KNat m} -> {d' : KNat m'} 
@@ -62,8 +66,10 @@ data BiEnv : KNat n' -> Env n' n -> KNat n -> KNat m -> Env m' m -> KNat m' -> T
   ConsBV2 : (ty : Ty n) ->  BiEnv g env g' d' stk d -> BiEnv g (cons ty env) (K g') d' stk d
   ConsBC2 : (ty : Ty n) ->  BiEnv g env g' d' stk d -> BiEnv g env g' (K d') (cons ty stk) d
 
-
-extl : BiEnv n' env n m stk m' -> BiEnv (S n') env (S n) m stk m'
+extl : {n', n, m, m' : Nat} -> {g' : KNat n'} -> {g : KNat n} 
+    -> {d : KNat m} -> {d' : KNat m'} -> {env : Env n' n} -> {stk : Env m' m} 
+    -> BiEnv g' env g d stk d' -> BiEnv (S g') env (S g) d stk d'
+extl sub = let v = ConsBV Var ?sls ?ss in ?x000 
 --extl sub = ConsBV Var ?xls --(Right idLeft) sub 
 
 idEnv2 : {n, m : Nat} -> {g : KNat n} -> {d : KNat m} 
@@ -94,7 +100,7 @@ mutual
   substValue : {n, n', m, m' : Nat} ->   {g : KNat n} ->  {g' : KNat n'} -> {d : KNat m} 
       -> {d' : KNat m'} ->  {env : Env n' n} -> {stk : Env m' m} 
       -> BiEnv g' env g d stk d' -> Value n m g d -> Value n' m' g' d' 
-  substValue (ConsBV x y) Var = ?what_8 
+  substValue (ConsBV c x y) Var = ?what_8 
   substValue sub (In x)       = In $ substValue sub x 
   substValue sub (Pack a x)   = Pack (substTy env a) (substValue sub x) 
   substValue sub (Lam a b x)  = Lam (substTy env a) (substTy env b) (subst (extl $ extr sub) x) 
@@ -107,7 +113,7 @@ mutual
   substCoTerm : {n, n', m, m' : Nat} ->  {g : KNat n} ->  {g' : KNat n'} -> {d : KNat m} 
       -> {d' : KNat m'} -> {env : Env n' n} -> {stk : Env m' m} 
       -> BiEnv g' env g d stk d' -> CoTerm n m g d -> CoTerm n' m' g' d' 
-  substCoTerm sub (CoVar x)      = ?whatsss_0 
+  substCoTerm sub CoVar       = ?whatsss_0 
   substCoTerm sub (Out f x)      = Out (substTy (ext env) f) (subst (extl sub) x) 
   substCoTerm sub (Unpack f x)   = Unpack (substTy (ext env) f) (subst (extkr sub) x) 
   substCoTerm sub (Mut a x)      = Mut (substTy env a) (subst (extl sub) x) 
@@ -117,13 +123,13 @@ mutual
 
 subst1 : {n, m : Nat} ->  {g : KNat n} -> {d : KNat m} 
     -> Cmd n m (S g) d -> Value n m g d -> Cmd n m g d
-subst1 inThis this = subst (ConsBV {stk=idSub, env=idSub} this idEnv2) inThis 
+subst1 inThis this = subst (ConsBV {stk=idSub, env=idSub} this ?c idEnv2) inThis 
 
 subst2 : {n, m : Nat} ->  {g : KNat n} -> {d : KNat m}  
       -> Cmd n m (S (S g)) d -> Value n m g d -> Value n m g d -> Cmd n m g d
 subst2 inThis this1 this2 = 
   subst 
-    (ConsBV this1 (ConsBV this2 idEnv2)) inThis
+    (ConsBV this1 ?sl (ConsBV this2 ?cos idEnv2)) inThis
 
 
 cosubst1 : {n, m : Nat} ->  {g : KNat n} -> {d : KNat m} 
@@ -132,11 +138,11 @@ cosubst1 inThis this = subst (ConsBC this idEnv2) inThis
 
 bisubst : {n, m : Nat} ->  {g : KNat n} -> {d : KNat m} 
       -> Cmd n m (S g) (S d) -> Value n m g d -> CoTerm n m g d -> Cmd n m g d
-bisubst inThis thisv thisc = subst (ConsBC ?xls (ConsBV thisv idEnv2)) inThis 
+bisubst inThis thisv thisc = subst (ConsBC ?xls (ConsBV thisv ?covss idEnv2)) inThis 
 
 -- Does this need weakening too?
 subCmdTy1 : {n, m : Nat} ->  {g : KNat n} -> {d : KNat m} -> Cmd (S n) m (S (K g)) d -> Ty n -> Value n m g d -> Cmd n m g d
-subCmdTy1 inThis ty this = subst {env=cons ty idSub} (ConsBV this (ConsBV2 ty idEnv2)) inThis
+subCmdTy1 inThis ty this = subst {env=cons ty idSub} (ConsBV this ?cov3 (ConsBV2 ty  idEnv2)) inThis
 
 --subCmdTy1 :  {n : Nat} -> {g, d : KNat n} -> Cmd (S n) (S (K g)) (K d) -> Ty n -> Value n g d -> Cmd n g d
 --subCmdTy1 inThis ty v = subst (idSub :: ty) (ConsV (ConsV2 ty idSub2) v) (ConsC2 ty idCoSub2) inThis

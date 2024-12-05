@@ -1,11 +1,5 @@
 module Polymorphic.CBV.Relevant.Ty
-
-public export
-data Cover : (k, l, m : Nat) -> Type where
-  Done   :                Cover      Z       Z       Z
-  Left   : Cover k l m -> Cover (S k)       l  (S m)
-  Right  : Cover k l m -> Cover       k  (S l) (S m)
-  Both : Cover k l m -> Cover (S k) (S l) (S m)
+import Polymorphic.CBV.Relevant.Cover 
 
 public export
 data Ty : Nat -> Type where 
@@ -26,36 +20,12 @@ data Env : Nat -> Nat -> Type where
   Cons   : Ty s -> Cover d s e -> Env d g' ->  Env e (S g')
 
 public export
-idRight : {g : Nat} -> Cover Z g g 
-idRight {g = 0} = Done 
-idRight {g = (S k)} = Right idRight 
-
-public export
-idLeft : {g : Nat} -> Cover g Z g 
-idLeft {g = 0} = Done 
-idLeft {g = (S k)} = Left idLeft  
-
-public export
-injS : k = m -> S k = S m 
-injS Refl = Refl
-
-public export
-prjl : Cover Z k m -> k = m
-prjl Done = Refl
-prjl (Right x) = let p = prjl x in injS p
-
-public export
 actVar : Env n 1 -> Ty n
 actVar (Cons x y []) = rewrite (sym $ prjl y) in x 
 
 public export
 ext : {n : Nat} -> Env n m -> Env (S n) (S m)
 ext sub = Cons TVar (Right idLeft) sub 
-
-public export
-idRelCov : {n : Nat} -> Cover n n n 
-idRelCov {n = 0} = Done 
-idRelCov {n = (S k)} = Both idRelCov 
 
 public export
 cons : {n, n' : Nat} -> Ty n' -> Env n' n -> Env n' (S n)
