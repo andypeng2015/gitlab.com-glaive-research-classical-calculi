@@ -5,6 +5,12 @@ import Ctxs.KFin
 import Polymorphic.CBV.Relevant.Ty
 import Ctxs.Run 
 
+data Cover2 : (k, l, m : Nat) -> Type where
+  Done2   :                Cover2      Z       Z       Z
+  Left2   : Cover2 k l m -> Cover2 (S k)       l  (S m)
+  Right2  : Cover2 k l m -> Cover2       k  (S l) (S m)
+  Both2 : Cover2 k l m -> Cover2 (S k) (S l) (S m)
+
 mutual
   data Cmd : (n, m : Nat) -> KNat n -> KNat m -> Type where 
     C : Term n m g d -> CoTerm n m g d -> Cmd n m g d
@@ -45,12 +51,13 @@ data BiEnv : KNat n' -> Env n' n -> KNat n -> KNat m -> Env m' m -> KNat m' -> T
   NilB   : BiEnv Z Nil Z Z Nil Z 
   ConsBV : {n', n, m, m' : Nat} -> {env : Env n' n} -> {stk : Env m' m} 
     -> {g' : KNat n'} -> {g : KNat n} -> {d : KNat m} -> {d' : KNat m'} 
-    -> Value n m g d 
+    -> Value n' m g' d ---> Cover2 g1' g2' g'
     -> BiEnv g' env g d stk d' -> BiEnv g' env (S g) d stk d'
 
   ConsBC : {n', n, m, m' : Nat} ->  {g' : KNat n'} -> {g : KNat n} -> {d : KNat m} -> {d' : KNat m'} 
     -> {env : Env n' n} -> {stk : Env m' m} 
-    -> CoTerm n m g d -> BiEnv g' env g d stk d'  -> BiEnv g' env g (S d) stk d' 
+    -> CoTerm n m' g d' 
+    -> BiEnv g' env g d stk d' -> BiEnv g' env g (S d) stk d' 
 
   ConsBV2 : (ty : Ty n) ->  BiEnv g env g' d' stk d -> BiEnv g (cons ty env) (K g') d' stk d
   ConsBC2 : (ty : Ty n) ->  BiEnv g env g' d' stk d -> BiEnv g env g' (K d') (cons ty stk) d
@@ -116,7 +123,7 @@ subst2 : {n, m : Nat} ->  {g : KNat n} -> {d : KNat m}
       -> Cmd n m (S (S g)) d -> Value n m g d -> Value n m g d -> Cmd n m g d
 subst2 inThis this1 this2 = 
   subst 
-    (ConsBV ?xss (ConsBV this2 idEnv2)) inThis
+    (ConsBV this1 (ConsBV this2 idEnv2)) inThis
 
 
 cosubst1 : {n, m : Nat} ->  {g : KNat n} -> {d : KNat m} 
@@ -125,11 +132,11 @@ cosubst1 inThis this = subst (ConsBC this idEnv2) inThis
 
 bisubst : {n, m : Nat} ->  {g : KNat n} -> {d : KNat m} 
       -> Cmd n m (S g) (S d) -> Value n m g d -> CoTerm n m g d -> Cmd n m g d
-bisubst inThis thisv thisc = subst ?xls inThis 
+bisubst inThis thisv thisc = subst (ConsBC ?xls (ConsBV thisv idEnv2)) inThis 
 
 -- Does this need weakening too?
 subCmdTy1 : {n, m : Nat} ->  {g : KNat n} -> {d : KNat m} -> Cmd (S n) m (S (K g)) d -> Ty n -> Value n m g d -> Cmd n m g d
-subCmdTy1 inThis ty this = subst {env=cons ty idSub} (ConsBV ?lss (ConsBV2 ty idEnv2)) inThis
+subCmdTy1 inThis ty this = subst {env=cons ty idSub} (ConsBV this (ConsBV2 ty idEnv2)) inThis
 
 --subCmdTy1 :  {n : Nat} -> {g, d : KNat n} -> Cmd (S n) (S (K g)) (K d) -> Ty n -> Value n g d -> Cmd n g d
 --subCmdTy1 inThis ty v = subst (idSub :: ty) (ConsV (ConsV2 ty idSub2) v) (ConsC2 ty idCoSub2) inThis

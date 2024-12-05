@@ -53,8 +53,13 @@ ext : {n : Nat} -> Env n m -> Env (S n) (S m)
 ext sub = Cons TVar (Right idLeft) sub 
 
 public export
-cons : {n : Nat} -> Ty n' -> Env n' n -> Env n' (S n)
-cons this inThis = Cons this ?xls inThis
+idRelCov : {n : Nat} -> Cover n n n 
+idRelCov {n = 0} = Done 
+idRelCov {n = (S k)} = Both idRelCov 
+
+public export
+cons : {n, n' : Nat} -> Ty n' -> Env n' n -> Env n' (S n)
+cons this inThis = Cons this idRelCov inThis
 
 public export
 idSub : {g : Nat} -> Env g g 
