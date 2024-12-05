@@ -1,8 +1,44 @@
-module Ctxs.Thin2 
-import Ctxs.Thin 
+module Ctxs.Thin2K
 
-import Polymorphic.Ctx 
-import Polymorphic.Ty 
+import Ctxs.ThinFin 
+import Ctxs.KNat
+import Ctxs.KFin
+
+public export
+data Thin2 : KNat n -> Thin n m -> KNat m -> Type where 
+  Done   : Thin2 m Done m
+  DropT  : Thin2 m th n -> Thin2 (S m)       th    n
+  DropK  : Thin2 m th n -> Thin2 (K m) (Drop th)   n
+
+  KeepT : Thin2 m th n -> Thin2 (S m) th (S n)
+  KeepK : Thin2 m th n -> Thin2 (K m) (Keep th) (K n)
+
+public export
+renVar : (t : Thin n m) -> Thin2 x t y -> KFin y -> KFin x 
+renVar Done Done w = w
+renVar t (DropT z) w = FS $ renVar t z w 
+renVar (Drop th) (DropK z) w = SK $ renVar th z w
+renVar t (KeepT z) FZ = FZ
+renVar t (KeepT z) (FS w) = FS $ renVar t z w
+renVar (Keep th) (KeepK z) (SK w) = SK $ renVar th z w
+
+public export
+idThin2 : {n : _} -> {s : Thin a a} -> Thin2 n s n
+idThin2 {n = Z} {s=Done} = Done 
+idThin2 {n = (S x)} = idThin2
+idThin2 {n = (K x)} = idThin2
+
+public export
+wk2 : {n : _} -> {s : Thin a a} -> Thin2 (S n) s n
+wk2 = DropT idThin2 
+
+public export
+wk2K : {n : Nat} -> {g : KNat n} -> Thin2 (K g) (Drop ThinFin.idThin) g
+wk2K = DropK idThin2 
+
+{-}
+The well-typed version
+Save somewhere?
 
 public export
 data Thin2 : Ctx n -> Thin n m -> Ctx m -> Type where 
@@ -19,7 +55,7 @@ data Thin2 : Ctx n -> Thin n m -> Ctx m -> Type where
 renId : (o : Thin g g) -> (t : Ty g a) -> renameTy o t = t
 renId o (TVar x)   = ?renId_rhs_0
 renId o (Forall x) = ?renId_rhs_1
-renId o (Exists x) = ?renId_rhs_2
+renId o (Exists s x) = ?renId_rhs_2
 renId o (Fix x)    = ?renId_rhs_3
 renId o (TFun x)   = ?renId_rhs_4
 renId o (TApp x y) = cong2 TApp (renId o x) (renId o y)
