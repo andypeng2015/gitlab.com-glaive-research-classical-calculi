@@ -6,7 +6,7 @@ import Ctxs.KFin
 
 public export
 data Thin2 : KNat n -> Thin n m -> KNat m -> Type where 
-  Done   : Thin2 m Done m
+  Done   : Thin2 Z Done Z
   DropT  : Thin2 m th n -> Thin2 (S m)       th    n
   DropK  : Thin2 m th n -> Thin2 (K m) (Drop th)   n
 
@@ -23,13 +23,14 @@ renVar t (KeepT z) (FS w) = FS $ renVar t z w
 renVar (Keep th) (KeepK z) (SK w) = SK $ renVar th z w
 
 public export
-idThin2 : {n : _} -> {s : Thin a a} -> Thin2 n s n
-idThin2 {n = Z} {s=Done} = Done 
-idThin2 {n = (S x)} = idThin2
-idThin2 {n = (K x)} = idThin2
+idThin2 : {n : _} -> Thin2 n ThinFin.idThin n
+idThin2 {n = Z}     = Done 
+idThin2 {n = (S x)} = KeepT $ idThin2 
+idThin2 {n = (K x)} = KeepK $ idThin2  
+
 
 public export
-wk2 : {n : _} -> {s : Thin a a} -> Thin2 (S n) s n
+wk2 : {n : _} -> Thin2 (S n) ThinFin.idThin n
 wk2 = DropT idThin2 
 
 public export

@@ -20,14 +20,14 @@ public export
 addL : {g : List a} -> ThinOp [] g 
 addL {g = []} = Stop
 addL {g = (x :: xs)} = Add $ addL
-{-}
+
 public export
-renVar : ThinOp g g' -> Elem a g' -> Elem a g
+renVar : ThinOp g g' -> Elem a g -> Elem a g'
 renVar Stop v = v
-renVar (Drop x) v = There $ renVar x v
+renVar (Add x) v = There $ renVar x v
 renVar (Keep x) Here = Here
 renVar (Keep x) (There y) = There $ renVar x y
-
+{-}
 
 public export
 DropT : {g : List a} -> ThinOp (v :: g) g

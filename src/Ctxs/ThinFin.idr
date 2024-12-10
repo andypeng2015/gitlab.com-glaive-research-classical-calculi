@@ -3,8 +3,12 @@ module Ctxs.ThinFin
 import Data.Fin 
 
 public export
+Op : (Nat -> Nat -> Type) -> Nat -> Nat -> Type 
+Op p l r = p r l 
+
+public export
 data Thin : (m, n : Nat) -> Type where
-  Done : Thin n n
+  Done : Thin 0 0
   Drop : Thin n m -> Thin (S n)    m
   Keep : Thin n m -> Thin (S n) (S m)
 
@@ -18,7 +22,7 @@ renVar (Keep x) (FS v) = FS $ renVar x v
 public export
 idThin : {g : _} -> Thin g g 
 idThin {g = 0} = Done
-idThin {g = (S k)} = idThin 
+idThin {g = (S k)} = Keep idThin 
 
 public export
 wk : {n : _} -> Thin (S n) n
