@@ -43,7 +43,7 @@ mutual
     Out : (f : Ty (S n) m) -> Cmd n (S g) m  d -> CoTerm n g m d
     Unpack : {n, m : Nat} -> {g : KNat n} -> {d : KNat m} 
       -> (f : Ty (S n) m) -> Cmd (S n) (S (K g)) m d -> CoTerm n g m d
-
+    
     Mut   : (a : Ty n m)  -> Cmd n (S g) m d -> CoTerm n g m d
     AppC  : Value n g m d -> CoTerm n g m d -> CoTerm n g m d
     MatP  : (x, y : Ty n m) -> Cmd n (S (S g)) m d -> CoTerm n g m d
@@ -184,7 +184,7 @@ subVar' : {a', b, b' : Nat} -> {g' : KNat a'} -> {d : KNat b} -> {d' : KNat b'} 
 subVar' (InEnv2 {subb, subd} (ConsV2 x e) y) FZ = renValue idThin (subToTh subb) idThin2 (subToTh2Op subd) x  
 subVar' (InEnv2 (ConsV2 x e) y) (FS z) = subVar' (InEnv2 e y) z 
 subVar' (InEnv2 (ConsVK t e) y) (SK z) = subVar' (InEnv2 e y) z 
-subVar' (InEnv2 (ConsVK _ _) _) xl = ?ugh -- TODO: shouldn't be partial?
+subVar' (InEnv2 (ConsVK _ _) _) xl = ?ugh -- TODO: shouldn't be partial
 
 outCoVar : {a', b, b' : Nat} -> {g' : KNat a'} -> {d : KNat b} -> {d' : KNat b'} -> {env : BiEnv a' a b b'} 
       -> BiEnv2 a' a b b' env g' g d d' -> KFin d -> CoTerm a' g' b' d'
@@ -223,7 +223,7 @@ mutual
   substCoTerm env sub (AppC x y)     = AppC (substValue env sub x) (substCoTerm env sub y) 
   substCoTerm env sub (MatP x y z)   = MatP (substTy env x) (substTy env y) (subst env (extl2 $ extl2 sub) z) 
   substCoTerm env sub (MatS x y z w) = MatS (substTy env x) (substTy env y) (subst env (extl2 sub) z) (subst env (extl2 sub) w)
-  substCoTerm env sub Empty = Empty 
+  substCoTerm env sub Empty = Empty
 
 public export
 idEnv2 : {a, c : Nat} -> {g : KNat a} -> {d : KNat c} -> Env2 a g Ty.idSub a g c d
@@ -257,13 +257,14 @@ cosubst1 inThis this =
   subst idBiSub (InEnv2 {subg=IdK, subd=IdK} idEnv2 (ConsC2 this idCoEnv2)) inThis
 
 public export
-subCmdTy1 : Cmd (S a) (S (K g)) b d -> Ty a b -> Value a g b d -> Cmd a g b d
-subCmdTy1 x y z = ?subCmdTy1_rhs
--- --subCmdTy1 inThis ty v = subst (idSub :: ty) (ConsV (ConsV2 ty idSub2) v) (ConsC2 ty idCoSub2) inThis
+subCmdTy1 : {a, b : Nat} -> {g : KNat a} -> {d : KNat b} 
+        -> Cmd (S a) (S (K g)) b d -> Ty a b -> Value a g b d -> Cmd a g b d
+subCmdTy1 inThis ty term = subst (InEnv (ConsV ty idSub) idCoSub) (InEnv2 {subg=IdK, subd=IdK} (ConsV2 term (ConsVK ty idEnv2)) idCoEnv2) inThis
 
 public export
-bisubst : Cmd a (S g) b (S d) -> Value a g b d -> CoTerm a g b d -> Cmd a g b d
-bisubst x y z = ?bisubst_rhs
+bisubst : {a, b : Nat} -> {g : KNat a} -> {d : KNat b} 
+        -> Cmd a (S g) b (S d) -> Value a g b d -> CoTerm a g b d -> Cmd a g b d
+bisubst inThis this1 this2 = subst idBiSub (InEnv2 {subg=IdK, subd=IdK} (ConsV2 this1 idEnv2) (ConsC2 this2 idCoEnv2))  inThis 
 
 public export
 reduce : {a, b : Nat} -> {g : KNat a} -> {d : KNat b} -> Cmd a g b d -> Run (Cmd a g b d)

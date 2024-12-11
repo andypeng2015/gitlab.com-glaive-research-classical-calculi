@@ -23,33 +23,26 @@ caseL = C
     (C (Val $ Var FZ) (CoVar FZ)) 
     (C (Val $ Var FZ) (CoVar FZ)))
 
-
 -- (Bool x Triv) -> Triv
 fst : Cmd 0 (S Z) 0 (S $ Z) 
 fst = C 
   (Val $ Pair (Inl Triv) Triv) 
     (MatP BOOL One (C (Val $ Var (FS FZ)) $ (CoVar $ FZ)))
 
--- Swap elements of a Pair
---test1' : {g, d : List Ty} -> Cmd [] [Ten Nat Nat] 
---test1' = stepIter 
---  (C (Val $ Pair Zero (Succ Zero)) 
---    (MatP (C (Val $ Pair (Var $ There $ Here) (Var Here)) (CoVar Here)))) 
-
--- Project a Nat from a pair
+-- (Bool x Triv) -> (Triv x Bool)
+swap : Cmd 0 (S Z) 0 (S $ Z) 
+swap = C (Val $ Pair (Inl Triv) Triv) 
+  (MatP BOOL One (C (Val (Pair (Var $ FS FZ) (Var FZ))) (CoVar FZ)))
 
 
----- Positive identity 
---
---
 ---- Injection into a strict sum
 --posInL : {a, b : Ty Set} -> Cmd [a] [Sum a b]
 --posInL = C (Val $ Inl $ VarP Here) (CoVarP Here)
---
+
 ---- Projection from a lazy product
 --negFst :  {a, b : Ty Op} -> Cmd [With a b] [a]
 --negFst = OpC (CoVal $ Fst $ VarN Here) (CoVarN Here) 
---
+
 ---- Intro for positive pair
 --posPair : {a, b : Ty Set} -> Cmd [a, b] [Ten a b]
 --posPair = C (Val $ Pair (VarP Here) (VarP $ There Here)) (CoVarP Here)
@@ -63,20 +56,32 @@ fst = C
 BoolObj : Ty 1 0
 BoolObj = Ten (TVar FZ) (TVar FZ ~> BOOL)
 
--- (One + One) ~> (One + One)
-notb : Value n g b d
+BoolObjBool : Ty 0 0 
+BoolObjBool = Ten BOOL (BOOL ~> BOOL)
+
+--BoolObjNat : Ty 0 0 
+--BoolObjNat = Ten NAT (NAT ~> BOOL)
+
+-- not : (One + One) ~> (One + One)
+notb : Cmd 0 (S (S Z)) 0 (S (S Z))
+notb = C (Val $ Inr Triv) (MatS One One (C (Val $ Inr Triv) (CoVar FZ)) (C (Val $ Inl Triv) (CoVar FZ))) 
 
 --packObj : Cmd [] [Ten BOOL (BOOL ~> BOOL)] [Exists Set BoolObj]
 
 packObj : Cmd 0 (S Z) 0 (S Z)
-packObj = C (Val $ Pack BOOL $ (Pair (Inl Triv) notb)) (CoVar FZ)
+packObj = C (Val $ Pack BOOL $ (Pair (Inl Triv) (Lam BOOL BOOL notb))) (CoVar FZ)
+
+runObj : Cmd 0 (S Z) 0 (S Z) 
+runObj = 
+  C (Val $ Pack BOOL $ (Pair (Inr Triv) (Lam BOOL BOOL notb))) 
+    (Unpack BoolObj (C (Val $ Var FZ) (MatP One (One + One ~> One + One) (C (Val $ Var $ FS FZ) (AppC (Inr Triv) (CoVar FZ))) )))
 
 -- Cmd [] [Exists Set BoolObj] [BOOL]
-unpackObj' : Cmd 0 (S Z) 0 (S Z)
-unpackObj' = 
+unpackObj : Cmd 0 (S Z) 0 (S Z)
+unpackObj = 
   C (Val $ Var FZ)  
-    (Unpack BoolObj $  
+    (Unpack BoolObj $
      C (Val $ Var FZ) 
-       (MatP  ?ys ?zs 
+       (MatP  BOOL BOOL 
         (C (Val $ Var $ FS FZ) 
           (AppC (Var FZ) (CoVar $ FZ)))))
