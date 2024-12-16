@@ -5,13 +5,9 @@ import Ctxs.KFin
 
 import Data.Fin 
 
-
 --id : {a : Ty Set} -> Cmd [a] [a]
 id : Cmd 0 (S Z) 0 (S Z)
 id = C (Val $ Var FZ) (CoVar FZ)
-
-idTriv : Cmd 0 (S Z) 0 (S Z)
-idTriv = C (Val Triv) (Mut One $ C (Val $ Var FZ) (CoVar FZ)) 
 
 BOOL : Ty g n
 BOOL = One + One
@@ -34,22 +30,6 @@ swap : Cmd 0 (S Z) 0 (S $ Z)
 swap = C (Val $ Pair (Inl Triv) Triv) 
   (MatP BOOL One (C (Val (Pair (Var $ FS FZ) (Var FZ))) (CoVar FZ)))
 
-
----- Injection into a strict sum
---posInL : {a, b : Ty Set} -> Cmd [a] [Sum a b]
---posInL = C (Val $ Inl $ VarP Here) (CoVarP Here)
-
----- Projection from a lazy product
---negFst :  {a, b : Ty Op} -> Cmd [With a b] [a]
---negFst = OpC (CoVal $ Fst $ VarN Here) (CoVarN Here) 
-
----- Intro for positive pair
---posPair : {a, b : Ty Set} -> Cmd [a, b] [Ten a b]
---posPair = C (Val $ Pair (VarP Here) (VarP $ There Here)) (CoVarP Here)
---
----- Elimination for a negative sum
---negPar : {a, b : Ty Op} -> Cmd [Par a b] [a, b]  
---negPar = OpC (CoVal $ Para (VarN Here) (VarN $ There Here)) (CoVarN Here) 
 
 
 -- an object is `exists a . (a, a -> Bool)`

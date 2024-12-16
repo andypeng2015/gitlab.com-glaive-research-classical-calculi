@@ -1,4 +1,4 @@
-module Polymorphic.CBV.Term
+module Polymorphic.CBV.Spec
 
 import Ctxs.Thin 
 import Polymorphic.Ty
@@ -13,7 +13,7 @@ mutual
   public export
   data Term : (ks : List Kind) -> Ctx ks -> Ty ks k -> Ctx ks -> Type where 
     Val : Value ks g a d   -> Term ks g a d 
-    Mu   : Cmd ks g (a::d) -> Term ks g a d
+    Mu  : Cmd ks g (a::d) -> Term ks g a d
 
   public export
   data Value : (ks : List Kind) -> Ctx ks -> Ty ks k -> Ctx ks -> Type where 
@@ -26,7 +26,8 @@ mutual
 --    PackF : Value ks g (TApp f a) d -> Value ks g (Exists' f) d
 
     -- Simply-typed
-    Pair : Value ks g a d  -> Value ks g b d -> Value ks g (Ten a b) d
+    Pair : Value ks g a d -> Value ks g b d -> Value ks g (Ten a b) d
+    
     Inl : {x, y : Ty ks k} -> Value ks g x d -> Value ks g (Sum x y) d
     Inr : {x, y : Ty ks k} -> Value ks g y d -> Value ks g (Sum x y) d
     Lam  : Cmd ks (a::g) (b::d) -> Value ks g (a ~> b) d
@@ -36,7 +37,6 @@ mutual
   data CoTerm : (ks : List Kind) -> Ctx ks -> Ty ks k -> Ctx ks -> Type where 
     Unpack  : {f : Ty (k::ks) s} 
             -> Cmd (k :: ks) (f :: k ::: g) (k:::d) -> CoTerm ks g (Exists k f) d 
-    
     Out   : Cmd ks (subst1t f (Fix f) :: g) d -> CoTerm ks g (Fix f) d
 
     -- Simply-typed
@@ -60,14 +60,13 @@ notb : Value n g (Sum One One ~> Sum One One) d
 pack : {s : Kind} -> {a : Ty [] s} -> {f : Ty [s] k} ->  Cmd [] [subst1t f a] [Exists s f]
 pack = C (Val $ Pack _ (Var Here)) (CoVar Here)  
 
-{-}
 -- Packs 'false' and 'not' into Obj. This is the correct one
-packObj : Cmd [] [Ten BOOL (BOOL ~> BOOL)] [Exists BoolObj]
+packObj : Cmd [] [Ten BOOL (BOOL ~> BOOL)] [Exists Set BoolObj]
 packObj = C (Val $ Pack BOOL $ (Pair (Inl Triv) notb)) (CoVar Here)
 
 -- this is correct - all it can do is apply the function to its argument, 
 -- without inspecting it
-unpackObj' : Cmd [] [Exists BoolObj] [BOOL]
+unpackObj' : Cmd [] [Exists Set BoolObj] [BOOL]
 unpackObj' = 
   C (Val $ Var Here) 
     (Unpack $ 
@@ -86,7 +85,7 @@ subst1t : Cmd ks (x::g) d -> Value ks g x d -> Cmd ks g d
 
 step : Cmd n g d -> Maybe (Cmd n g d)
 -- new ones
-step (C (Val (Pack ty v)) (Unpack c)) = Just $ ?subx c ty v 
+step (C (Val (Pack a v)) (Unpack c)) = Just $ ?subx c a v 
 --step (C (Val (PackF x)) (UnpackF y)) = Just $ subst1t y ?x''
 step _ = Nothing 
 

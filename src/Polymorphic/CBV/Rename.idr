@@ -26,7 +26,7 @@ convCoTerm Refl Refl Refl t = t
 public export
 convValue : g = g' -> a = a' -> d = d' -> Value ks g a d -> Value ks g' a' d' 
 convValue Refl Refl Refl t = t
-
+{-}
 mutual 
   rename : (t : Thin k l) -> Thin2 g t g' -> Thin2 d t d' 
         -> Cmd l g' d' -> Cmd k g d 

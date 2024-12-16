@@ -9,10 +9,14 @@ import Ctxs.Thin2K
 import Ctxs.Thin2KOp
 import Data.Fin
 
+%default total
+
 mutual
   public export
   data Cmd : (n : Nat) -> KNat n -> (m : Nat) -> KNat m -> Type where 
     C : Term n g m d -> CoTerm n g m d -> Cmd n g m d
+    Let : (ty : Ty a b) -> Value a g b d -> Cmd a (S g) b d -> Cmd a g b d
+    LetRec : (ty : Ty a b) -> Value a (S g) b d -> Cmd a (S g) b d  -> Cmd a g b d
 
   public export
   data Term : (n : Nat) -> KNat n -> (m : Nat) -> KNat m -> Type where
@@ -25,7 +29,7 @@ mutual
 
     In    : Value n g m d  -> Value n g m d
     -- ^do we need f here
-    Pack  : {n : Nat} -> {g : KNat n} -> (a : Ty n m) ---> {f : Ty (S ks)} 
+    Pack  : (a : Ty n m) ---> {f : Ty (S ks)} 
       -> Value n g m d  -> Value n g m d
 
     Lam : (a, b : Ty n m) -> Cmd n (S g) m (S d) -> Value n g m d
@@ -33,8 +37,7 @@ mutual
     Inr : Value n g m d -> Value n g m d
     Triv : Value n g m d
     Pair : Value n g m d -> Value n g m d -> Value n g m d
-
---    TLam : (b : Ty (S n)) -> Cmd (S n) (S (K g)) (K d)  -> Value n g d
+    FixV : (a : Ty n m) -> Cmd n (S g) m (S d) -> Value n g m d
 
   public export
   data CoTerm : (n : Nat) -> KNat n -> (m : Nat) -> KNat m -> Type where
@@ -51,7 +54,7 @@ mutual
     Empty : CoTerm n g m d
 
 data Env2 : (a : Nat) -> KNat a -> Env a b c 
-        -> (b : Nat) -> KNat b -> (c : Nat) ->  KNat c -> Type where 
+        -> (b : Nat) -> KNat b -> (c : Nat) -> KNat c -> Type where 
   NilV   : Env2 a g Nil Z Z b d 
   ConsV2 : Value a g b d -> Env2 a g env ity itrm b d -> Env2 a g env ity (S itrm) b d   
   ConsVK : (t : Ty a b) -> Env2 a g env ity itrm b d  
@@ -81,13 +84,13 @@ subVar e (ConsV2 x y) FZ = x
 subVar e (ConsV2 y z) (FS x) = subVar e z x 
 subVar (ConsV t env) (ConsVK t y) (SK x) = subVar env y x 
 
---subCoVar : (env : CoEnv gl b b') -> CoEnv2 gl gl b d envb b' d' -> KFin d -> CoTerm a' g' b' d'
-
 mutual 
   rename : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} 
             -> {d : KNat b} -> {d' : KNat b'} -> (t : Thin a' a) -> (t' : Op Thin b b') 
         -> Thin2 g' t g -> Thin2Op d t' d' -> Cmd a g b d -> Cmd a' g' b' d' 
   rename t t' t2 t2' (C x y) = C (renTerm t t' t2 t2' x) (renCoTerm t t' t2 t2' y)
+  rename t t' t2 t2' (Let ty v c) = Let (renTy t t' ty) (renValue t t' t2 t2' v) (rename t t' (KeepT t2) t2' c)
+  rename t t' t2 t2' (LetRec ty v c) = ?x00 --Let (renTy t t' ty) (renValue t t' t2 t2' v) (rename t t' (KeepT t2) t2' c)
 
   renTerm : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} 
             -> {d : KNat b} -> {d' : KNat b'} -> (t : Thin a' a) -> (t' : Op Thin b b') 
@@ -110,14 +113,15 @@ mutual
   renValue : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} 
             -> {d : KNat b} -> {d' : KNat b'} -> (t : Thin a' a) -> (t' : Op Thin b b') 
         -> Thin2 g' t g -> Thin2Op d t' d' -> Value a g b d -> Value a' g' b' d' 
-  renValue t t' tht thc (Var x)    = Var $ renVar t tht x  
-  renValue t t' tht thc (Pair x y) = Pair (renValue t t' tht thc x) (renValue t t' tht thc y) 
-  renValue t t' tht thc (Inl x)    = Inl $ renValue t t' tht thc x
-  renValue t t' tht thc (Inr x)    = Inr $ renValue t t' tht thc x 
+  renValue t t' tht thc (Var x)     = Var $ renVar t tht x  
+  renValue t t' tht thc (Pair x y)  = Pair (renValue t t' tht thc x) (renValue t t' tht thc y) 
+  renValue t t' tht thc (Inl x)     = Inl $ renValue t t' tht thc x
+  renValue t t' tht thc (Inr x)     = Inr $ renValue t t' tht thc x 
   renValue t t' tht thc (Lam a b x) = Lam (renTy t t' a) (renTy t t' b) $ rename t t' (KeepT tht) (KeepT thc) x
-  renValue t t' t2 t2' Triv        = Triv
-  renValue t t' t2 t2' (In x)      = In $ renValue t t' t2 t2' x
-  renValue t t' t2 t2' (Pack x y)  = Pack (renTy t t' x) (renValue t t' t2 t2' y)
+  renValue t t' t2 t2' Triv         = Triv
+  renValue t t' t2 t2' (In x)       = In $ renValue t t' t2 t2' x
+  renValue t t' t2 t2' (Pack x y)   = Pack (renTy t t' x) (renValue t t' t2 t2' y)
+  renValue t t' t2 t2' (FixV x y)   = FixV (renTy t t' x) (rename t t' (KeepT t2) (KeepT t2') y)
 
 --outCovar : (env : CoEnv gl b b') -> CoEnv2 gl gl b d env b' d' -> IsSubKNat dr d' -> KFin d -> CoTerm a' g' b' d'
       
@@ -196,6 +200,8 @@ mutual
   subst : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} -> {d : KNat b} 
         -> {d' : KNat b'} -> (env : BiEnv a' a b b') -> BiEnv2 a' a b b' env g' g d d' -> Cmd a g b d -> Cmd a' g' b' d'
   subst env env2 (C x y) = C (substTerm env env2 x) (substCoTerm env env2 y) 
+  subst env env2 (Let ty v c) = Let (substTy env ty) (substValue env env2 v) (subst env (extl2 env2) c)
+  subst env env2 (LetRec ty v c) = ?xxxx --Let (substTy env ty) (substValue env env2 v) (subst env (extl2 env2) c)
 
   substTerm : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} -> {d : KNat b} 
         -> {d' : KNat b'} -> (env : BiEnv a' a b b') 
@@ -213,6 +219,7 @@ mutual
   substValue env sub (Inr x)      = Inr $ substValue env sub x  
   substValue env sub Triv         = Triv 
   substValue env sub (Pair x y)   = Pair (substValue env sub x) (substValue env sub y) 
+  substValue env sub (FixV ty v)  = FixV (substTy env ty) (subst env (extl2 $ extr2 sub) v)
 
   substCoTerm : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} 
             -> {d : KNat b} -> {d' : KNat b'} -> (env : BiEnv a' a b b') -> BiEnv2 a' a b b' env g' g d d' -> CoTerm a g b d -> CoTerm a' g' b' d'
@@ -267,19 +274,22 @@ bisubst : {a, b : Nat} -> {g : KNat a} -> {d : KNat b}
 bisubst inThis this1 this2 = subst idBiSub (InEnv2 {subg=IdK, subd=IdK} (ConsV2 this1 idEnv2) (ConsC2 this2 idCoEnv2))  inThis 
 
 public export
-reduce : {a, b : Nat} -> {g : KNat a} -> {d : KNat b} -> Cmd a g b d -> Run (Cmd a g b d)
-reduce (C (Mu a c) e)                    = Ok $ cosubst1 c e  
-reduce (C (Val v) (Mut x c))             = Ok $ subst1 c v 
-reduce (C (Val (In x)) (Out f c))        = Ok $ subst1 c x
-reduce (C (Val (Pack a v)) (Unpack f c)) = Ok $ subCmdTy1 c a v 
-reduce (C (Val (Lam a b c)) (AppC t e))  = Ok $ bisubst c t e 
-reduce (C (Val (Inl x)) (MatS _ _ l _))  = Ok $ subst1 l x
-reduce (C (Val (Inr x)) (MatS _ _ _ r))  = Ok $ subst1 r x
-reduce (C (Val (Pair t u)) (MatP _ _ c)) = Ok $ subst2 c t u 
-reduce _ = Stop 
+reduce : {a, b : Nat} -> {g : KNat a} -> {d : KNat b} -> Cmd a g b d -> Run2 (Cmd a g b d) (Value a g b d)
+reduce (Let t a c)                       = Ok2 $ subst1 c a  
+reduce (C (Mu a c) e)                    = Ok2 $ cosubst1 c e  
+reduce (C (Val (FixV t c)) co)           = Ok2 $ bisubst c (FixV t c) co 
+reduce (C (Val v) (Mut x c))             = Ok2 $ subst1 c v 
+reduce (C (Val (In x)) (Out f c))        = Ok2 $ subst1 c x
+reduce (C (Val (Pack a v)) (Unpack f c)) = Ok2 $ subCmdTy1 c a v 
+reduce (C (Val (Lam a b c)) (AppC t e))  = Ok2 $ bisubst c t e 
+reduce (C (Val (Inl x)) (MatS _ _ l _))  = Ok2 $ subst1 l x
+reduce (C (Val (Inr x)) (MatS _ _ _ r))  = Ok2 $ subst1 r x
+reduce (C (Val (Pair t u)) (MatP _ _ c)) = Ok2 $ subst2 c t u 
+reduce (C (Val v) (CoVar FZ)) = Done v
+reduce _ = Stop2
 
-public export
-run :  {a, b : Nat} -> {g : KNat a} -> {d : KNat b} -> Cmd a g b d -> Cmd a g b d 
-run x = iter reduce x
+partial public export
+run :  {a, b : Nat} -> {g : KNat a} -> {d : KNat b} -> Cmd a g b d -> Either (Cmd a g b d) (Value a g b d) 
+run x = iter3 reduce x
 
 
