@@ -69,64 +69,6 @@ nat3 : Value
 nat3 = natS $ natS $ natS natZ 
 
 public export
--- (a, b) : Nat |- o : Nat
-plus : Cmd 
-plus = 
-  C "ab" (MatP "a" NAT "b" NAT $  
-    C "a" (Out "nat" NAT (C "nat" (
-        (MatS "zero" One "succ" NAT 
-          (C "b" "o") 
-          (C "b" "o")))))) 
-
-plus' : Cmd 
-plus' = C "ab" (MatP "a" NAT "b" NAT $ C ?asx ?xls)
-
--- TODO: existential length
-length : Cmd 
-length = C "l" (Out "list" (LIST BOOL) 
-  (C "list" (MatS "zero" One "cons" (LIST BOOL) 
-    (C (Val natZ) "o") (C "cons" "o"))) )
-
-
-fix : (Lazy a -> a) -> a
-fix f = f (fix f) 
-
-public export
-pfix : (Lazy (gam, x) -> x) -> (gam -> x)
-pfix f = \gam => fix (\x => f (gam, x))
-
-public export
-len : List Nat -> Nat 
-len = fix go where 
-  go : (Lazy (List Nat -> Nat)) -> List Nat -> Nat
-  go f [] = 0
-  go f (x :: xs) = 1 + f xs
-
-public export
-goLen : (List Nat, Nat) -> Nat
-goLen ([], n) = n 
-goLen ((x :: xs), n) = n + 1 
-
-
-public export
-fixes : ((gam, x) -> x) -> (gam -> x)
-fixes f gam = f (gam, fixes f gam)
-
-
-sumF : ((Nat, Nat), Nat) -> Nat
-sumF ((n1, n2), m) = ?what 
-
-sum : (Nat, Nat) -> Nat 
-sum = pfix ?go
-
-fact = fix (\rec, n => if n == 0 then 1 else n * rec (n-1)) 5
-
-
--- (rec : List Nat -> Nat) (list : List Nat) |- Nat
-
--- (rem : NAT), (l : LIST) |- o : NAT, rem : NAT
-
-public export
 nil : Value 
 nil = In $ Inl Triv
 
@@ -135,38 +77,6 @@ public export
 cons : Value -> Value -> Value 
 cons a list = In $ Inr (Pair a list) 
 
-public export
-lengthF : Cmd 
-lengthF = C "l" (Out "list" (LIST BOOL) (C "list" (MatS "zero" One "cons" (LIST BOOL)
-  (C "rem" "o")
-  (C (Val $ natS "rem") "rem"))))
-
-
--- List |- Nat
-length'' : Cmd 
-length'' = C (Val $ FixV "rem" NAT (
-    C (Val $ Pair "rem" "list") (MatP "rem" NAT "list" (LIST BOOL) ?xl))) "o"
-
-public export
-length' : Cmd 
-length' = C (Val $ FixV "rec" (LIST BOOL) 
-  (C "rec" (Out "list" (LIST BOOL) 
-    (C "list" (MatS "zero" One "cons" (LIST BOOL) 
-    (C (Val natZ) "o") (C "cons" "rec")))))) "o" 
-
-
---C "l" (Out "list" (LIST BOOL) 
---  (C "list" 
-
--- https://learnyouahaskell.com/recursion
--- list reverse
-
---public export
---add : ((Nat, Nat) -> Nat) -> (Nat -> Nat)
---add f n = pfix f ?xx 
-
---add Zero b = b
---add (Succ a) b = Succ (add a b)
 {-}
 -- Bool + Triv -> Bool
 caseL : Cmd 0 (S Z) 0 (S Z)

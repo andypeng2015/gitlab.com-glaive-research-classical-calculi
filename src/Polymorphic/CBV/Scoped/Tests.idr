@@ -54,18 +54,6 @@ snd : Test
 snd = T [] ["o"] $ 
   Let "i" (Ten BOOL One) (Pair True Triv) snd
 
--- (rem : NAT), (l : LIST) |- o : NAT, rem : NAT
-lengthF : Test 
-lengthF = T ["rem", "l"] ["o", "rem"] $
-  Let "rem" NAT natZ $ (Let "l" (LIST BOOL) (cons True nil)) lengthF
-
-lengthF' : Test 
-lengthF' = T ["l"] ["o"] $
-  C (Val $ FixV "rem" NAT $ (Let "l" (LIST BOOL) nil) lengthF) "o"
-
-plusZeroThree : Test
-plusZeroThree = T [] ["o"] $
-  Let "ab" (Ten NAT NAT) (Pair natZ nat3) plus 
 
 --runTest' : Test -> IO () 
 --runTest' (T ctxg ctxd cmd) = case go cmd ctxg ctxd of
