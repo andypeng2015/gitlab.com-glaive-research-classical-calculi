@@ -6,19 +6,20 @@ import Ctxs.Thin
 
 mutual
   public export
-  rename : Thin g g' -> Thin d d' -> Cmd g' d' -> Cmd g d 
+  rename : Thin g' g -> Op Thin d d' -> Cmd g d -> Cmd g' d' 
   rename tht thc (C t c) 
     = C (renameTerm tht thc t) (renameCoTerm tht thc c) 
   rename tht thc (Let t c) = 
-    Let (rename tht (Keep thc) t) (rename (Keep tht) thc c)
+    Let (renameValue tht thc t) (rename (Keep tht) thc c)
+  rename _ _ (LetRec _ _) = ?rename_missing_case_1
 
   public export
-  renameTerm : Thin g g' -> Thin d d' -> Term g' a d' -> Term g a d 
+  renameTerm : Thin g' g -> Op Thin d d' -> Term g a d -> Term g' a d' 
   renameTerm tht thc (Val v) = Val $ renameValue tht thc v
   renameTerm tht thc (Mu c) = Mu $ rename tht (Keep thc) c
 
   public export
-  renameValue : Thin g g' -> Thin d d' -> Value g' a d' -> Value g a d 
+  renameValue : Thin g' g -> Op Thin d d' -> Value g a d -> Value g' a d' 
   renameValue tht thc (Var x)    = Var $ renVar tht x  
   renameValue tht thc (Pair x y) = Pair (renameValue tht thc x) (renameValue tht thc y) 
   renameValue tht thc (Inl x)    = Inl $ renameValue tht thc x
@@ -29,10 +30,10 @@ mutual
   renameValue _ _ Init = Init
   renameValue _ _ Nil = Nil
   renameValue tht thc (Cons a m) = Cons (renameValue tht thc a) (renameValue tht thc m)
-  renameValue tht thc (FixV c) =  FixV $ rename (Keep tht) (Keep thc) c
+  renameValue tht thc (FixV c) =  ?as --FixV $ renameValue (Keep tht) thc c
 
   public export
-  renameCoTerm : Thin g g' -> Thin d d' -> CoTerm g' a d' -> CoTerm g a d 
+  renameCoTerm : Thin g' g -> Op Thin d d' -> CoTerm g a d -> CoTerm g' a d' 
   renameCoTerm tht thc (CoVar x)  = CoVar $ renVar thc x  
   renameCoTerm tht thc Empty      = Empty 
   renameCoTerm tht thc (Mut x)    = Mut $ rename (Keep tht) thc x  

@@ -3,16 +3,19 @@ module Simple.CBV.Term
 import Simple.CBV.Ty 
 
 import Data.List.Elem
+import Ctxs.SubList 
 
 mutual 
   public export
   data Cmd : Ctx -> Ctx -> Type where 
     C : {a : Ty} -> Term g a d -> CoTerm g a d -> Cmd g d
-    Let : {b : Ty} -> Cmd g (b::d) -> Cmd (b::g) d -> Cmd g d
+
+    Let : {a : Ty} -> Value g a d -> Cmd (a::g) d -> Cmd g d
+    LetRec : {a : Ty} -> Value (a::g) a d -> Cmd (a::g) d -> Cmd g d
 
   public export
   data Term : Ctx -> Ty -> Ctx -> Type where
-    Val  : Value g a d -> Term g a d
+    Val  : Value g a d  -> Term g a d
     Mu   : Cmd g (a::d) -> Term g a d
 
   public export
@@ -23,6 +26,7 @@ mutual
     Inr : {x, y : Ty} -> Value g y d -> Value g (Sum x y) d
     Lam  : Cmd (a::g) (b::d) -> Value g (Imp a b) d
     FixV : Cmd (a::g) (a::d) -> Value g a d
+    --    FixV : Cmd (a::g) (a::d) -> Value g a d
 
     Init : Value g One d 
     Zero : Value g NAT d 
@@ -41,3 +45,4 @@ mutual
     CaseList : Cmd g d
             -> Cmd (NAT :: LIST :: g) d
             -> CoTerm g LIST d
+
