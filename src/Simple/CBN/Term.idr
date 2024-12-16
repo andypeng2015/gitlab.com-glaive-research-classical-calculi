@@ -1,26 +1,9 @@
 module Simple.CBN.Term
 
+import Simple.CBN.Ty
 import Data.List.Elem 
 import Ctxs.Thin
 import Ctxs.Run 
-
-export infixr 5 ~>
-
-public export
-data Ty = 
-    NAT 
-  | With Ty Ty 
-  | Par Ty Ty 
-  | True 
-  | False 
-  | (~>) Ty Ty 
-  | Bot 
-  | Sub Ty Ty
-  | Stream Ty 
-
-public export 
-Ctx : Type 
-Ctx = List Ty 
 
 mutual 
   public export
@@ -34,7 +17,7 @@ mutual
     Lam : Cmd (a::g) (b::d)             -> Term g (a ~> b) d
     MatR : Cmd g (a::d) -> Cmd g (b::d) -> Term g (With a b) d
     MatPar : Cmd g (a::b::d)            -> Term g (Par a b) d
-    CApp : Term g a d  -> Stack g b d   -> Term g (Sub a b) d
+    CApp : Term g a d -> Stack g b d   -> Term g (Sub a b) d
     CoCaseStr : Cmd g (a::d) -> Cmd g (Stream a::d) 
             -> Term g (Stream a) d  
 
@@ -62,26 +45,26 @@ mutual
 public export
 data Env : Ctx -> Ctx -> Ctx -> Type where 
   NilV  : Env g [] d 
-  ConsT : Env g g' d -> Term g a d -> Env g (a::g') d 
+  ConsT : Term g a d -> Env g g' d -> Env g (a::g') d 
 
 public export
 data CoEnv : Ctx -> Ctx -> Ctx -> Type where 
-  NilS  : CoEnv g d []
-  ConsS : CoEnv g d d' -> Stack g a d -> CoEnv g d (a :: d') 
+  NilS  : CoEnv g [] d
+  ConsS : Stack g a d -> CoEnv g d' d -> CoEnv g (a :: d') d
 
 mutual
   export
-  rename : Thin g g' -> Thin d d' -> Cmd g' d' -> Cmd g d 
+  rename : Thin g' g -> Op Thin d d' -> Cmd g d -> Cmd g' d' 
   rename tht thc (C t c) 
     = C (renameTerm tht thc t) (renameCoTerm tht thc c) 
 
   export
-  renameCoTerm : Thin g g' -> Thin d d' -> CoTerm g' a d' -> CoTerm g a d 
+  renameCoTerm : Thin g' g -> Op Thin d d' -> CoTerm g a d -> CoTerm g' a d'
   renameCoTerm tht thc (CoVal v) = CoVal $ renameStack tht thc v
   renameCoTerm tht thc (Mut c) = Mut $ rename (Keep tht) thc c 
 
   export
-  renameStack : Thin g g' -> Thin d d' -> Stack g' a d' -> Stack g a d 
+  renameStack : Thin g' g -> Op Thin d d' -> Stack g a d -> Stack g' a d'
   renameStack tht thc (CoVar x)  = CoVar $ renVar thc x  
   renameStack tht thc (Para x y) = Para (renameStack tht thc x) (renameStack tht thc y) 
   renameStack tht thc (Fst x)    = Fst $ renameStack tht thc x
@@ -92,7 +75,7 @@ mutual
   renameStack tht thc (Hd s)     = Hd $ renameStack tht thc s 
   renameStack tht thc (Tail s)   = Tail $ renameStack tht thc s 
 
-  renameTerm : Thin g g' -> Thin d d' -> Term g' a d' -> Term g a d 
+  renameTerm : Thin g' g -> Op Thin d d' -> Term g a d -> Term g' a d'  
   renameTerm tht thc (Var x)    = Var $ renVar tht x  
   renameTerm tht thc (Mu x)     = Mu $ rename tht (Keep thc) x  
   renameTerm tht thc (MatPar x) = MatPar $ rename tht (Keep (Keep thc)) x 
@@ -103,23 +86,23 @@ mutual
 
 leftAct : {d : Ctx} -> Env g g' d -> Thin sig g -> Env sig g' d 
 leftAct NilV env = NilV
-leftAct (ConsT sig t) th = ConsT (leftAct sig th) (renameTerm th ids t)
+leftAct (ConsT t sig) th = ConsT (renameTerm th ids t) (leftAct sig th) 
 
-rightAct : {g : Ctx} -> CoEnv g d d' -> Thin sig d -> CoEnv g sig d' 
+rightAct : {g : Ctx} -> CoEnv g d d' -> Op Thin d' sig -> CoEnv g d sig  
 rightAct NilS env = NilS
-rightAct (ConsS sig t) th = ConsS (rightAct sig th) (renameStack ids th t)
+rightAct (ConsS t sig) th = ConsS (renameStack ids th t) (rightAct sig th) 
 
 dropS : {g, d : Ctx} -> Env g g' d -> Env (a :: g) g' d 
 dropS sub = leftAct sub DropT 
 
 keepS : {g, d : Ctx} -> Env g g' d -> Env (a :: g) (a :: g') d 
-keepS sub = ConsT (dropS sub) (Var Here)
+keepS sub = ConsT (Var Here) (dropS sub) 
 
-dropC : {g, d : Ctx} -> CoEnv g d d' -> CoEnv g (a :: d) d' 
+dropC : {g, d' : Ctx} -> CoEnv g d d' -> CoEnv g d (a::d') 
 dropC sub = rightAct sub DropT 
 
-keepC : {g, d : Ctx} -> CoEnv g d d' -> CoEnv g (a :: d) (a :: d')
-keepC env = ConsS (dropC env) (CoVar Here)
+keepC : {g, d' : Ctx} -> CoEnv g d d' -> CoEnv g (a :: d) (a :: d')
+keepC env = ConsS (CoVar Here) (dropC env) 
 
 public export
 wkSL : {g, d : Ctx} -> Stack g x d -> Stack (y :: g) x d
@@ -139,11 +122,11 @@ wkTR v = renameTerm ids DropT v
 
 wkR : {g, d : Ctx} -> Env g g' d -> Env g g' (v :: d)
 wkR NilV = NilV
-wkR (ConsT env v) = ConsT (wkR env) (renameTerm ids DropT v)
+wkR (ConsT v env) = ConsT (renameTerm ids DropT v) (wkR env) 
 
-wkRC : {g, d : Ctx} -> CoEnv g d d' -> CoEnv (v::g) d d'
+wkRC : {g, d' : Ctx} -> CoEnv g d d' -> CoEnv (v::g) d d'
 wkRC NilS = NilS
-wkRC (ConsS env v) = ConsS (wkRC env) (renameStack DropT ids v)
+wkRC (ConsS v env) = ConsS (renameStack DropT ids v) (wkRC env) 
 
 public export
 idSub : {g, d : Ctx} -> Env g g d 
@@ -157,19 +140,19 @@ idCoSub {d = (x :: xs)} = keepC $ idCoSub {d = xs}
 
 public export
 subVar : Env g g' d -> Elem a g' -> Term g a d
-subVar (ConsT x y) Here = y 
-subVar (ConsT y z) (There x) = subVar y x  
+subVar (ConsT x y) Here = x 
+subVar (ConsT y z) (There x) = subVar z x  
 
 public export
-subCoVar : CoEnv g d d' -> Elem a d' -> Stack g a d
-subCoVar (ConsS x y) Here = y 
-subCoVar (ConsS y z) (There x) = subCoVar y x 
+subCoVar : CoEnv g d d' -> Elem a d -> Stack g a d'
+subCoVar (ConsS x y) Here = x 
+subCoVar (ConsS y z) (There x) = subCoVar z x 
 
 mutual
-  subst : {g, d, d', g' : Ctx} -> Env g g' d -> CoEnv g d d' -> Cmd g' d' -> Cmd g d
+  subst :  {g, d, d', g' : Ctx} -> Env g' g d' -> CoEnv g' d d' -> Cmd g d -> Cmd g' d'
   subst subt subc (C x y) = C (substTerm subt subc x) (substCoTerm subt subc y) 
 
-  substTerm : {g, d, d', g' : Ctx} -> {a : Ty} -> Env g g' d -> CoEnv g d d' -> Term g' a d' -> Term g a d 
+  substTerm :  {g, d, d', g' : Ctx} -> {a : Ty} -> Env g' g d' -> CoEnv g' d d' -> Term g a d -> Term g' a d' 
   substTerm subt subc (Var x)    = subVar subt x
   substTerm subt subc (Mu x)     = Mu $ subst (wkR subt) (keepC subc) x
   substTerm subt subc (Lam x)    = Lam $ subst (wkR (keepS subt)) (wkRC (keepC subc)) x 
@@ -178,7 +161,7 @@ mutual
   substTerm subt subc (CApp x y) = CApp (substTerm subt subc x) (substStack subt subc y)
   substTerm subt subc (CoCaseStr x y) = CoCaseStr (subst (wkR subt) (keepC subc) x) (subst (wkR subt) (keepC subc) y)
  
-  substStack : {g, d, d', g' : Ctx} -> {a : Ty} -> Env g g' d -> CoEnv g d d' -> Stack g' a d'  -> Stack g a d
+  substStack : {g, d, d', g' : Ctx} -> {a : Ty} -> Env g' g d' -> CoEnv g' d d' -> Stack g a d  -> Stack g' a d'
   substStack subt subc (CoVar x) = subCoVar subc x
   substStack subt subc Empty = Empty
   substStack subt subc (AppC x y) = AppC (substTerm subt subc x) (substStack subt subc y)
@@ -189,18 +172,18 @@ mutual
   substStack subt subc (Hd x)   = Hd (substStack subt subc x)
   substStack subt subc (Tail x) = Tail (substStack subt subc x)
 
-  substCoTerm : {g, d, d', g' : Ctx} -> {a : Ty} -> Env g g' d -> CoEnv g d d' -> CoTerm g' a d' -> CoTerm g a d 
+  substCoTerm :  {g, d, d', g' : Ctx} -> {a : Ty} -> Env g' g d' -> CoEnv g' d d' -> CoTerm g a d -> CoTerm g' a d' 
   substCoTerm subt subc (Mut x) = Mut $ subst (keepS subt) (wkRC subc) x
   substCoTerm subt subc (CoVal x) = CoVal $ substStack subt subc x
 
 subst1 : {g, d : Ctx} -> {a : Ty} -> Cmd (a :: g) d -> Term g a d -> Cmd g d
-subst1 body t = subst (ConsT idSub t) idCoSub body
+subst1 body t = subst (ConsT t idSub) idCoSub body
 
 cosubst1 : {g, d : Ctx} -> {a : Ty} -> Cmd g (a :: d) -> Stack g a d -> Cmd g d
-cosubst1 body s = subst idSub (ConsS idCoSub s) body 
+cosubst1 body s = subst idSub (ConsS s idCoSub) body 
 
 cosubst2 : {g, d : Ctx} -> {a, b : Ty} -> Cmd g (a :: b :: d) -> Stack g a d -> Stack g b d -> Cmd g d
-cosubst2 body s1 s2 = subst idSub (ConsS (ConsS idCoSub s2) s1) body 
+cosubst2 body s1 s2 = subst idSub (ConsS s1 (ConsS s2 idCoSub)) body 
  
 reduce : {g, d : Ctx} -> Cmd g d -> Run (Cmd g d)
 reduce (C t (Mut c))                       = Ok $ subst1 c t
