@@ -98,13 +98,11 @@ mutual
   public export
   substValue : {g, d, d', g' : Ctx} -> {a : Ty} -> Env g' g d' -> CoEnv g' d d' -> Value g a d  -> Value g' a d'
   substValue subt subc (Var x)    = subVar subt x 
-  substValue subt subc (Pair x y) = Pair (substValue subt subc x) (substValue subt subc y) 
-  substValue subt subc (Inl x)    = Inl (substValue subt subc x)
-  substValue subt subc (Inr x)    = Inr (substValue subt subc x) 
+  substValue subt subc (Pairs ps) = Pairs ?xx -- (substValue subt subc x) (substValue subt subc y) 
+  substValue subt subc (Ins e x)  = Ins e (substValue subt subc x)
   substValue subt subc (Lam x)    = Lam $ subst (wkR (keepS subt)) (wkRC (keepC subc)) x
   substValue _ _ Zero = Zero
   substValue subt subc (Succ t) = Succ $ substValue subt subc t 
-  substValue _ _ Init = Init
   substValue _ _ Nil = Nil
   substValue subt subc (Cons a m) = Cons (substValue subt subc a) (substValue subt subc m)
   substValue subt subc (FixV c) = ?bs --FixV $ substValue (keepS subt) (wkRC subc) c
@@ -114,10 +112,12 @@ mutual
   substCoTerm subt subc (CoVar x)  = subCoVar subc x 
   substCoTerm subt subc Empty      = Empty 
   substCoTerm subt subc (Mut x)    = Mut $ subst (keepS subt) (wkRC subc) x   
-  substCoTerm subt subc (MatP x)   = MatP $ subst (keepS (keepS subt)) (wkRC (wkRC subc)) x
-  substCoTerm subt subc (MatS x y) = MatS (subst (keepS subt) (wkRC subc) x) (subst (keepS subt) (wkRC subc) y) 
+--  substCoTerm subt subc (MatP x)   = MatP $ subst (keepS (keepS subt)) (wkRC (wkRC subc)) x
+--  substCoTerm subt subc (MatS x y) = MatS (subst (keepS subt) (wkRC subc) x) (subst (keepS subt) (wkRC subc) y) 
   substCoTerm subt subc (AppC x y) = AppC (substValue subt subc x) (substCoTerm subt subc y) 
   substCoTerm subt subc (CaseList a m) = CaseList (subst subt subc a) (subst (keepS (keepS subt)) (wkRC (wkRC subc)) m) 
+  substCoTerm subt subc (MatchNPair cov ps) = ?substCoTerm_missing_case_1
+  substCoTerm subt subc (MatchCase cs) = ?substCoTerm_missing_case_2
 
 public export
 subst1 : {g, d : Ctx} -> {a : Ty} -> Cmd (a::g) d -> Value g a d -> Cmd g d

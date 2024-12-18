@@ -5,6 +5,23 @@ import Simple.CBV.Ty
 import Data.List.Elem
 import Ctxs.SubList 
 
+import Data.List.Quantifiers
+import Data.List.Elem
+import Ctxs.Relevant 
+
+public export 
+Ctx : Type 
+Ctx = List Ty 
+
+Swap : (ctx -> ty -> ctx -> Type) -> ctx -> ctx -> ty -> Type 
+Swap p g d a = p g a d
+
+{-
+
+datatype "list(A)" = Nil | Cons ("a:A", "l: list(A)"
+codatatype "llist(A)" = LNil | LCons ("a: A", "l: llist(A)")
+
+-}
 mutual 
   public export
   data Cmd : Ctx -> Ctx -> Type where 
@@ -21,14 +38,12 @@ mutual
   public export
   data Value : Ctx -> Ty -> Ctx -> Type where    
     Var  : Elem a g -> Value g a d
-    Pair : Value g a d -> Value g b d -> Value g (Ten a b) d
-    Inl : {x, y : Ty} -> Value g x d -> Value g (Sum x y) d
-    Inr : {x, y : Ty} -> Value g y d -> Value g (Sum x y) d
+    Pairs : All (Swap Value g d) as -> Value g (NTen as) d
+    Ins : {ty : Ty} -> Elem ty tys -> Value g ty d -> Value g (NSum tys) d
     Lam  : Cmd (a::g) (b::d) -> Value g (Imp a b) d
     FixV : Cmd (a::g) (a::d) -> Value g a d
     --    FixV : Cmd (a::g) (a::d) -> Value g a d
 
-    Init : Value g One d 
     Zero : Value g NAT d 
     Succ : Value g NAT d -> Value g NAT d 
     Nil : Value g LIST d
@@ -39,10 +54,32 @@ mutual
     CoVar : Elem a d -> CoTerm g a d
     Empty : CoTerm g a d
     Mut   : Cmd (a::g) d -> CoTerm g a d
-    MatP  : {x, y : Ty} -> Cmd (x::y::g) d -> CoTerm g (Ten x y) d
-    MatS  : {x : Ty} -> Cmd (x::g) d -> Cmd (y::g) d -> CoTerm g (Sum x y) d 
+    MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d 
+
+    MatchCase : All (\ty => Cmd (ty::g) d) tys -> CoTerm g (NSum tys) d
     AppC  : Value g a d -> CoTerm g b d -> CoTerm g (Imp a b) d
     CaseList : Cmd g d
             -> Cmd (NAT :: LIST :: g) d
             -> CoTerm g LIST d
 
+
+Init : Value g One d 
+Init = Pairs []
+
+idCovR : Cover [] g g
+
+MatP  : Cmd (x::y::g) d -> CoTerm g (NTen [x, y]) d
+MatP c = MatchNPair (Left $ Left idCovR) c 
+
+UnitElim  : Cmd g d -> CoTerm g One d
+UnitElim c = MatchNPair idCovR c 
+
+ZeroElim : CoTerm g Zero d 
+ZeroElim = MatchCase []
+
+MatS  : Cmd (x::g) d -> Cmd (y::g) d -> CoTerm g (NSum [x, y]) d 
+MatS left right = MatchCase [left, right]
+
+-- Mut is the unary version of NSum - Huh. 
+Mut'   : Cmd (a::g) d -> CoTerm g (NSum [a]) d
+Mut' c = MatchCase [c]

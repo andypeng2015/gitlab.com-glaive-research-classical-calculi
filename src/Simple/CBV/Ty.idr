@@ -5,12 +5,20 @@ import Control.Function
 public export
 data Ty : Type where 
   Imp : Ty -> Ty -> Ty 
-  Ten : Ty -> Ty -> Ty 
-  Sum : Ty -> Ty -> Ty 
-  One : Ty 
+  NTen : List Ty -> Ty 
+  NSum : List Ty -> Ty 
   NAT : Ty
   LIST : Ty 
 
+public export
+One : Ty 
+One = NTen [] 
+
+public export
+Zero : Ty 
+Zero = NSum [] 
+
+{-
 data TyEq : Ty -> Ty -> Type where
   One' : TyEq One One
   NAT' : TyEq NAT NAT
@@ -59,6 +67,3 @@ DecEq Ty where
     decEq (Ten a b) (Ten c d) | (Just Ten') = decEqCong2 (decEq a c) (decEq b d) 
     decEq a b | Nothing = ?notequal 
 
-public export 
-Ctx : Type 
-Ctx = List Ty 
