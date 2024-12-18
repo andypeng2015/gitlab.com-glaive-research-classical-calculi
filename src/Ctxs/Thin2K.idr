@@ -20,10 +20,6 @@ Op : (KNat n -> Thin n m -> KNat m -> Type) -> KNat m -> Op Thin m n -> KNat n -
 Op p l th r = p r th l 
 
 public export
-Thin2Op : KNat m -> Op Thin m n -> KNat n -> Type  
-Thin2Op = Op Thin2 
-
-public export
 renVar : (t : Thin n m) -> Thin2 x t y -> KFin y -> KFin x 
 renVar Done Done w = w
 renVar t (DropT z) w = FS $ renVar t z w 
