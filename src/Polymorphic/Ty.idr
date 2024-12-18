@@ -7,6 +7,7 @@ import Decidable.Equality
 export infixr 5 ~>
 export infixr 5 ~~>
 
+%default total 
 public export
 data Kind : Type where 
   Set : Kind
@@ -34,7 +35,8 @@ mutual
 
     One : Ty g Set 
     Ten : Ty g k -> Ty g k -> Ty g k 
-    Sum : Ty g k -> Ty g k -> Ty g k 
+    Sum : Ty g k -> Ty g k -> Ty g k
+     
     (~>) : Ty g s -> Ty g s -> Ty g s 
 
 -- A version with higher-kinds for functors
