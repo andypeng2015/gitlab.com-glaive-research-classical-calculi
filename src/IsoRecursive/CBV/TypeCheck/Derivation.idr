@@ -11,6 +11,8 @@ import Data.List.Elem
 import Decidable.Equality 
 import Ctxs.Map
 
+import Data.List.Quantifiers
+
 -- A derivation context is a partial mapping from strings to types
 public export
 Ctx : List Name -> List (Maybe Ex) -> Type 
@@ -50,3 +52,7 @@ mutual
         -> DerivCoTerm g d (MatS vx vy cmd1 cmd2) n (Sum xty yty)
 --    Out   : (f : Ty (S n)) -> DerivCmd (Cons v (Just (E $ (subst1t f (Fix f)))) g) d cmd -> DerivCoTerm g d (Out v f cmd) n (Fix f)
     Out   : (f : Ty (S n)) -> DerivCoTerm g d co n (subst1t f (Fix f)) -> DerivCoTerm g d (Out co) n (Fix f)
+    Out'   : DerivCmd (Cons v (Just (E {n=n} $ (subst1t f b))) g) d cmd -> DerivCoTerm g d (Out' v cmd) n (Fix f)
+    
+--    Iter : Term (subst1t f b :: g) b -> Term g (Mu f) -> Term g b 
+--  --  Term g (subst1T f a ~> a) 

@@ -88,11 +88,12 @@ mutual
     synthCoTerm g d (Out co) | (YesC x y co ((fst ** snd))) 
       = ?wher_2
     synthCoTerm g d (Out co) | NoC = ?wher_1
---  synthCoTerm g d (Out v {n} ty cmd) with (checkCmd (v::g) d cmd)
---    synthCoTerm g d (Out v {n} ty cmd) | (YesCmd (Cons v (Just (E  ty')) g') d' cmd dcmd) 
---      = YesC g' d' (Out v {n} ty cmd) (n ** Fix ty' ** Out ?ty' dcmd)
---    synthCoTerm g d (Out v {n} ty cmd) | (YesCmd (Cons v j g') d' cmd dcmd) = NoC -- if it's nothing or wrong scope
---    synthCoTerm g d (Out v {n} ty cmd) | NoCmd = NoC
+  synthCoTerm g d (Out' v c) with (checkCmd (v::g) d c)
+    synthCoTerm g d (Out' v co) | (YesCmd (Cons v (Just (E tyl)) gm) dm co z) 
+      = YesC gm dm (Out' v co) (?nsx ** Fix ?tyls ** Out' ?x)
+    synthCoTerm g d (Out' v co) | _ = ?xsl_1
+-- Figure 3.2: https://repository.ubn.ru.nl/bitstream/handle/2066/190323/190323.pdf
+
 
 
 run : Cmd -> {ds : Names} -> (gs : Names) -> (d : Ctx ds dtys) -> Maybe (c : Cmd gs ds ** CheckCmd gs ds c)
