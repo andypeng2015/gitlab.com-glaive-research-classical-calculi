@@ -1,7 +1,7 @@
 module IsoRecursive.CBV.Ty 
 
 import Data.Fin 
-import Ctxs.ThinFin
+import Ctxs.ThinNat
 import Decidable.Equality
 import Control.Function
 

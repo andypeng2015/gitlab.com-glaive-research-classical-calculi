@@ -6,6 +6,10 @@ import Data.Fin
 import Ctxs.Run 
 import Data.List.Elem 
 import Ctxs.Thin 
+import Ctxs.SubList
+
+-- TODO: remove!
+%default partial 
 
 -- Iso-recursive types for System L
 -- E is an existential wrapper to hide the scope of the type
@@ -14,6 +18,8 @@ mutual
   data Cmd : Ctx -> Ctx -> Type where 
     C : {a : Ty n} -> Term g a d -> CoTerm g a d -> Cmd g d
     Let : {n : Nat} -> {a : Ty n} -> Cmd g (E a::d) -> Cmd (E a::g) d -> Cmd g d
+--    C : {a : Ty n} -> {auto prf : IsSubList dl d} -> {auto prf1 : IsSubList gr g} 
+--      ->  Term g a dl -> CoTerm gr a d -> Cmd g d
 
   public export
   data Term : Ctx -> Ty n -> Ctx -> Type where
@@ -39,7 +45,9 @@ mutual
     MatP  : {n : Nat} -> {x, y : Ty n} -> Cmd (E x :: E y::g) d -> CoTerm g (Ten x y) d
     MatS  : {n : Nat} -> {x, y : Ty n} -> Cmd (E x::g) d -> Cmd (E y::g) d -> CoTerm g (Sum x y) d 
     AppC  : Value g a d -> CoTerm g b d -> CoTerm g (Imp a b) d
-    Out   : CoTerm g (subst1t f (Fix f)) d -> CoTerm g (Fix f) d            
+    Out   : CoTerm g (subst1t f (Fix f)) d -> CoTerm g (Fix f) d
+    Out' : Cmd (E (subst1t f b) :: g) d -> CoTerm g (Fix f) d 
+
 --  Out   : {f : Ty (S n)} -> Cmd (E (subst1t f (Fix f)) :: g) d -> CoTerm g (Fix f) d            
 --  Out   : {f : Ty (S n)} -> Cmd (E f :: g) d -> CoTerm g (Fix f) d            
 
@@ -47,7 +55,7 @@ NAT : Ty 0
 NAT = Fix (Sum One (TVar FZ))
 
 exCmd : Cmd [E NAT] [] 
-exCmd = C (Val $ Var Here) (Out $ Mut ?xls)
+--exCmd = C (Val $ Var Here) (Out $ Mut ?xls)
 
 public export
 data Env : Ctx -> Ctx -> Ctx -> Type where 

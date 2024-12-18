@@ -1,25 +1,40 @@
---import IsoRecursive.CBV.Term
---import IsoRecursive.CBV.Ty
---import IsoRecursive.CBV.Shift
---import Data.List.Elem
---import Ctxs.Subset
---import IsoRecursive.CBV.Ctx 
---import IsoRecursive.CBV.Raw 
---import IsoRecursive.CBV.TypeCheckBidi
---import Data.Fin 
-{-}
-natElim :  {a : Ty n} -> Cmd [] [a] -> Cmd [Ten a NAT] [a] -> Cmd [NAT] [a]
-natElim acc plus = let t = Mu natCaseTrue in  
- Fix
-    (C 
-      (shiftTerm t) 
-      (MatS
-        (shiftCmd acc)
-        (shiftCmd $ Let {g=[a, NAT]} {d=[a]} {b=(Ten a NAT)} 
-          (shiftCmd $ 
-            (C {g=[a, NAT]} {d=[Ten a NAT]} (Val $ Pair (Var $ Here) (Var $ There Here)) (CoVar Here)))
-          (shiftCmd plus))))
+import IsoRecursive.CBV.Term
 
+import IsoRecursive.CBV.Ty
+import IsoRecursive.CBV.Ctx
+import Data.Fin 
+import Ctxs.Run 
+import Data.List.Elem 
+import Ctxs.Thin 
+
+import Ctxs.SubList
+import Data.Fin 
+{-
+lam : {n : Nat} -> {a, b : Ty n} -> Term (E a::g) b d -> Term g (Imp a b) d
+lam t =
+  Val $ Lam $ C {prf = ConsR Id, prf1 = Id} t (CoVar Here)
+
+merge : {n : Nat} -> {a, b, c : Ty n} -> Cmd [E a] [E c] -> Cmd [E b] [E c] -> Cmd [E (Sum a b)] [E c]
+merge l r = C {prf = Id, prf1 = ConsR Id} (Val $ Var Here) (MatS l r)
+
+NAT : Ty 0
+NAT = Fix (Sum One (TVar FZ))
+
+natCaseTrue : Cmd [E NAT] [E $ Sum One NAT]
+natCaseTrue = C {prf=Id, prf1=Id} (Val $ Inr $ Var Here) (CoVar Here)
+
+--natElim : {a : Ty 0} -> Cmd [] [E a] -> Cmd [E $ Ten a NAT] [E a] -> Cmd [E NAT] [E a]
+--natElim acc plus = let t = Mu natCaseTrue in  
+-- Fix 
+--    (C 
+--      (shiftTerm t) 
+--      (MatS
+--        (shiftCmd acc)
+--        (shiftCmd $ Let {g=[a, NAT]} {d=[a]} {b=(Ten a NAT)} 
+--          (shiftCmd $ 
+--            (C {g=[a, NAT]} {d=[Ten a NAT]} (Val $ Pair (Var $ Here) (Var $ There Here)) (CoVar Here)))
+--          (shiftCmd plus))))
+--
 {-}
 -- Types
 BOOL : Ty 0
@@ -32,8 +47,6 @@ Nothing : {a : Ty n} ->  Term g (Maybe a) d
 Nothing = Val $ Inl Triv 
 
 -- TODO: remove annotations for `n` everywhere
-NAT : Ty 0
-NAT = Fix (Sum One (TVar FZ))
 
 natZero : Value g NAT d 
 natZero = In $ Inl Triv
@@ -88,8 +101,6 @@ test1 = C (Val Triv) empty
 -- TODO: Redo with the surface syntax 
 
 {-}
-merge : {a, b, c : Ty n} -> Cmd [a] [c] -> Cmd [b] [c] -> Cmd [Sum a b] [c]
-merge l r = C (Val $ Var Here) (shiftCoTerm $ (MatS l r))
 
 Comp : {a, b, c : Ty n} -> Cmd [a] [b] -> Cmd [b] [c] -> Cmd [a] [c]
 Comp c1 c2 = 
@@ -117,8 +128,6 @@ Fix c = C (Val $ FixV (shiftCmd c)) (CoVar Here)
 natCaseFalse : Cmd [NAT] [Sum One NAT]
 natCaseFalse = C (Val $ Inl Triv) (CoVar Here)
 
-natCaseTrue : Cmd [NAT] [Sum One NAT]
-natCaseTrue = C (Val $ Inr $ Var Here) (CoVar Here)
 
 
 --Fix : {a : Ty n} -> Cmd (a::g) (a::d) -> Cmd g (a::d) 
@@ -152,9 +161,6 @@ ex2 =
   C (Val $ Succ Zero) (Mut $ 
     natElim (C (Val $ Inl Triv) (CoVar Here)) right) 
 
-lam : {a, b : Ty n} -> Term (a::g) b d -> Term g (Imp a b) d
-lam t =
-  Val $ Lam $ C (shiftTerm t) (CoVar Here)
 
 -- App can't be implemented without a way to lower a term?
 Down : Term g a d -> Value g a d 
