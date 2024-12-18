@@ -5,6 +5,7 @@ import Polymorphic.CBV.Pipeline.ToDeBruijn
 import Polymorphic.CBV.Ty
 import Polymorphic.CBV.Named 
 import Polymorphic.CBV.Term as Core
+import Polymorphic.CBV.Reduction
 import Ctxs.KNat
 import Ctxs.KFin
 import Ctxs.Run 
