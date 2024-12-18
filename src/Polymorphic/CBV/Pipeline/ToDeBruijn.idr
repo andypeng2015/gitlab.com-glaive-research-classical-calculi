@@ -9,7 +9,6 @@ import Polymorphic.CBV.Named as Named
 import Ctxs.KNat 
 import Ctxs.KFin
 import Polymorphic.Ty
-import Polymorphic.Ctx
 import Data.List.Elem 
 import Data.Fin 
 
