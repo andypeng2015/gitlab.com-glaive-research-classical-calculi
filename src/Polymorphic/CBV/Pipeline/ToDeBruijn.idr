@@ -1,10 +1,10 @@
-module Polymorphic.CBV.Scoped.ToDeBruijn
+module Polymorphic.CBV.Pipeline.ToDeBruijn
 
-import Polymorphic.CBV.Scoped.Term as Scoped
-import Polymorphic.CBV.Scoped.Ty as Scoped 
-import Polymorphic.CBV.Scoped.Raw as Raw 
+import Polymorphic.CBV.Term as Scoped
+import Polymorphic.CBV.Ty as Scoped 
+import Polymorphic.CBV.Raw as Raw 
 
-import Polymorphic.CBV.Scoped.Named as Named
+import Polymorphic.CBV.Named as Named
 
 import Ctxs.KNat 
 import Ctxs.KFin

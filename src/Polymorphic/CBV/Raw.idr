@@ -1,5 +1,5 @@
-module Polymorphic.CBV.Scoped.Raw
-import Polymorphic.CBV.Scoped.Ty
+module Polymorphic.CBV.Raw
+import Polymorphic.CBV.Ty
 
 public export
 Name : Type 

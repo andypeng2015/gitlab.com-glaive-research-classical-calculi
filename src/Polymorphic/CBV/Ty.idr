@@ -1,7 +1,7 @@
-module Polymorphic.CBV.Scoped.Ty 
+module Polymorphic.CBV.Ty 
 
 import Data.Fin 
-import Ctxs.ThinFin 
+import Ctxs.ThinNat 
 
 export infixr 5 ~> 
 
@@ -50,9 +50,6 @@ renTy tl tr (Exists x) = Fix $ renTy (Keep tl) tr x
 renTy tl tr (Forall x) = Fix $ renTy (Keep tl) tr x 
 renTy tl tr (TCoVar t) = TCoVar $ renVar tr t
 
---public export
---BiEnv : Nat -> Nat -> Nat -> Nat -> Type 
---BiEnv g' g d d' = (Env g' g d', CoEnv g' d d') 
 public export
 actVar : Env g' g d' -> Fin g -> Ty g' d'
 actVar (ConsV x y) FZ = x
@@ -96,7 +93,7 @@ idCoSub {d = (S xs)} = keepC $ idCoSub {d = xs}
 
 
 public export
-renId : (x : Ty n m) -> renTy ThinFin.idThin ThinFin.idThin x = x
+renId : (x : Ty n m) -> renTy ThinNat.idThin ThinNat.idThin x = x
 renId (TVar x)   = ?wh_0 
 renId (TCoVar x) = ?wh_1 
 renId Zero = Refl 
@@ -109,12 +106,12 @@ renId (Exists x) = ?wh_8
 renId (Forall x) = ?wh_9 
 
 public export
-idEq : (s : Env g g' d) -> rightAct s ThinFin.idThin = s  
+idEq : (s : Env g g' d) -> rightAct s ThinNat.idThin = s  
 idEq [] = Refl 
 idEq (ConsV x y) = cong2 (ConsV) (renId x) (idEq y)
 
 public export
-idEqOp : (s : CoEnv g d d') -> rightActOp s ThinFin.idThin = s  
+idEqOp : (s : CoEnv g d d') -> rightActOp s ThinNat.idThin = s  
 idEqOp s = ?what 
 
 public export

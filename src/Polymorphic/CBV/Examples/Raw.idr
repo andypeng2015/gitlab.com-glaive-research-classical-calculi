@@ -1,4 +1,4 @@
-module Polymorphic.CBV.Scoped.ExamplesRaw
+module Polymorphic.CBV.Examples.Raw
 
 import Polymorphic.CBV.Scoped.Raw as Raw
 import Polymorphic.CBV.Scoped.ToDeBruijn
@@ -85,6 +85,15 @@ caseL = C
     (C (Val $ Var FZ) (CoVar FZ)) 
     (C (Val $ Var FZ) (CoVar FZ)))
 
+
+{-
+  Let : {a : Ty} -> Value g a d -> Cmd (a::g) d -> Cmd g d
+  LetRec : {a : Ty} -> Value (a::g) a d -> Cmd (a::g) d -> Cmd g d
+  FixV : Value (a::g) a d -> Value g a d
+
+rec len.
+ λ l. case l of inl xl ⇒ inl () | inr xr ⇒ inr (len (snd xr ))
+-}
 -- (Bool x Triv) -> Triv
 fst : Cmd 0 (S Z) 0 (S $ Z) 
 fst = C 

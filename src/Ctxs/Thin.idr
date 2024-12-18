@@ -1,6 +1,12 @@
 module Ctxs.Thin 
 import Data.List.Elem 
 
+%default total 
+
+public export
+Op : (List a -> List a -> Type) -> List a -> List a -> Type 
+Op p l r = p r l 
+
 public export
 data Thin : List a -> List a -> Type where 
   Stop : Thin [][] 

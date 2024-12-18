@@ -1,10 +1,10 @@
-module Polymorphic.CBV.Scoped.Run
+module Polymorphic.CBV.Pipeline.Run
 
-import Polymorphic.CBV.Scoped.Raw as Raw
-import Polymorphic.CBV.Scoped.ToDeBruijn
-import Polymorphic.CBV.Scoped.Ty
-import Polymorphic.CBV.Scoped.Named 
-import Polymorphic.CBV.Scoped.Term as Core
+import Polymorphic.CBV.Raw as Raw
+import Polymorphic.CBV.Pipeline.ToDeBruijn
+import Polymorphic.CBV.Ty
+import Polymorphic.CBV.Named 
+import Polymorphic.CBV.Term as Core
 import Ctxs.KNat
 import Ctxs.KFin
 import Ctxs.Run 

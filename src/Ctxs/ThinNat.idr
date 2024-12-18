@@ -1,4 +1,4 @@
-module Ctxs.ThinFin
+module Ctxs.ThinNat
 
 import Data.Fin 
 

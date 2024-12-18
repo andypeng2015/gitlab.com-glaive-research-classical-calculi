@@ -1,9 +1,10 @@
 module Ctxs.Thin2KOp
 
-import Ctxs.ThinFin 
+import Ctxs.ThinNat 
 import Ctxs.KNat
 import Ctxs.KFin
 
+-- TODO: Derive this as `Op2 Thin2`
 public export
 data Thin2Op : KNat n -> Op Thin n m -> KNat m -> Type where 
   Done   : Thin2Op Z Done Z
@@ -23,15 +24,15 @@ renVar t (KeepT z) (FS w) = FS $ renVar t z w
 renVar (Keep th) (KeepK z) (SK w) = SK $ renVar th z w
 
 public export
-idThin2Op : {a : Nat} -> {g : KNat a} -> Thin2Op g ThinFin.idThin g
+idThin2Op : {a : Nat} -> {g : KNat a} -> Thin2Op g ThinNat.idThin g
 idThin2Op {g = Z}     = Done 
 idThin2Op {g = (S x)} = KeepT $ idThin2Op 
 idThin2Op {g = (K x)} = KeepK $ idThin2Op  
 
 public export
-wk2Op : {a : Nat} -> {n : KNat a} -> Thin2Op n ThinFin.idThin (S n)
+wk2Op : {a : Nat} -> {n : KNat a} -> Thin2Op n ThinNat.idThin (S n)
 wk2Op = DropT idThin2Op 
 
 public export
-wk2Kop : {n : Nat} -> {g : KNat n} -> Thin2Op g (Drop ThinFin.idThin) (K g) 
+wk2Kop : {n : Nat} -> {g : KNat n} -> Thin2Op g (Drop ThinNat.idThin) (K g) 
 wk2Kop = DropK idThin2Op 

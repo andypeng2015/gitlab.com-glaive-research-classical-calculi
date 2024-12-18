@@ -1,6 +1,7 @@
-module Polymorphic.CBV.Scoped.Tests
+module Polymorphic.CBV.Examples.Tests
 
-import Polymorphic.CBV.Scoped.ExamplesRaw
+import Polymorphic.CBV.Examples.Raw
+
 import Polymorphic.CBV.Scoped.Run
 import Polymorphic.CBV.Scoped.Raw as Raw
 import Polymorphic.CBV.Scoped.ToDeBruijn
@@ -18,7 +19,7 @@ record Test where
 --  expected : Result 
 
 testStep : Test -> Result
-testStep (T ctxg ctxd cmd ) = step cmd [] [] ctxg ctxd
+testStep (T ctxg ctxd cmd) = step cmd [] [] ctxg ctxd
 
 test : Test -> Result
 test (T ctxg ctxd cmd ) = go cmd ctxg ctxd

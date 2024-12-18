@@ -1,6 +1,6 @@
-module Polymorphic.CBV.Scoped.Named
+module Polymorphic.CBV.Named
 import Ctxs.KNat
-import Polymorphic.CBV.Scoped.Raw as Raw
+import Polymorphic.CBV.Raw as Raw
 import Data.List.Elem 
 import Decidable.Equality
 
@@ -121,19 +121,6 @@ isKElem x (el ::: y) = do
   x' <- isKElem x y 
   pure (KConsK x')
 
--- TODO: do isKElem for the SubList version
---- check conversion fromRaw and toScoped for SubList
--- TODO: Fix and LetRec
-
-{-
-  Let : {a : Ty} -> Value g a d -> Cmd (a::g) d -> Cmd g d
-  LetRec : {a : Ty} -> Value (a::g) a d -> Cmd (a::g) d -> Cmd g d
-  FixV : Value (a::g) a d -> Value g a d
-
-rec len.
- λ l. case l of inl xl ⇒ inl () | inr xr ⇒ inr (len (snd xr ))
--}
-
 mutual 
   public export
   checkCmd : Raw.Cmd -> (a, b : Names) -> (g : KList Name a) -> (d : KList Name b) -> Either String (Cmd a g b d)
@@ -222,4 +209,4 @@ mutual
     pure (Out x ty' z')
   checkCoTerm (Unpack n ty y) a b g d = do 
     ty' <- checkTy ty a b 
-    pure (Unpack n  ?ax ?xx ?ys)
+    pure (Unpack n ?ax ?xx ?ys)
