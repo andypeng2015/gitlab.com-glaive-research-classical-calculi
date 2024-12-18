@@ -1,70 +1,12 @@
 module Simple.Polarised.Term 
 import Ctxs.Run 
+import Simple.Polarised.Ty 
 
-infixr 5 ~> 
+export infixr 5 ~> 
 
-public export
-data Kind : Type where 
-  Set : Kind 
-  Op : Kind 
-
-data Dual : Kind -> Kind -> Type where
-  L : Dual Set Op
-  R : Dual Op Set
-
-public export
-data Ty : Kind -> Type where 
-  Zero : Ty k
-  Add : Ty k -> Ty k -> Ty k 
-  One : Ty k
-  Mult : Ty k -> Ty k -> Ty k 
-  Not : Dual c op -> Ty c -> Ty op 
-  Shift : Dual c op -> Ty c -> Ty op 
---  UpShift : Ty c -> Ty Op
-
--- 8.2: two more shifts: 
-  --  https://pauldownen.com/publications/downen_phd.pdf
-
-  -- p13:11 https://lmcs.episciences.org/6740/pdf
-  -- 13:22 cheat sheet
-NotN : Ty Op -> Ty Set 
-NotN = Not R
-
-NotP : Ty Set -> Ty Op 
-NotP = Not L 
-
-Down : Ty Op -> Ty Set 
-Down = Shift R 
-
-Up : Ty Set -> Ty Op 
-Up = Shift L 
-
-Ten : Ty Set -> Ty Set -> Ty Set 
-Ten = Mult  
-
-Sum : Ty Set -> Ty Set -> Ty Set 
-Sum = Add  
-
-Par : Ty Op -> Ty Op -> Ty Op 
-Par = Mult  
-
-With : Ty Op -> Ty Op -> Ty Op 
-With = Add
-
-public export
-data Ctx : Type where
-  Nil : Ctx
-  (::) : {k : Kind} -> Ty k -> Ctx -> Ctx
-
-public export
-(++) : Ctx -> Ctx -> Ctx 
-(++) [] as = as 
-(++) (x::xs) as = x :: (xs ++ as)
-
-public export
-data Elem : (k : Kind) -> Ty k -> Ctx -> Type where 
-  Here  : Elem k x (x :: xs)
-  There : Elem k x ys -> Elem k x (y::ys)
+data IsSubList : Ctx -> Ctx -> Type where
+  Id    :                        IsSubList           l      l
+  ConsR : IsSubList     l  m  -> IsSubList           l  (a::m)
 
 mutual 
   public export
@@ -72,10 +14,13 @@ mutual
     C   : {a : Ty Set} -> TermP g a d -> CoTermP g a d -> Cmd g d
     OpC : {a : Ty Op}  -> CoTermN g a d -> TermN g a d -> Cmd g d
 
+    OpC' : {auto prfd : IsSubList dl d} ->  {auto prfg : IsSubList gr g} 
+      -> CoTermN gr a d -> TermN g a dl -> Cmd g d
+
   public export
   data TermP : Ctx -> Ty Set -> Ctx -> Type where
     Mu   : Cmd g (a::d) -> TermP g a d
-    Val  : Value g a d -> TermP g a d
+    Val  : Value g a d  -> TermP g a d
 
   public export
   data Value : Ctx -> Ty Set -> Ctx -> Type where    
@@ -121,8 +66,13 @@ mutual
     MatPar  :  {a, b : Ty Op} -> Cmd g (a::b::d) -> TermN g (Par a b) d
  
     MatNegR : {a : Ty Set} -> Cmd (a::g) d -> TermN g (NotP a) d 
-    MatUp : {a : Ty Set} -> Cmd g (a::d) -> TermN g (Up a) d
+    MatUp : {a : Ty Set}   -> Cmd g (a::d) -> TermN g (Up a) d
 
+Lam : {a : Ty Set} -> {b : Ty Op} -> Cmd [a] [b] -> TermN [] (Imp a b) []
+Lam c = 
+  MatPar (OpC' {prfg=Id} (CoVal $ VarN Here) (MatNegR c))
+
+{-
 data Env : Ctx -> Ctx -> Ctx -> Type where 
   NilV  : Env g [] d 
   ConsV : Env g g' d -> Value g a d -> Env g (a::g') d 
@@ -206,10 +156,10 @@ mutual
   renameStack tht thc (UpL x)    = UpL $ renameCoTermP tht thc x 
   
   renameTermN : Thin g g' -> Thin d d' -> TermN g' a d' -> TermN g a d 
-  renameTermN tht thc (CoVarN x) = CoVarN $ renVar tht x
+  renameTermN tht thc (CoVarN x)  = CoVarN $ renVar tht x
   renameTermN tht thc (MuN x)     = MuN $ rename tht (Keep thc) x  
-  renameTermN tht thc (MatPar x) = MatPar $ rename tht (Keep (Keep thc)) x 
-  renameTermN tht thc (MatR x y) = MatR (rename tht (Keep thc) x) (rename tht (Keep thc) y) 
+  renameTermN tht thc (MatPar x)  = MatPar $ rename tht (Keep (Keep thc)) x 
+  renameTermN tht thc (MatR x y)  = MatR (rename tht (Keep thc) x) (rename tht (Keep thc) y) 
   renameTermN tht thc (MatNegR x) = MatNegR $ rename (Keep tht) thc x 
   renameTermN tht thc (MatUp x)   = MatUp   $ rename tht (Keep thc) x 
 
@@ -225,7 +175,7 @@ mutual
 
   renameCoTermN : Thin g g' -> Thin d d' -> CoTermN g' a d' -> CoTermN g a d 
   renameCoTermN tht thc (CoVal v) = CoVal $ renameStack tht thc v
-  renameCoTermN tht thc (MutN c) = MutN $ rename (Keep tht) thc c 
+  renameCoTermN tht thc (MutN c)  = MutN $ rename (Keep tht) thc c 
 
 
 leftAct : {d : Ctx} -> Env g g' d -> Thin sig g -> Env sig g' d 
@@ -244,6 +194,8 @@ dropS sub = leftAct sub DropT
 keepS : {k : Kind} -> {g, d : Ctx} -> {a : Ty k} -> Env g g' d -> Env (a :: g) (a :: g') d 
 keepS {k=Set} sub = ConsV (dropS sub) (VarP Here)
 keepS {k=Op}  sub = ConsT (dropS sub) (CoVarN Here)
+keepS _ = ?keepS_missing_case_1
+keepS _ = ?keepS_missing_case_2
 
 public export
 idSub : {g, d : Ctx} -> Env g g d 
@@ -256,6 +208,8 @@ dropC sub = rightAct sub DropT
 keepC : {k : Kind} -> {g, d : Ctx} -> {a : Ty k} -> CoEnv g d d' -> CoEnv g (a :: d) (a :: d')
 keepC {k=Set} env = ConsC (dropC env) (CoVarP Here)
 keepC {k=Op} env  = ConsS (dropC env) (VarN Here)
+keepC _ = ?keepC_missing_case_1
+keepC _ = ?keepC_missing_case_2
 
 public export
 idCoSub : {g, d : Ctx} -> CoEnv g d d 
@@ -292,8 +246,8 @@ mutual
   substTermN : {g, d, d', g' : Ctx} -> {a : Ty Op} -> Env g g' d -> CoEnv g d d' -> TermN g' a d' -> TermN g a d 
   substTermN subt subc (CoVarN x) = subVarN subt x
   substTermN subt subc (MuN x)     = MuN $ subst (wkR subt) (keepC subc) x
-  substTermN subt subc (MatR x y) = MatR (subst (wkR subt) (keepC subc) x) (subst (wkR subt) (keepC subc) y)
-  substTermN subt subc (MatPar x) = MatPar (subst (wkR $ wkR subt) (keepC $ keepC subc) x)
+  substTermN subt subc (MatR x y)  = MatR (subst (wkR subt) (keepC subc) x) (subst (wkR subt) (keepC subc) y)
+  substTermN subt subc (MatPar x)  = MatPar (subst (wkR $ wkR subt) (keepC $ keepC subc) x)
   substTermN subt subc (MatNegR x) = MatNegR $ subst (keepS subt) (wkRC subc) x
   substTermN subt subc (MatUp x)   = MatUp   $ subst (wkR subt) (keepC subc) x
 
@@ -321,11 +275,12 @@ subst1P c v = subst (ConsV idSub v) idCoSub c
 cosubst1N : {g, d : Ctx} -> {a : Ty Op} -> Cmd (a :: g) d -> TermN g a d -> Cmd g d
 cosubst1N c t = subst (ConsT idSub t) idCoSub c
 
+cosubst1P : {g, d : Ctx} -> {a : Ty Set} -> Cmd g (a :: d) -> CoTermP g a d -> Cmd g d
+cosubst1P c co = subst idSub (ConsC idCoSub co) c
+
 subst1N   : {g, d : Ctx} -> {a : Ty Op} -> Cmd g (a :: d) -> Stack g a d -> Cmd g d
 subst1N body s = subst idSub (ConsS idCoSub s) body  
 
-cosubst1P : {g, d : Ctx} -> {a : Ty Set} -> Cmd g (a :: d) -> CoTermP g a d -> Cmd g d
-cosubst1P c co = subst idSub (ConsC idCoSub co) c
 
 subst2P : {g, d : Ctx} -> {a, b : Ty Set} 
        -> Cmd (a :: (b :: g)) d -> Value g a d -> Value g b d -> Cmd g d
@@ -352,22 +307,28 @@ reduce (OpC (CoVal (NotPL s)) (MatNegR c)) = Ok $ subst1P c s
 reduce (OpC (CoVal (UpL s)) (MatUp c))  = Ok $ cosubst1P c s
 reduce _ = Stop 
 
-exId : {a : Ty Set} -> Cmd [a] [a]
-exId = C (Val $ VarP Here) (CoVarP Here)
+-- Positive identity 
+posId : {a : Ty Set} -> Cmd [a] [a]
+posId = C (Val $ VarP Here) (CoVarP Here)
 
-exId' : {a : Ty Op} -> Cmd [a] [a]
-exId' = OpC (CoVal $ VarN Here) (CoVarN Here)
+-- Negative identity
+negId : {a : Ty Op} -> Cmd [a] [a]
+negId = OpC (CoVal $ VarN Here) (CoVarN Here)
 
-exInL : {a, b : Ty Set} -> Cmd [a] [Sum a b]
-exInL = C (Val $ Inl $ VarP Here) (CoVarP Here)
+-- Injection into a strict sum
+posInL : {a, b : Ty Set} -> Cmd [a] [Sum a b]
+posInL = C (Val $ Inl $ VarP Here) (CoVarP Here)
 
-exFst :  {a, b : Ty Op} -> Cmd [With a b] [a]
-exFst = OpC (CoVal $ Fst $ VarN Here) (CoVarN Here) 
+-- Projection from a lazy product
+negFst :  {a, b : Ty Op} -> Cmd [With a b] [a]
+negFst = OpC (CoVal $ Fst $ VarN Here) (CoVarN Here) 
 
-exPair : {a, b : Ty Set} -> Cmd [a, b] [Ten a b]
-exPair = C (Val $ Pair (VarP Here) (VarP $ There Here)) (CoVarP Here)
+-- Intro for positive pair
+posPair : {a, b : Ty Set} -> Cmd [a, b] [Ten a b]
+posPair = C (Val $ Pair (VarP Here) (VarP $ There Here)) (CoVarP Here)
 
-exPar : {a, b : Ty Op} -> Cmd [Par a b] [a, b]  
-exPar = OpC (CoVal $ Para (VarN Here) (VarN $ There Here)) (CoVarN Here) 
+-- Elimination for a negative sum
+negPar : {a, b : Ty Op} -> Cmd [Par a b] [a, b]  
+negPar = OpC (CoVal $ Para (VarN Here) (VarN $ There Here)) (CoVarN Here) 
 
 
