@@ -35,3 +35,4 @@ comp x Stop = x
 comp x (Drop y) = Drop (comp x y)
 comp (Drop x) (Keep y) = Drop (comp x y)
 comp (Keep x) (Keep y) = Keep (comp x y)
+

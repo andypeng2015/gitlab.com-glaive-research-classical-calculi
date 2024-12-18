@@ -3,6 +3,8 @@ module Ctxs.Thin2KOp
 import Ctxs.ThinNat 
 import Ctxs.KNat
 import Ctxs.KFin
+import Ctxs.SubKNat 
+import Ctxs.SubNat 
 
 -- TODO: Derive this as `Op2 Thin2`
 public export
@@ -36,3 +38,10 @@ wk2Op = DropT idThin2Op
 public export
 wk2Kop : {n : Nat} -> {g : KNat n} -> Thin2Op g (Drop ThinNat.idThin) (K g) 
 wk2Kop = DropK idThin2Op 
+
+public export
+subToTh2Op : {br : Nat} -> {dr : KNat br} -> {subb : IsSubNat br b} -> IsSubKNat subb dr d' -> Thin2Op dr (subToTh subb) d'
+subToTh2Op IdK        = idThin2Op
+subToTh2Op (ConsRT x) = DropT $ subToTh2Op x 
+subToTh2Op (ConsRK x) = DropK $ subToTh2Op x
+

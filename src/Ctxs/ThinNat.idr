@@ -1,6 +1,7 @@
 module Ctxs.ThinNat
 
 import Data.Fin 
+import Ctxs.SubNat 
 
 public export
 Op : (Nat -> Nat -> Type) -> Nat -> Nat -> Type 
@@ -27,3 +28,8 @@ idThin {g = (S k)} = Keep idThin
 public export
 wk : {n : _} -> Thin (S n) n
 wk = Drop idThin 
+
+public export
+subToTh : {dr : Nat} -> IsSubNat dr d' -> Thin d' dr
+subToTh Id = idThin
+subToTh (ConsR x) = Drop $ subToTh x

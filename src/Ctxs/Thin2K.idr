@@ -3,6 +3,8 @@ module Ctxs.Thin2K
 import Ctxs.ThinNat 
 import Ctxs.KNat
 import Ctxs.KFin
+import Ctxs.SubKNat 
+import Ctxs.SubNat 
 
 public export
 data Thin2 : KNat n -> Thin n m -> KNat m -> Type where 
@@ -36,3 +38,9 @@ wk2 = DropT idThin2
 public export
 wk2K : {n : Nat} -> {g : KNat n} -> Thin2 (K g) (Drop ThinNat.idThin) g
 wk2K = DropK idThin2 
+
+public export
+subToTh2 : {al : Nat} -> {gl : KNat al} -> {suba : IsSubNat al a} -> IsSubKNat suba gl g' -> Thin2 g' (subToTh suba) gl
+subToTh2 IdK = idThin2
+subToTh2 (ConsRT x) = DropT $ subToTh2 x
+subToTh2 (ConsRK x) = DropK $ subToTh2 x

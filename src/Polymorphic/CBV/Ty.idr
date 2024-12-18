@@ -2,6 +2,7 @@ module Polymorphic.CBV.Ty
 
 import Data.Fin 
 import Ctxs.ThinNat 
+import Ctxs.SubNat 
 
 export infixr 5 ~> 
 
@@ -115,11 +116,6 @@ idEqOp : (s : CoEnv g d d') -> rightActOp s ThinNat.idThin = s
 idEqOp s = ?what 
 
 public export
-data IsSubNat : Nat -> Nat -> Type where
-  Id    :                      IsSubNat           l     l
-  ConsR : IsSubNat     l  m -> IsSubNat           l  (S m)
-
-public export
 data BiEnv : Nat -> Nat -> Nat -> Nat -> Type where 
   InEnv : {dr, gl : Nat} 
     -> {auto subb : IsSubNat gl g'} 
@@ -133,11 +129,6 @@ idBiSub = InEnv {subb=Id, subd=Id} idSub idCoSub
 public export
 extl : {g', d' : Nat} -> BiEnv g' g d d' -> BiEnv (S g') (S g) d d'
 extl (InEnv g d)  = InEnv (exl g) d  
-
-public export
-subToTh : {dr : Nat} -> IsSubNat dr d' -> Thin d' dr
-subToTh Id = idThin
-subToTh (ConsR x) = Drop $ subToTh x
 
 public export
 outVars : {g' : Nat} -> BiEnv g' g d d' -> Fin g -> Ty g' d' 
