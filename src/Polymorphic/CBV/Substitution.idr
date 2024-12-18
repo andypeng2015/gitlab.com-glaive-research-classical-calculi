@@ -6,7 +6,6 @@ import Polymorphic.CBV.Ty
 import Ctxs.Run 
 import Ctxs.ThinNat 
 import Ctxs.Thin2K
-import Ctxs.Thin2KOp
 import Data.Fin
 import Ctxs.SubNat 
 import Ctxs.SubKNat

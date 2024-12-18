@@ -16,6 +16,14 @@ data Thin2 : KNat n -> Thin n m -> KNat m -> Type where
   KeepK : Thin2 m th n -> Thin2 (K m) (Keep th) (K n)
 
 public export
+Op : (KNat n -> Thin n m -> KNat m -> Type) -> KNat m -> Op Thin m n -> KNat n -> Type 
+Op p l th r = p r th l 
+
+public export
+Thin2Op : KNat m -> Op Thin m n -> KNat n -> Type  
+Thin2Op = Op Thin2 
+
+public export
 renVar : (t : Thin n m) -> Thin2 x t y -> KFin y -> KFin x 
 renVar Done Done w = w
 renVar t (DropT z) w = FS $ renVar t z w 
@@ -29,7 +37,6 @@ idThin2 : {n : _} -> Thin2 n ThinNat.idThin n
 idThin2 {n = Z}     = Done 
 idThin2 {n = (S x)} = KeepT $ idThin2 
 idThin2 {n = (K x)} = KeepK $ idThin2  
-
 
 public export
 wk2 : {n : _} -> Thin2 (S n) ThinNat.idThin n

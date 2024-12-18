@@ -9,7 +9,6 @@ import Polymorphic.CBV.Ty
 import Ctxs.Run 
 import Ctxs.ThinNat 
 import Ctxs.Thin2K
-import Ctxs.Thin2KOp
 import Data.Fin
 import Polymorphic.CBV.Term 
 import Polymorphic.CBV.Renaming
@@ -32,7 +31,7 @@ public export
 rightAct2 : {d, g, g' : Nat} -> {env : Env g h d} -> {th : Thin g' g} ->  {d2 : KNat d} -> {g2' : KNat g'} -> {g2 : KNat g} 
         -> Env2 g g2 env h h2 d d2 -> Thin2 g2' th g2 -> Env2 g' g2' (rightAct env th) h h2 d d2 
 rightAct2 NilV th2           = NilV
-rightAct2 (ConsV2 tr s) th2  = ConsV2 (renValue th idThin th2 idThin2Op tr)  (rightAct2 s th2) --(renTerm t b tr)
+rightAct2 (ConsV2 tr s) th2  = ConsV2 (renValue th idThin th2 idThin2 tr)  (rightAct2 s th2) --(renTerm t b tr)
 rightAct2 (ConsVK ty s) th2  = ConsVK (renTy th idThin ty)  (rightAct2 s th2)
 
 public export
@@ -74,7 +73,7 @@ data CoEnv2 : (a : Nat) -> KNat a -> (b : Nat) -> KNat b
 public export
 rightActOp2 : {g, sig, d' : Nat} -> {g2 : KNat g} -> {d2' : KNat d'} -> {sig2 : KNat sig} 
           -> {env : CoEnv g d d'} -> {th : Op Thin d' sig} 
-          -> CoEnv2 g g2 d d2 env d' d2' -> Thin2Op d2' th sig2 
+          -> CoEnv2 g g2 d d2 env d' d2' -> Op Thin2 d2' th sig2 
           -> CoEnv2 g g2 d d2 (rightActOp env th) sig sig2
 rightActOp2 NilC2 th = NilC2 
 rightActOp2 (ConsC2 v s) th2 = ConsC2 (renCoTerm idThin th idThin2 th2 v) (rightActOp2 s th2)
@@ -82,7 +81,7 @@ rightActOp2 (ConsCK v s) th2 = ConsCK (renTy idThin th v) (rightActOp2 s th2)
 
 public export
 dropC2 : {a, b' : Nat} -> {g : KNat a} -> {d' : KNat b'} -> {env : CoEnv a b b'} -> CoEnv2 a g b d env b' d' -> CoEnv2 a g b d env b' (S d')
-dropC2 co = rewrite sym (idEqOp env) in rightActOp2 co wk2Op 
+dropC2 co = rewrite sym (idEqOp env) in rightActOp2 co wk2 
 
 public export
 keepC : {a, b' : Nat} -> {g : KNat a} -> {d' : KNat b'} -> {env : CoEnv a b b'} -> CoEnv2 a g b d env b' d' -> CoEnv2 a g b (S d) env b' (S d') 
@@ -120,7 +119,7 @@ extlk (InEnv2 x y) = InEnv2 (keepSK x) y
 public export
 subVarBi : {a', b, b' : Nat} -> {g' : KNat a'} -> {d : KNat b} -> {d' : KNat b'} -> {env : BiEnv a' a b b'} 
       -> BiEnv2 a' a b b' env g' g d d' -> KFin g -> Value a' g' b' d'
-subVarBi (InEnv2 {subb, subd} (ConsV2 x e) y) FZ = renValue idThin (subToTh subb) idThin2 (subToTh2Op subd) x  
+subVarBi (InEnv2 {subb, subd} (ConsV2 x e) y) FZ = renValue idThin (subToTh subb) idThin2 (subToTh2 subd) x  
 subVarBi (InEnv2 (ConsV2 x e) y) (FS z) = subVarBi (InEnv2 e y) z 
 subVarBi (InEnv2 (ConsVK t e) y) (SK z) = subVarBi (InEnv2 e y) z 
 subVarBi (InEnv2 (ConsVK _ _) _) xl = ?ugh -- TODO: shouldn't be partial
@@ -128,6 +127,6 @@ subVarBi (InEnv2 (ConsVK _ _) _) xl = ?ugh -- TODO: shouldn't be partial
 public export
 subCoVarBi : {a', b, b' : Nat} -> {g' : KNat a'} -> {d : KNat b} -> {d' : KNat b'} -> {env : BiEnv a' a b b'} 
       -> BiEnv2 a' a b b' env g' g d d' -> KFin d -> CoTerm a' g' b' d'
-subCoVarBi (InEnv2 {suba, subg} l (ConsC2 c e)) FZ = renCoTerm (subToTh suba) idThin (subToTh2 subg) idThin2Op c 
+subCoVarBi (InEnv2 {suba, subg} l (ConsC2 c e)) FZ = renCoTerm (subToTh suba) idThin (subToTh2 subg) idThin2 c 
 subCoVarBi (InEnv2 l (ConsC2 c e)) (FS x) = subCoVarBi (InEnv2 l e) x 
 subCoVarBi (InEnv2 l (ConsCK c e)) (SK x) = subCoVarBi (InEnv2 l e) x 

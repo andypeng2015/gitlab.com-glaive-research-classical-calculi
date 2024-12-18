@@ -6,7 +6,6 @@ import Polymorphic.CBV.Ty
 import Ctxs.Run 
 import Ctxs.ThinNat 
 import Ctxs.Thin2K
-import Ctxs.Thin2KOp
 import Data.Fin
 import Polymorphic.CBV.Term 
 
@@ -14,7 +13,7 @@ mutual
   public export
   rename : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} 
             -> {d : KNat b} -> {d' : KNat b'} -> (t : Thin a' a) -> (t' : Op Thin b b') 
-        -> Thin2 g' t g -> Thin2Op d t' d' -> Cmd a g b d -> Cmd a' g' b' d' 
+        -> Thin2 g' t g -> Op Thin2 d t' d' -> Cmd a g b d -> Cmd a' g' b' d' 
   rename t t' t2 t2' (C x y) = C (renTerm t t' t2 t2' x) (renCoTerm t t' t2 t2' y)
   rename t t' t2 t2' (Let ty v c) = Let (renTy t t' ty) (renValue t t' t2 t2' v) (rename t t' (KeepT t2) t2' c)
   rename t t' t2 t2' (LetRec ty v c) = ?x00 --Let (renTy t t' ty) (renValue t t' t2 t2' v) (rename t t' (KeepT t2) t2' c)
@@ -22,14 +21,14 @@ mutual
   public export
   renTerm : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} 
             -> {d : KNat b} -> {d' : KNat b'} -> (t : Thin a' a) -> (t' : Op Thin b b') 
-        -> Thin2 g' t g -> Thin2Op d t' d' -> Term a g b d -> Term a' g' b' d' 
+        -> Thin2 g' t g -> Op Thin2 d t' d' -> Term a g b d -> Term a' g' b' d' 
   renTerm t t' t2 t2' (Val x) = Val $ renValue t t' t2 t2' x 
   renTerm t t' t2 t2' (Mu x y) = Mu (renTy t t' x) (rename t t' t2 (KeepT t2') y)
 
   public export
   renCoTerm : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} 
             -> {d : KNat b} -> {d' : KNat b'} ->  (t : Thin a' a) -> (t' : Op Thin b b') 
-        -> Thin2 g' t g -> Thin2Op d t' d' -> CoTerm a g b d -> CoTerm a' g' b' d' 
+        -> Thin2 g' t g -> Op Thin2 d t' d' -> CoTerm a g b d -> CoTerm a' g' b' d' 
   renCoTerm t t' tht thc (CoVar x)      = CoVar $ renVar t' thc x  
   renCoTerm t t' tht thc Empty          = Empty 
   renCoTerm t t' tht thc (Mut a x)      = Mut (renTy t t' a) $ rename t t' (KeepT tht) thc x  
@@ -42,7 +41,7 @@ mutual
   public export
   renValue : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} 
             -> {d : KNat b} -> {d' : KNat b'} -> (t : Thin a' a) -> (t' : Op Thin b b') 
-        -> Thin2 g' t g -> Thin2Op d t' d' -> Value a g b d -> Value a' g' b' d' 
+        -> Thin2 g' t g -> Op Thin2 d t' d' -> Value a g b d -> Value a' g' b' d' 
   renValue t t' tht thc (Var x)     = Var $ renVar t tht x  
   renValue t t' tht thc (Pair x y)  = Pair (renValue t t' tht thc x) (renValue t t' tht thc y) 
   renValue t t' tht thc (Inl x)     = Inl $ renValue t t' tht thc x
