@@ -7,6 +7,8 @@ import Frontend.Tokenizer
 import Frontend.Lambda
 import Text.Bounds
 import Text.Parse.Manual
+import Polymorphic.CBV.Raw 
+
 
 import System
 
@@ -20,17 +22,18 @@ Show CompilerError where
   show (ParsingPhase str) = "parsing error: " ++ str
   show (TypecheckingPhase x) = "typechecking error: " ++ show x
   show (TokenizingPhase x) = "tokenizing error: " ++ show x
+
 public export
 CompilerPipeline : PipelineSig
 CompilerPipeline = [ String
                    , List Char
                    , List (Bounded Token)
-                   , LC
+                   , SigCmd
                    ]
 
 export
 CompilerImpl : PipelineF (Either CompilerError)
-                         CompilerPipeline String LC
+                         CompilerPipeline String SigCmd
 CompilerImpl = pure . unpack
             :: mapFst (TokenizingPhase . val) . tokenise
             :: FnF (mapFst ParsingPhase . parseLambda)
@@ -44,7 +47,10 @@ main = do
   line <- getLine
   -- overwrite the instance used to print lists
   let showLines = LIST
-  let c = traceF CompilerImpl line
+  let c = toEff CompilerImpl line
   printLn c
 
-
+parse : String -> String 
+parse line = 
+  let showLines = LIST in
+  show $ toEff CompilerImpl line 

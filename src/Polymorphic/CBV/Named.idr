@@ -128,12 +128,12 @@ mutual
     x' <- checkTerm   x a b g d 
     y' <- checkCoTerm y a b g d
     pure (C x' y') 
-  checkCmd (Let s ty v c) a b g d = do 
+  checkCmd (Let (s, ty) v c) a b g d = do 
     ty' <- checkTy ty a b 
     v' <- checkValue v a b g d 
     c' <- checkCmd   c a b (s::g) d
     pure (Let s ty' v' c') 
-  checkCmd (LetRec s ty v c) a b g d =  do 
+  checkCmd (LetRec (s, ty) v c) a b g d =  do 
     ty' <- checkTy ty a b 
     v' <- checkValue v a b (s::g) d 
     c' <- checkCmd   c a b (s::g) d
@@ -142,7 +142,7 @@ mutual
   checkTerm (Val x) a b g d = do 
     x' <- checkValue x a b g d
     pure (Val x')
-  checkTerm (Mu s ty c) a b g d = do 
+  checkTerm (Mu (s, ty) c) a b g d = do 
   ty' <- checkTy ty a b 
   c' <- checkCmd c a b g (s::d) 
   pure (Mu s ty' c')
@@ -166,12 +166,12 @@ mutual
   checkValue (In x)           a b g d = do 
     x' <- checkValue x a b g d 
     pure (In x')
-  checkValue (Lam x a' y b' z) a b g d = do 
+  checkValue (Lam (x, a') (y, b') z) a b g d = do 
     x' <- checkTy a' a b 
     y' <- checkTy b' a b 
     z' <- checkCmd z a b (x :: g) (y :: d)
     pure (Lam x x' y y' z')
-  checkValue (FixV s ty c)     a b g d = do 
+  checkValue (FixV (s, ty) c)     a b g d = do 
     ty' <- checkTy ty a b 
     c' <- checkCmd  c a b (s::g) (s::d)
     pure (FixV s ty' c')
@@ -184,16 +184,16 @@ mutual
     (Just prf) => Right $ CoVar x prf
     Nothing => Left $ "CoVariable " ++ x ++ " not found"
   checkCoTerm Empty                a b g d = Right Empty 
-  checkCoTerm (Mut s ty c)         a b g d = do 
+  checkCoTerm (Mut (s, ty) c)         a b g d = do 
     ty' <- checkTy ty a b 
     c' <- checkCmd c a b (s :: g) d 
     pure (Mut s ty' c')
-  checkCoTerm (MatP x a' y b' z) a b g d = do 
+  checkCoTerm (MatP (x, a') (y, b') z) a b g d = do 
     x' <- checkTy a' a b 
     y' <- checkTy b' a b 
     z' <- checkCmd z a b (x :: y :: g) d
     pure (MatP x x' y y' z')
-  checkCoTerm (MatS x a' y b' z w) a b g d = do 
+  checkCoTerm (MatS (x, a') (y, b') z w) a b g d = do 
     x' <- checkTy a' a b 
     y' <- checkTy b' a b 
     z' <- checkCmd z a b (x :: g) d
@@ -203,10 +203,10 @@ mutual
     z' <- checkValue x a b g d
     w' <- checkCoTerm y a b g d
     pure (AppC z' w')
-  checkCoTerm (Out x ty z)  a b g d = do 
+  checkCoTerm (Out (x, ty) z)  a b g d = do 
     ty' <- checkTy ty a b 
     z' <- checkCmd z a b (x :: g) d
     pure (Out x ty' z')
-  checkCoTerm (Unpack n ty y) a b g d = do 
+  checkCoTerm (Unpack (n, ty) y) a b g d = do 
     ty' <- checkTy ty a b 
     pure (Unpack n ?ax ?xx ?ys)

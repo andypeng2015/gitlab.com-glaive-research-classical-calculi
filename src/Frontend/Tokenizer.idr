@@ -19,7 +19,14 @@ data Token
   | TColon
   | TDot
   | TPipe
-
+  | TTurnstile
+  | TComma 
+  | LTLet
+  | LTEqual
+  | LTIn
+  | TCut
+  | TAssign 
+    
 %runElab derive "Token" [Show,Eq,Ord]
 
 Interpolation Token where
@@ -28,9 +35,16 @@ Interpolation Token where
   interpolate LParen = "("
   interpolate RParen = ")"
   interpolate TLam = "λ"
+  interpolate TTurnstile = ":-"
   interpolate TColon = ":"
   interpolate TDot = "."
   interpolate TPipe = "|"
+  interpolate TComma = ","
+  interpolate TCut = "C"
+  interpolate LTLet = "let"
+  interpolate LTEqual = "<="
+  interpolate LTIn = "in"
+  interpolate TAssign = "=:"
 
 export
 tokFromChar : Char -> Maybe Token
@@ -38,6 +52,8 @@ tokFromChar '('   = Just LParen
 tokFromChar ')'   = Just RParen
 tokFromChar '|'   = Just TPipe
 tokFromChar ':'   = Just TColon
+tokFromChar ','   = Just TComma
+tokFromChar '?'   = Just TTurnstile
 tokFromChar n     = Nothing
 
 export
@@ -46,6 +62,7 @@ fromString "("   = LParen
 fromString ")"   = RParen
 fromString "lam" = TLam
 fromString "|"   = TPipe
+fromString ":-"  = TTurnstile
 fromString ":"   = TColon
 fromString n = case parseInteger n of
                     Just i => TInt i
@@ -85,8 +102,6 @@ ident st start cur acc (x :: xs) =
      else if isAlphaNum x
      then ident st start (incCol cur) (x :: acc) xs
      else Left $ (oneChar (Unknown . Left $ show x) cur)
-
-
 
 lit st s c n []        = Right $ st <>> [bounded (TInt n) s c]
 lit st s c n (x :: xs) =
