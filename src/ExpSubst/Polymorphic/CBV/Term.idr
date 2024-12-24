@@ -138,6 +138,9 @@ env1 c = Env2 IdK IdK (\case
   FS t => Var t) CoVar 
 
 envTy : (t : Ty n m) -> Value g d -> BiEnv2 (Env1 t) (S (K g)) g d d
+envTy t v = Env2 IdK IdK (\case 
+  FZ => v 
+  FS (SK t) => Var t) CoVar 
 
 bienv : Value g d -> CoTerm g d -> BiEnv2 IdEnv (S g) g (S d) d
 bienv v c = Env2 IdK IdK 
