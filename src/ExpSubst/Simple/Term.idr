@@ -1,4 +1,4 @@
-module ExpSubst.Simple.TermSimpler
+module ExpSubst.Simple.Term
 
 import Simple.CBV.Ty 
 
