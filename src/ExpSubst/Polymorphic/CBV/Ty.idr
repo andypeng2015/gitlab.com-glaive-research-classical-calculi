@@ -29,6 +29,9 @@ mutual
 
     Bind : Ty g d -> BiEnv g g' d d' -> Ty g' d'
 
+--  NTen : List (String, Ty) -> Ty 
+--  NSum : List (String, Ty) -> Ty 
+
   public export
   0 Sub : Ctx -> Ctx -> Ctx -> Type
   Sub g g' d = {s : String} -> Elem s g -> Ty g' d 
@@ -41,22 +44,22 @@ mutual
   data BiEnv : (g, g', d, d' : Ctx) -> Type where
     Env : IsSubList gr g' -> IsSubList dl d' -> Sub g g' dl -> Stk gr d d' -> BiEnv g g' d d' 
 
-showVar : {s : String} -> Elem s g -> String 
-showVar Here = s
-showVar (There x) = ?wh_11 
+mutual
+  public export
+  Show (Ty g d) where 
+    showPrec d (TVar {s} x) = s 
+    showPrec d (TCoVar {s} x) = s 
+    showPrec d Zero = "0" 
+    showPrec d One = "1" 
+    showPrec d (x ~> y) = showPrec d x ++ " ~> " ++ showPrec d y 
+    showPrec d (x + y) = showPrec d x ++ " + " ++ showPrec d y  
+    showPrec d (Ten x y) = showPrec d x ++ " * " ++ showPrec d y  
+    showPrec d (Fix s x) = "Mu " ++ s ++ " . " ++ showPrec d x 
+    showPrec d (Exists s x) = "∃ " ++ s ++ " . " ++ showPrec d x 
+    showPrec d (Bind c env) = "Let " ++ show env ++ " in " ++ showPrec d c  
 
-
-show : Ty g d -> String 
-show (TVar x) = ?wh_0 
-show (TCoVar x) = ?wh_1 
-show Zero = ?wh_2 
-show One = ?wh_3 
-show (x ~> y) = ?wh_4 
-show (x + y) = ?wh_5 
-show (Ten x y) = ?wh_6 
-show (Fix s x) = ?wh_7 
-show (Exists s x) = ?wh_8 
-show (Bind x y) = ?wh_9 
+  Show (BiEnv a a' b b') where 
+    showPrec d env = "Env"
 
 mutual
   public export

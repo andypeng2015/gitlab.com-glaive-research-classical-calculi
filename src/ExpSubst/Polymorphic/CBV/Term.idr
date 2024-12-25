@@ -8,6 +8,8 @@ import Ctxs.Ctx1
 import Data.List.Elem 
 
 %hide Data.List1.infixr.(:::)
+
+public export
 Ctx : Ctx -> Type 
 Ctx = Ctx1 Name
 
@@ -33,19 +35,29 @@ mutual
     Lam : (sa, sb : String) -> (a, b : Ty n m) -> Cmd {n=n, m=m} (sa :: g) (sb :: d) -> Value g d
     Triv : Value g d
     Pair : Value g d -> Value g d -> Value g d
+
+--    Pairs : All (Swap Value g d) as -> Value g (NTen as) d
+--    Ins : {ty : Ty} -> Elem ty tys -> Value g ty d -> Value g (NSum tys) d
+
 --    FixV : (a : Ty n m) -> Cmd n (S g) m (S d) -> Value g d
+--  Tag : (label : String)
+--     -> (value : Razor g      ty)
+--     -> (prf   : Elem (label, ty)   kvs)
+--              -> Razor g (TyVariant kvs)
 
   public export
   data CoTerm : Ctx n -> Ctx m -> Type where
     CoVar : {s : String} -> Elem1 {ks} s d -> CoTerm {m=ks} g d
-    --Var : {s : String} -> Elem1 {ks} s g -> Value {n=ks} g d
     MatS  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m}  (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
-    Out : (sf, k : String) -> (f : Ty (k :: n) m) -> Cmd {n=n, m=m} (sf :: g) d -> CoTerm g d
+    Out : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n=n, m=m} (sf :: g) d -> CoTerm g d
     Unpack : (sf, k : String) -> (f : Ty (k :: n) m) -> Cmd {n= k::n, m=m} (sf :: k ::: g) d -> CoTerm {n=n} g d
     Mut   : (sa : String) -> (a : Ty n m)  -> Cmd {n=n, m=m} (sa :: g) d -> CoTerm g d
     AppC  : Value g d -> CoTerm g d -> CoTerm g d
     MatP  : (sx, sy : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m} (sx :: sy :: g) d -> CoTerm {n=n, m=m} g d
     Empty : CoTerm g d
+    
+--    MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d 
+--    MatchCase : All (\ty => Cmd (ty::g) d) tys -> CoTerm g (NSum tys) d
 
   Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx a -> Ctx a' -> Ctx c -> Type 
   Sub2 s g g' d = {s : String} -> Elem1 s g -> Value g' d
@@ -59,20 +71,48 @@ mutual
       -> IsSubCtx1 suba gr g' -> IsSubCtx1 subb dl d' -> Sub2 env g g' dl -> Stk2 stk gr d d' 
       -> BiEnv2 (Env suba subb env stk) g g' d d' 
 
+
+-- Note: Val, Inl are not displayed. 
+-- TODO: Need a different Show instance for debugging
+mutual
+  partial -- TODO: Weird bug, this claims to be partial
+  Show (Cmd g d) where 
+    showPrec d (C t c) = show t ++ " =: " ++ show c
+    showPrec d (Let c env) = "Let " ++ show env ++ " in " ++ show c 
+
+  partial
+  Show (Term g d) where 
+    showPrec d (Val x) = show x 
+    showPrec d (Mu s a x) = "Mu " ++ s ++ " : " ++ show a ++ " " ++ show x 
+
+  Show (Value g d) where 
+    showPrec d (Var {s} x) = s 
+    showPrec d (Inl x) = "Left " ++ show x  
+    showPrec d (Inr x) = "Right " ++ show x 
+    showPrec d (In x) = show x  
+    showPrec d (Pack a x) = ?w_4 
+    showPrec d (Lam sa sb a b x) = ?xx --show x  
+    showPrec d Triv = "Triv"
+    showPrec d (Pair x y) = show x ++ " * "  ++ show y
+
+  Show (CoTerm g d) where 
+    showPrec d (CoVar {s} x) = s 
+    showPrec d (MatS sx sy x y z w) = ?xl2_1
+    showPrec d (Out sf f x) = ?xl2_2
+    showPrec d (Unpack sf k f x) = ?xl2_3
+    showPrec d (Mut sa a x) = ?xl2_4
+    showPrec d (AppC x y) = ?xl2_5
+    showPrec d (MatP sx sy x y z) = ?xl2_6
+    showPrec d Empty = "Empty" 
+
+  Show (BiEnv2 env a a' b b') where 
+    showPrec d e = "Env"
+
 --  kl2' : BiEnv2 e1 x g y d -> BiEnv2 e2 g g' d d' -> BiEnv2 (kl e1 e2) x g' y d'
 --  kl2' (Env2  {env=sub1, suba, subb, stk=stk1}  subg subd f f1) (Env2 {env=sub2, stk}  subg' subd' g g1) = 
 --    Env2 {suba=Id, subb=Id} Id Id 
 --      (bindValue  (Env2 subg' subd' g (g1 . actsK subd)) . f) 
 --      (bindCoTerm (Env2 subg' subd' (g . actsK subg) g1) . f1)
-
-
--- this one
---  kl2 : BiEnv2 e1 x g y d -> BiEnv2 e2 g g' d d' -> BiEnv2 (kl e1 e2) x g' y d'
---  kl2 (Env2 {env=sub1, suba, subb, stk=stk1} subg subd f f1) (Env2 {env=sub2, stk} subg' subd' g g1) = 
---    Env2 {suba=Id, subb=Id} Id Id 
---      (kl2v {sub1, sub2, stk = stk . acts subb} subg' subd' (g1 . actsK subd) f g) 
---      (kl2c {sub = sub2 . acts suba, stk1, stk2=stk} subg' subd' (g . actsK subg) f1 g1)
-
 mutual 
   kl2 : {a'' : Ctx} -> {g' : Ctx a''} -> {e1 : BiEnv a a' b b'} -> {e2 : BiEnv a' a'' b' b''} -> BiEnv2 e1 x g y d -> BiEnv2 e2 g g' d d' -> BiEnv2 (kl e1 e2) x g' y d'
   kl2 (Env2 {env=sub1, suba, subb, stk=stk1} subg subd f f1) (Env2 {env=sub2, stk} subg' subd' g g1) = 
@@ -129,31 +169,36 @@ mutual
   bindCoTerm :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> CoTerm g d -> CoTerm g' d'
   bindCoTerm (Env2 subg subd f f1) (CoVar x) = believe_me $ f1 x -- TODO: terrible hack
   bindCoTerm {env} env2 (MatS sx sy x y z w) = MatS sx sy (bind env x) (bind env y) (bind2 (extl2 env2) z) (bind2 (extl2 env2) w)
-  bindCoTerm {env} env2 (Out sf sk f x) = Out sf sk (bind (extl env) f) (bind2 (extl2 env2) x) 
+  bindCoTerm {env} env2 (Out sf f x) = Out sf (bind (extl env) f) (bind2 (extl2 env2) x) 
   bindCoTerm {env} env2 (Unpack sf sk f x) = Unpack sf sk (bind (extl env) f) $ bind2 (extl2 $ extlk env2) x
   bindCoTerm {env} env2 (Mut s a x)      = Mut s (bind env a) $ bind2 (extl2 env2) x
   bindCoTerm {env} env2 (AppC x y)     = AppC (bindValue env2 x) (bindCoTerm env2 y)
   bindCoTerm {env} env2 (MatP sx sy x y z) = MatP sx sy (bind env x) (bind env y) (bind2 (extl2 (extl2 env2)) z)
   bindCoTerm {env} env2 Empty          = Empty
 
+public export
 idEnv2 : {a : Ctx} -> {g : Ctx a} -> BiEnv2 IdEnv g g d d
 idEnv2 = Env2 Id Id Var CoVar 
 
+public export
 coenv1 : {a : Ctx} -> {g : Ctx a} -> CoTerm g d -> BiEnv2 IdEnv g g (s :: d) d
 coenv1 c = Env2 Id Id Var (\case 
   Here => c
   There t => CoVar t) 
 
+public export
 env1 : {a : Ctx} -> {g : Ctx a} -> Value g d -> BiEnv2 IdEnv (s :: g) g d d
 env1 c = Env2 Id Id (\case 
   Here => c
   There t => Var t) CoVar 
 
+public export
 envTy : {a : Ctx} -> {g : Ctx a} -> (t : Ty a b) -> Value g d -> BiEnv2 (Env1 t) (s :: (k ::: g)) g d d
 envTy t v = Env2 Id Id (\case 
   Here => v 
   There (ThereK t) => Var t) CoVar 
 
+public export
 bienv : {a : Ctx} -> {g : Ctx a} -> Value g d -> CoTerm g d -> BiEnv2 IdEnv (s1 :: g) g (s2 :: d) d
 bienv v c = Env2 Id Id 
   (\case 
@@ -163,18 +208,20 @@ bienv v c = Env2 Id Id
     Here => c
     There t => CoVar t) 
 
+public export
 env2 : {a : Ctx} -> {g : Ctx a} -> Value g d -> Value g d -> BiEnv2 IdEnv (s1 :: (s2 :: g)) g d d
 env2 v1 v2 = Env2 Id Id (\case 
   Here => v1
   There Here => v2
   (There (There t)) => Var t) CoVar 
 
+public export
 reduce :  {a : Ctx} -> {g : Ctx a} -> Cmd g d -> Run (Cmd g d)
 reduce (Let c env2)                      = Ok $ bind2 env2 c  
 reduce (C (Mu _ _ c) e)                    = Ok $ Let c (coenv1 e)  
 --reduce (C (Val (FixV t c)) co)           = Ok $ bisubst c (FixV t c) co 
 reduce (C (Val v) (Mut _  _ c))            = Ok $ Let c (env1 v)
-reduce (C (Val (In v)) (Out _ _ f c))    = Ok $ Let c (env1 v)
+reduce (C (Val (In v)) (Out _ f c))    = Ok $ Let c (env1 v)
 reduce (C (Val (Pack a v)) (Unpack _ _ f c)) = Ok $ Let c (envTy a v) 
 reduce (C (Val (Lam _ _ a b c)) (AppC t e))  = Ok $ Let c (bienv t e) 
 reduce (C (Val (Inl v)) (MatS _ _ _ _ l _))  = Ok $ Let l (env1 v)
@@ -182,6 +229,7 @@ reduce (C (Val (Inr v)) (MatS _ _ _ _ _ r))  = Ok $ Let r (env1 v)
 reduce (C (Val (Pair t u)) (MatP _ _  _ _ c)) = Ok $ Let c (env2 t u) 
 reduce _ = Stop
 
+public export
 stepIter : {a : Ctx} -> {g : Ctx a} -> Cmd g d -> Cmd g d
 stepIter = iter reduce
 
@@ -193,3 +241,7 @@ fst1 = C (Val $ Var Here) (MatP "l" "r" One One $ C (Val $ Var Here) (CoVar Here
 
 letFst : Cmd [] ["y"] 
 letFst = Let fst1 (env1 (Pair Triv (Pair Triv Triv)))
+
+exTerm : Value ["x"] []
+exTerm = Var Here 
+  
