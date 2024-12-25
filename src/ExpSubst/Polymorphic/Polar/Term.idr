@@ -5,6 +5,7 @@ import ExpSubst.Polymorphic.Polar.Ty
 import Ctxs.Ctx1
 import Ctxs.SubList 
 import Ctxs.Run 
+import Data.List.Elem 
 
 %hide Data.List1.infixr.(:::)
 
@@ -26,7 +27,8 @@ mutual
 
   public export
   data Value : Ctx ls -> Kind -> Ctx rs -> Type where 
-    VarP : Elem1 {ks} Set g -> Value {ls=ks, rs} g Set d
+    -- TODO: `k` in practice should always be Set
+    VarP : Elem1 {ks} k g -> Value {ls=ks, rs} g Set d
     Pair  : Value g Set d -> Value g Set d -> Value g Set d
     Inl   : Value g Set d -> Value g Set d
     Inr   : Value g Set d -> Value g Set d
@@ -43,7 +45,8 @@ mutual
 
   public export
   data CoTermP : Ctx ls -> Kind -> Ctx rs -> Type where 
-    CoVarP  : Elem1 {ks} Set d -> CoTermP {ls, rs=ks} g Set d
+    -- TODO: `k` in practice should always be Set
+    CoVarP  : Elem1 {ks} k d -> CoTermP {ls, rs=ks} g Set d
     Mut     : (a : Ty ls Set rs) -> Cmd  {ls=ls, rs=rs} (Set::g) d       -> CoTermP  g Set d
     MatP    : (a, b : Ty ls Set rs) -> Cmd {ls=ls, rs=rs} (Set::Set::g) d  -> CoTermP  g Set d
     MatS    : (a, b : Ty ls Set rs) -> Cmd {ls=ls, rs=rs} (Set::g) d       -> Cmd {ls=ls, rs=rs} (Set::g) d -> CoTermP g Set d
@@ -56,13 +59,14 @@ mutual
 
   public export
   data TermN : Ctx ls -> Kind -> Ctx rs -> Type where 
-    CoVarN  : Elem1 {ks} Op g -> TermN {ls=ks, rs} g Op d
+    -- TODO: `k` in practice should always be Op
+    CoVarN  : Elem1 {ks} k g -> TermN {ls=ks, rs} g Op d
     MutN  : (a : Ty ls Op rs) -> Cmd {ls=ls, rs=rs} g (Op::d) -> TermN g Op d
     MatR  : (a, b : Ty ls Op rs) -> Cmd {ls=ls, rs=rs} g (Op::d) -> Cmd  g (Op::d) -> TermN g Op d  
     MatPar  : (a, b : Ty ls Op rs) -> Cmd {ls=ls, rs=rs} g (Op::Op::d) -> TermN  g Op d
     MatNegR : (a : Ty ls Set rs) -> Cmd {ls=ls, rs=rs} (Set::g) d -> TermN g Op d
     MatUp   : (a : Ty ls Set rs) -> Cmd {ls=ls, rs=rs} g (Set::d) -> TermN g Op d
-    RTLam  : (f : Ty ls s (Op :: rs))
+    RTLam  : {s : Kind} -> (f : Ty ls s (Op :: rs))
       -> Cmd  {ls=ls, rs=Op :: rs} g (s :: Op ::: d) -> TermN  g Op d    
     InN     : (f : Ty ls Op (Op :: rs)) -> Cmd  {ls=ls, rs=rs} g (Op::d) -> TermN g Op d 
 
@@ -72,7 +76,8 @@ mutual
 
   public export
   data Stack : Ctx ls -> Kind -> Ctx rs -> Type where 
-    VarN  : Elem1 {ks} Op d -> Stack {ls, rs=ks} g Op d
+    -- TODO: `k` in practice should always be Op
+    VarN  : Elem1 {ks} k d -> Stack {ls, rs=ks} g Op d
     Empty  : Stack g Op d
     Fst    : Stack g Op d -> Stack g Op d 
     Snd    : Stack g Op d -> Stack g Op d 
@@ -92,10 +97,10 @@ mutual
     MuN   : (a : Ty ls Op rs) -> Cmd {ls=ls, rs=rs} (Op :: g) d -> CoTermN g Op d
 
   0 Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx a -> Ctx a' -> Ctx c -> Type 
-  Sub2 s g g' d = forall k . Elem1 k g -> Value g' k d
+  Sub2 s g g' d = forall k . Elem1 k g -> Either (Value g' Set d) (TermN g' Op d)
 
   0 Stk2 : {a, b, b' : Ctx} -> Stk a b b' -> Ctx a -> Ctx b -> Ctx b' -> Type 
-  Stk2 s g d d' = forall k . Elem1 k d -> CoTermP g k d'
+  Stk2 s g d d' = forall k . Elem1 k d -> Either (CoTermP g Set d') (Stack g Op d')
 
   -- TODO: This is only half of the environment
   data BiEnv2 : BiEnv a a' b b' -> Ctx a -> Ctx a' -> Ctx b -> Ctx b' -> Type where 
@@ -113,17 +118,25 @@ mutual
 
   kl2v : {s1 : IsSubList ar a'} -> {s2 : IsSubList bl b'} -> {sub1 : Sub _ _ _} -> {sub2 : Sub a a' bl} -> {stk: Stk _ _ _} -> IsSubCtx1 s1 gr g' -> IsSubCtx1 s2 dl d' 
     -> Stk2 stk gr suby d' -> Sub2 sub1 x g suby -> Sub2 sub2 g g' dl -> Sub2 (kle s1 s2 stk sub1 sub2) x g' d'
-  kl2v subg subd g1 f1 f2 = \a => bindValue (Env2 {env = sub2, stk = stk} subg subd f2 g1) (f1 a)
+  kl2v subg subd g1 f1 f2 a = case f1 a of 
+    (Left v)  => Left $ bindValue (Env2 {env = sub2, stk = stk} subg subd f2 g1) v
+    (Right t) => Right $ bindTermN (Env2 {env = sub2, stk = stk} subg subd f2 g1) t
 
   kl2c : {s1 : IsSubList ar a'} -> {s2 : IsSubList bl b'} -> {sub : Sub _ _ _} -> {stk1 : Stk _ _ _} -> {stk2 : Stk _ _ _} -> IsSubCtx1 s1 gr g' -> IsSubCtx1 s2 dl d' 
     -> Sub2 sub grx g' dl -> Stk2 stk1 grx y d -> Stk2 stk2 gr d d' -> Stk2 (klc s1 s2 sub stk1 stk2) g' y d' 
-  kl2c subg' subd' g f1 f2 = \a => bindCoTermP (Env2 {env = sub, stk = stk2} subg' subd' g f2) (f1 a)
+  kl2c subg' subd' g f1 f2 a = case f1 a of 
+    (Left c) => Left $ bindCoTermP (Env2 {env = sub, stk = stk2} subg' subd' g f2) c
+    (Right s) => Right $ bindStack (Env2 {env = sub, stk = stk2} subg' subd' g f2) s
 
-  liftS : {env : Sub a a' d} -> Sub2 env ctx ctx' dl -> Sub2 env (x :: ctx) (x :: ctx') dl 
---  liftS f Here = VarP Here 
---  liftS f (There y) = bindTerm (Env2 {env = TVar, stk = TCoVar} IdK IdK (Var . There) CoVar) (f y)
+  liftS : {x : Kind} -> {env : Sub a a' d} -> Sub2 env ctx ctx' dl -> Sub2 env (x :: ctx) (x :: ctx') dl 
+  liftS {x=Set} f Here = Left $ VarP Here 
+  liftS  f (There y) = case f y of 
+    (Left x) => Left $ bindValue (Env2 {env = TVar, stk = TCoVar} Id Id (Left . VarP . There) (Left . CoVarP)) x
+    (Right x) => Right $ bindTermN (Env2 {env = TVar, stk = TCoVar} Id Id (Right . CoVarN . There) (Right . VarN)) x
+  liftS {x=Op} f Here = Right $ CoVarN Here 
+  liftS {x=Op} f (There y) = ?binds --bindTerm (Env2 {env = TVar, stk = TCoVar} IdK IdK (Var . There) CoVar) (f y)
 
-  liftC : {stk : Stk _ _ _} -> Stk2 stk g ctx ctx' -> Stk2 stk g (x :: ctx) (x :: ctx')
+  liftC : {x : Kind} -> {stk : Stk _ _ _} -> Stk2 stk g ctx ctx' -> Stk2 stk g (x :: ctx) (x :: ctx')
 --  liftC f Here = ?covars --CoVar FZ  
 --  liftC f (There y) = bindStack (Env2 {env = TVar, stk = TCoVar} Id Id VarP (CoVar . There)) (f y) 
 
@@ -133,12 +146,11 @@ mutual
   liftCK : {stk : Stk _ _ _} -> Stk2 stk gr d d' -> Stk2 (liftC stk) gr (x ::: d) (x ::: d') 
 --  liftCK f (ThereK x) = bindStack (Env2 {env = TVar, stk = TCoVar . There} Id (ConsK Id) Var (CoVar . ThereK)) (f x)
 
+  extr2 : {k : Kind} -> BiEnv2 env g g' d d' -> BiEnv2 env g g' (k :: d) (k :: d')
+  extr2 (Env2 {stk} x y g f1) = Env2 x (Cons y) g (liftC {stk} f1)
 
-  extr2 : BiEnv2 env g g' d d' -> BiEnv2 env g g' (k :: d) (k :: d')
---  extr2 (Env2 {stk} x y g f1) = Env2 x (ConsK y) g (liftC {stk} f1)  
-
-  extl2 : BiEnv2 env g g' d d' -> BiEnv2 env (k :: g) (k :: g') d d'
---  extl2 (Env2 {env} x y g f1) = Env2 (ConsRT x) y (liftS {env} g) f1 
+  extl2 : {k : Kind} -> BiEnv2 env g g' d d' -> BiEnv2 env (k :: g) (k :: g') d d'
+  extl2 (Env2 {env} x y g f1) = Env2 (Cons x) y (liftS {env} g) f1 
 
   extlk : BiEnv2 env g g' d d' -> BiEnv2 (extl env) (k ::: g) (k ::: g') d d'
 
@@ -220,4 +232,15 @@ reduce (C (Val (LamP a b c)) (AppP t e)) = Ok $ Let c (?bienv t e)
 reduce (C (Val (Inl v)) (MatS _ _ l _))  = Ok $ Let l (env1 v)
 reduce (C (Val (Inr v)) (MatS _ _ _ r))  = Ok $ Let r (env1 v)
 reduce (C (Val (Pair t u)) (MatP _ _ c)) = Ok $ Let c (?env2 t u) 
+reduce (COp t (MuN _ c))          = Ok $ Let c (?e1 t)
+reduce (COp (MutN _ c) (CoVal s)) = Ok $ Let c (?envs2 s)
+reduce (COp (MatR _ _ c _) (CoVal (Fst x)))    = Ok $ Let c ?xxxa
+reduce (COp (MatR _ _ _ c) (CoVal (Snd x)))    = Ok $ Let c ?xxxb
+reduce (COp (MatPar _ _ c) (CoVal (Para x y))) = Ok $ Let c ?xxxcs
+reduce (COp (RTLam f c) (CoVal (TLam a x)))    = Ok $ Let c ?xxxd 
+reduce (COp (InN f c) (CoVal (OutN s)))        = Ok $ Let c ?xxxe 
+reduce (COp (LamN _ _ c) (CoVal (AppN t s)))   = Ok $ Let c ?xxxf
+reduce (COp (MatNegR _ c) (CoVal (NotPL s)))   = Ok $ Let c ?wh_13
+reduce (COp (MatUp _ c) (CoVal (UpL s)))       = Ok $ Let c ?wh_15
+reduce (COp c (MuN a x)) = ?wh_1
 reduce _ = Stop

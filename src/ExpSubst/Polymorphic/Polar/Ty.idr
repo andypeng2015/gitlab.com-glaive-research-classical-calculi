@@ -7,7 +7,7 @@ public export
 data Kind : Type where 
   Set : Kind 
   Op : Kind 
-  Prod : Kind -> Kind -> Kind
+--  Prod : Kind -> Kind -> Kind
 
 public export
 Ctx : Type 
