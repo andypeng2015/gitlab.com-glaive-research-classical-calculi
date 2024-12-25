@@ -1,0 +1,139 @@
+module ExpSubst.Polymorphic.CBV.Pipeline.ScopeCheck 
+
+import ExpSubst.Polymorphic.CBV.Raw as Raw 
+import ExpSubst.Polymorphic.CBV.Ty 
+import ExpSubst.Polymorphic.CBV.Term 
+import Data.List.Elem 
+import Decidable.Equality
+import Ctxs.Ctx1 
+
+public export
+checkTy : Raw.Ty -> (a, b : Ctx) -> Either String (Ty a b)
+checkTy (TVar str) a b = case isElem str a of 
+  (Yes prf) => Right $ TVar prf 
+  (No contra) => Left $ "Type Variable " ++ str ++ " not found"
+checkTy (TCoVar str) a b = case isElem str b of 
+  (Yes prf) => Right $ TCoVar prf 
+  (No contra) => Left $ "Type CoVariable " ++ str ++ " not found"
+checkTy Zero a b = Right Zero
+checkTy One a b = Right One
+checkTy (x ~> y) a b = do 
+  x' <- checkTy x a b 
+  y' <- checkTy y a b 
+  pure (x' ~> y')
+checkTy (x + y) a b = do 
+  x' <- checkTy x a b 
+  y' <- checkTy y a b 
+  pure (x' + y')
+checkTy (Ten x y) a b = do 
+  x' <- checkTy x a b 
+  y' <- checkTy y a b 
+  pure (x' `Ten` y')
+checkTy (Fix s x) a b = do 
+  x' <- checkTy x (s::a) b 
+  pure (Fix s x')
+checkTy (Exists s x) a b = do 
+  x' <- checkTy x (s::a) b 
+  pure (Exists s x')
+
+mutual 
+  public export
+  checkCmd : Raw.Cmd -> (a, b : Ctx) -> (g : Ctx a) -> (d : Ctx b) -> Either String (Cmd g d)
+  checkCmd (C x y) a b g d = do 
+    x' <- checkTerm   x a b g d 
+    y' <- checkCoTerm y a b g d
+    pure (C x' y') 
+  checkCmd (Let (s, ty) v c) a b g d = do 
+    ty' <- checkTy ty a b 
+    v' <- checkValue v a b g d 
+    c' <- checkCmd c a b (s::g) d
+    pure (Let c' (env1 v'))
+  checkCmd (Let2 (s1, ty1) (s2, ty2) v1 v2 c) a b g d = do 
+    ty1' <- checkTy ty1 a b 
+    v1' <- checkValue v1 a b g d 
+    v2' <- checkValue v2 a b g d 
+    c' <- checkCmd  c a b (s1::s2::g) d
+    pure (Let c' (env2 v1' v2'))
+
+--    pure (Let s ty' v' c') 
+--  checkCmd (LetRec (s, ty) v c) a b g d =  do 
+--    ty' <- checkTy ty a b 
+--    v' <- checkValue v a b (s::g) d 
+--    c' <- checkCmd   c a b (s::g) d
+--    pure (LetRec s ty' v' c') 
+
+  checkTerm : Raw.Term -> (a, b : Ctx) -> (g : Ctx a) -> (d : Ctx b) -> Either String (Term g d)
+  checkTerm (Val x) a b g d = do 
+    x' <- checkValue x a b g d
+    pure (Val x')
+  checkTerm (Mu (s, ty) c) a b g d = do 
+  ty' <- checkTy ty a b 
+  c' <- checkCmd c a b g (s::d) 
+  pure (Mu s ty' c')
+
+  public export
+  checkValue : Raw.Value -> (a, b : Ctx) -> (g : Ctx a) -> (d : Ctx b) -> Either String (Value g d)
+  checkValue (Var x) a b g d  = case isElem1 x g of 
+    (Just prf) => Right $ Var prf
+    Nothing => Left $ "Variable " ++ x ++ " not found"
+  checkValue (Pair x y) a b g d = do 
+    x' <- checkValue x a b g d  
+    y' <- checkValue y a b g d 
+    pure (Pair x' y') 
+  checkValue (Inl x)          a b g d = do 
+    x' <- checkValue x a b g d 
+    pure (Inl x')
+  checkValue (Inr x)          a b g d = do 
+    x' <- checkValue x a b g d 
+    pure (Inr x')
+  checkValue Triv             a b g d = Right Triv
+  checkValue (In x)           a b g d = do 
+    x' <- checkValue x a b g d 
+    pure (In x')
+  checkValue (Lam (x, a') (y, b') z) a b g d = do 
+    x' <- checkTy a' a b 
+    y' <- checkTy b' a b 
+    z' <- checkCmd z a b (x :: g) (y :: d)
+    pure (Lam x y x' y' z')
+  checkValue (Pack ty val) a b g d  = do 
+    ty' <- checkTy ty a b 
+    val' <- checkValue val a b g d
+    pure (Pack ty' val')
+--  checkValue (FixV (s, ty) c)     a b g d = do 
+--    ty' <- checkTy ty a b 
+--    c' <- checkCmd  c a b (s::g) (s::d)
+--    pure (FixV s ty' c')
+  
+  public export
+  checkCoTerm : Raw.CoTerm -> (a, b : Ctx) -> (g : Ctx a) -> (d : Ctx b) -> Either String (CoTerm g d)
+  checkCoTerm (CoVar x)            a b g d = case isElem1 x d of 
+    (Just prf) => Right $ CoVar prf
+    Nothing => Left $ "CoVariable " ++ x ++ " not found"
+  checkCoTerm Empty                a b g d = Right Empty 
+  checkCoTerm (Mut (s, ty) c)      a b g d = do 
+    ty' <- checkTy ty a b 
+    c' <- checkCmd c a b (s :: g) d 
+    pure (Mut s ty' c')
+  checkCoTerm (MatP (x, a') (y, b') z) a b g d = do 
+    x' <- checkTy a' a b 
+    y' <- checkTy b' a b 
+    z' <- checkCmd z a b (x :: y :: g) d
+    pure (MatP x y x' y' z')
+  checkCoTerm (MatS (x, a') (y, b') z w) a b g d = do 
+    x' <- checkTy a' a b 
+    y' <- checkTy b' a b 
+    z' <- checkCmd z a b (x :: g) d
+    w' <- checkCmd w a b (y :: g) d
+    pure (MatS x y x' y' z' w')
+  checkCoTerm (AppC x y) a b g d = do 
+    z' <- checkValue x a b g d
+    w' <- checkCoTerm y a b g d
+    pure (AppC z' w')
+  checkCoTerm (Out (sf, ty) k z) a b g d = do 
+    ty' <- checkTy ty (k::a) b 
+    z' <- checkCmd z a b (sf :: g) d
+    pure (Out sf ty' z')
+  checkCoTerm (Unpack (sf, ty) k cmd) a b g d = do 
+    ty' <- checkTy ty (k::a) b 
+    cmd' <- checkCmd cmd (k::a) b (sf :: k ::: g) d
+    pure (Unpack sf k ty' cmd')
