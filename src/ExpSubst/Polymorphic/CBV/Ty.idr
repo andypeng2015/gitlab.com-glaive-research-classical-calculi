@@ -1,46 +1,62 @@
 module ExpSubst.Polymorphic.CBV.Ty
 
-import Data.Fin 
-import Ctxs.SubNat 
+import Data.List.Elem 
+import Ctxs.SubList 
 
 export infixr 5 ~>
 
-mutual  
-  public export
-  data Ty : Nat -> Nat -> Type where 
-    TVar   : Fin n -> Ty n m
-    TCoVar : Fin m -> Ty n m 
-    Zero : Ty n m
-    One  : Ty n m
-    (~>) : Ty a m -> Ty a m -> Ty a m
-    (+)  : Ty a m -> Ty a m -> Ty a m
-    Ten  : Ty a m -> Ty a m -> Ty a m
+public export 
+Name : Type 
+Name = String 
 
-    Fix    : Ty (S n) m -> Ty n m
-    Exists : Ty (S n) m -> Ty n m
+public export 
+Ctx : Type 
+Ctx = List Name 
+
+mutual
+  public export
+  data Ty : Ctx -> Ctx -> Type where 
+    TVar   : {s : Name} -> Elem s g -> Ty g d
+    TCoVar : {s : Name} -> Elem s d -> Ty g d
+    Zero : Ty g d
+    One  : Ty g d
+    (~>) : Ty g d -> Ty g d -> Ty g d
+    (+)  : Ty g d -> Ty g d -> Ty g d
+    Ten  : Ty g d -> Ty g d -> Ty g d
+
+    Fix : (s : Name) -> Ty (s::g) d -> Ty g d
+    Exists : (s : Name) -> Ty (s::g) d -> Ty g d
 
     Bind : Ty g d -> BiEnv g g' d d' -> Ty g' d'
 
   public export
-  0 Sub : Nat -> Nat -> Nat -> Type
-  Sub g g' d = Fin g -> Ty g' d 
+  0 Sub : Ctx -> Ctx -> Ctx -> Type
+  Sub g g' d = {s : String} -> Elem s g -> Ty g' d 
 
   public export
-  0 Stk : Nat -> Nat -> Nat -> Type
-  Stk g' d d' = Fin d -> Ty g' d' 
+  0 Stk : Ctx -> Ctx -> Ctx -> Type
+  Stk g' d d' = {s : String} -> Elem s d -> Ty g' d' 
 
   public export
-  data BiEnv : (g, g', d, d' : Nat) -> Type where
-    Env : IsSubNat gr g' -> IsSubNat dl d' -> Sub g g' dl -> Stk gr d d' -> BiEnv g g' d d' 
+  data BiEnv : (g, g', d, d' : Ctx) -> Type where
+    Env : IsSubList gr g' -> IsSubList dl d' -> Sub g g' dl -> Stk gr d d' -> BiEnv g g' d d' 
+
+showVar : {s : String} -> Elem s g -> String 
+showVar Here = s
+showVar (There x) = ?wh_11 
 
 
-public export
-mapBiEnvS : ({0 dl : Nat} -> Sub g1 g2 dl -> Sub (S g1) (S g2) dl) -> BiEnv g1 g2 d1 d2 -> BiEnv (S g1) (S g2) d1 d2 
-mapBiEnvS f (Env x y g f1) = Env (ConsR x) y (f g) f1  
-
-public export
-mapBiEnvC : ({0 g : Nat} -> Stk g d1 d2 -> Stk g (S d1) (S d2)) -> BiEnv g1 g2 d1 d2 -> BiEnv g1 g2 (S d1) (S d2) 
-mapBiEnvC f (Env x y g f1) = Env x (ConsR y) g (f f1)  
+show : Ty g d -> String 
+show (TVar x) = ?wh_0 
+show (TCoVar x) = ?wh_1 
+show Zero = ?wh_2 
+show One = ?wh_3 
+show (x ~> y) = ?wh_4 
+show (x + y) = ?wh_5 
+show (Ten x y) = ?wh_6 
+show (Fix s x) = ?wh_7 
+show (Exists s x) = ?wh_8 
+show (Bind x y) = ?wh_9 
 
 mutual
   public export
@@ -58,50 +74,54 @@ mutual
     (klc subg' subd' (g . acts subg) f1 g1)
 
   public export
-  kle : IsSubNat gr g' -> IsSubNat dl d' 
+  kle : IsSubList gr g' -> IsSubList dl d' 
     -> Stk gr suby d' -> Sub x g suby -> Sub g g' dl -> Sub x g' d'
   kle subg subd g1 f1 f2 = \a => bind (Env subg subd f2 g1) (f1 a)
   
   public export
-  klc : IsSubNat gr g' -> IsSubNat dl d' -> Sub grx g' dl -> Stk grx y d -> Stk gr d d' -> Stk g' y d' 
+  klc : IsSubList gr g' -> IsSubList dl d' -> Sub grx g' dl -> Stk grx y d -> Stk gr d d' -> Stk g' y d' 
   klc subg' subd' g f1 f2 = \a => bind (Env subg' subd' g f2) (f1 a)
 
   public export
-  liftS : Sub ctx ctx' dl -> Sub (S ctx) (S ctx') dl 
-  liftS f FZ = TVar FZ 
-  liftS f (FS y) = bind (Env Id Id (TVar . FS) TCoVar) (f y)
+  liftS : {n : String} -> Sub ctx ctx' dl -> Sub (n :: ctx) (n :: ctx') dl 
+  liftS f Here = TVar Here 
+  liftS f (There y) = bind (Env Id Id (TVar . There) TCoVar) (f y)
   
-  liftC : Stk g ctx ctx' -> Stk g (S ctx) (S ctx')
-  liftC f FZ = TCoVar FZ  
-  liftC f (FS y) = bind (Env Id Id TVar (TCoVar . FS)) (f y) 
+  liftC : {n : String} -> Stk g ctx ctx' -> Stk g (n :: ctx) (n :: ctx')
+  liftC f Here = TCoVar Here  
+  liftC f (There y) = bind (Env Id Id TVar (TCoVar . There)) (f y) 
 
   public export
-  extl : BiEnv a a' b b' -> BiEnv (S a) (S a') b b'
-  extl env = mapBiEnvS liftS env 
+  extl : {n : String} -> BiEnv a a' b b' -> BiEnv (n :: a) (n :: a') b b'
+  extl  (Env x y g f1) = Env (ConsR x) y (liftS  g) f1 
 
-  extr : BiEnv a a' b b' -> BiEnv a a' (S b) (S b')
-  extr env = mapBiEnvC liftC env 
+  extr : {n : String} -> BiEnv a a' b b' -> BiEnv a a' (n :: b) (n :: b')
+  extr (Env x y g f1) = Env x (ConsR y) g (liftC f1)  
 
   public export
   bind : BiEnv a a' b b' -> Ty a b -> Ty a' b' 
-  bind (Env y z f g) (TVar x) = believe_me $ f x
-  bind (Env y z f g) (TCoVar x) = believe_me $ g x
+  bind (Env y z f g) (TVar x) = believe_me $ f x   -- TODO: Fix this
+  bind (Env y z f g) (TCoVar x) = believe_me $ g x -- TODO: Fix this
   bind env Zero = Zero 
   bind env One = One
   bind env (x ~> y) = bind env x ~> bind env y 
   bind env (x + y) = bind env x + bind env y 
   bind env (Ten x y) = bind env x `Ten` bind env y 
-  bind env (Fix x) = Fix $ bind (extl env) x 
-  bind env (Exists x) =  Exists $ bind (extl env) x
+  bind env (Fix s x) = Fix s $ bind (extl env) x 
+  bind env (Exists s x) =  Exists s $ bind (extl env) x
   bind env (Bind t f) = bind (kl f env) t
 
+idSub : (g : Ctx) -> Sub g g d 
+idSub [] = absurd
+idSub (x :: xs) = \a => TVar a 
+
 public export
-IdEnv : BiEnv g g d d 
+IdEnv : {g : Ctx} -> BiEnv g g d d 
 IdEnv = Env Id Id TVar TCoVar 
 
 public export
-Env1 : Ty g d -> BiEnv (S g) g d d 
+Env1 : Ty g d -> BiEnv (s :: g) g d d 
 Env1 t = Env Id Id (\case 
-  FZ => t
-  FS n => TVar n) TCoVar
+  Here => t
+  There n => TVar n) TCoVar
   
