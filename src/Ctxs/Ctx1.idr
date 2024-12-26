@@ -1,4 +1,5 @@
 module Ctxs.Ctx1 
+import Decidable.Equality
 
 import Ctxs.SubList
 %hide Data.List1.infixr.(:::)
@@ -15,6 +16,18 @@ data Elem1 : a -> Ctx1 a ks -> Type where
   Here   : Elem1 a (a::ks)
   There  : Elem1 a ks -> Elem1 a (k::ks)
   ThereK : Elem1 a ks -> Elem1 a (k:::ks)
+
+public export
+isElem1 : DecEq a => (x : a) -> (xs : Ctx1 a ns) -> Maybe (Elem1 x xs)
+isElem1 x [] = Nothing
+isElem1 x (y :: z) with (decEq x y)
+  isElem1 x (x :: z) | (Yes Refl) = Just $ Here 
+  isElem1 x (y :: z) | (No contra) = do 
+    el <- isElem1 x z
+    pure (There el)
+isElem1 x (el ::: y) = do 
+  x' <- isElem1 x y 
+  pure (ThereK x')
 
 public export
 data IsSubCtx1 : {as, bs : List a} -> IsSubList as bs -> Ctx1 a as -> Ctx1 a bs -> Type where 
