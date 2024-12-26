@@ -82,11 +82,11 @@ mutual
     Fst    : Stack g Op d -> Stack g Op d 
     Snd    : Stack g Op d -> Stack g Op d 
     Para   : Stack g Op d -> Stack g Op d -> Stack g Op d
-    NotPL : Value g Set d -> Stack g Op d
-    UpL   : CoTermP g Set d -> Stack g Op d
-    TLam  : (a : Ty ls Op rs) -> --{f : Ty (s :: ks) k} 
+    NotPL  : Value g Set d -> Stack g Op d
+    UpL    : CoTermP g Set d -> Stack g Op d
+    TLam   : (a : Ty ls Op rs) -> --{f : Ty (s :: ks) k} 
       Stack {ls=ls, rs=rs} g Op d  -> Stack g Op d
-    OutN :  Stack g Op d -> Stack g Op d
+    OutN   :  Stack g Op d -> Stack g Op d
 
     -- Temp
     AppN  : TermN g k d -> Stack g k d  -> Stack g k d
@@ -102,7 +102,6 @@ mutual
   0 Stk2 : {a, b, b' : Ctx} -> Stk a b b' -> Ctx a -> Ctx b -> Ctx b' -> Type 
   Stk2 s g d d' = forall k . Elem1 k d -> Either (CoTermP g Set d') (Stack g Op d')
 
-  -- TODO: This is only half of the environment
   data BiEnv2 : BiEnv a a' b b' -> Ctx a -> Ctx a' -> Ctx b -> Ctx b' -> Type where 
     Env2 : {suba : IsSubList al a'} -> {subb : IsSubList br b'} -> {env : Sub a a' br} 
       -> {stk : Stk al b b'} 
@@ -194,8 +193,8 @@ mutual
   bindCoTermP {env} env2 (Mut a x)      = Mut (bind env a) $ bind2 (extl2 env2) x
   bindCoTermP {env} env2 (MatP x y z)   = MatP (bind env x) (bind env y) (bind2 (extl2 (extl2 env2)) z)
   bindCoTermP {env} env2 (AppP x y)     = AppP (bindValue env2 x) (bindCoTermP env2 y)
-  bindCoTermP {env} env2 (MatNegL x y) = MatNegL (bind env x) (bind2 (extr2 env2) y) 
-  bindCoTermP {env} env2 (MatDown x y) = MatDown (bind env x) (bind2 (extl2 env2) y)
+  bindCoTermP {env} env2 (MatNegL x y)  = MatNegL (bind env x) (bind2 (extr2 env2) y) 
+  bindCoTermP {env} env2 (MatDown x y)  = MatDown (bind env x) (bind2 (extl2 env2) y)
 
   bindStack : {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Stack g k d -> Stack g' k d'
   bindStack (Env2 subg subd f f1) (VarN x) = believe_me $ f1 x -- TODO: terrible hack

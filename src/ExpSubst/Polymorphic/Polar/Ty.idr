@@ -17,15 +17,15 @@ export infixr 5 ~>
 mutual
   public export
   data Ty : Ctx -> Kind -> Ctx -> Type where 
-    TVar : Elem a g -> Ty g a d
+    TVar   : Elem a g -> Ty g a d
     TCoVar : Elem a d -> Ty g a d 
-    Zero : Ty g k d
-    One  : Ty g k d
-    (~>) : Ty g k d -> Ty g k d -> Ty g k d
-    (+)  : Ty g k d -> Ty g k d -> Ty g k d
-    Ten  : Ty g k d -> Ty g k d -> Ty g k d
-    Fix  : Ty (Set :: g) Set d -> Ty g Set d
-    CoFix : Ty g Op (Op :: d) -> Ty g Op d
+    Zero   : Ty g k d
+    One    : Ty g k d
+    (~>)   : Ty g k d -> Ty g k d -> Ty g k d
+    (+)    : Ty g k d -> Ty g k d -> Ty g k d
+    Ten    : Ty g k d -> Ty g k d -> Ty g k d
+    Mu     : Ty (Set :: g) Set d -> Ty g Set d
+    Nu     : Ty g Op (Op :: d) -> Ty g Op d
     Exists : Ty (Set :: g) k d -> Ty g Set d
     Forall : Ty g k (Op :: d) -> Ty g Op d
     Bind : Ty g k d -> BiEnv g g' d d' -> Ty g' k d'
@@ -86,11 +86,11 @@ mutual
   bind env (x ~> y) = bind env x ~> bind env y 
   bind env (x + y) = bind env x + bind env y 
   bind env (Ten x y) = bind env x `Ten` bind env y 
-  bind env (Fix x) = Fix $ bind (extl env) x 
+  bind env (Mu x) = Mu $ bind (extl env) x 
   bind env (Exists x) =  Exists $ bind (extl env) x
   bind env (Bind t f) = bind (kl f env) t
   bind env (Forall x) = Forall $ bind (extr env) x
-  bind env (CoFix x) = CoFix $ bind (extr env) x 
+  bind env (Nu x) = Nu $ bind (extr env) x 
 
 public export
 IdEnv : BiEnv g g d d 
