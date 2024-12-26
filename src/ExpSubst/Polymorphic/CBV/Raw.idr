@@ -48,10 +48,26 @@ mutual
     CoVar : Name -> CoTerm
     Empty : CoTerm
     Mut   : (Name, Ty) -> Cmd -> CoTerm
-    MatP  : (Name, Ty) -> (Name, Ty)
+    Split  : (Name, Ty) -> (Name, Ty)
         -> Cmd -> CoTerm
-    MatS  : (Name, Ty) -> (Name, Ty)
+    Case  : (Name, Ty) -> (Name, Ty)
         -> Cmd -> Cmd -> CoTerm 
     AppC  : Value -> CoTerm -> CoTerm
     Out : (Name, Ty) -> (k : Name) -> Cmd -> CoTerm
     Unpack : (Name, Ty) -> (k : Name) -> Cmd -> CoTerm
+
+public export
+FromString Ty where 
+  fromString s = TVar s 
+
+public export
+FromString Value where 
+  fromString s = Var s 
+
+public export
+FromString Term where 
+  fromString s = Val $ Var s 
+
+public export
+FromString CoTerm where 
+  fromString s = CoVar s 

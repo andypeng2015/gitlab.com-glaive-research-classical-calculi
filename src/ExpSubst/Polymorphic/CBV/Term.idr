@@ -48,12 +48,12 @@ mutual
   public export
   data CoTerm : Ctx n -> Ctx m -> Type where
     CoVar : {s : String} -> Elem1 {ks} s d -> CoTerm {m=ks} g d
-    MatS  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m}  (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
+    Case  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m}  (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
     Out : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n=n, m=m} (sf :: g) d -> CoTerm g d
     Unpack : (sf, k : String) -> (f : Ty (k :: n) m) -> Cmd {n= k::n, m=m} (sf :: k ::: g) d -> CoTerm {n=n} g d
     Mut   : (sa : String) -> (a : Ty n m)  -> Cmd {n=n, m=m} (sa :: g) d -> CoTerm g d
     AppC  : Value g d -> CoTerm g d -> CoTerm g d
-    MatP  : (sx, sy : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m} (sx :: sy :: g) d -> CoTerm {n=n, m=m} g d
+    Split  : (sx, sy : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m} (sx :: sy :: g) d -> CoTerm {n=n, m=m} g d
     Empty : CoTerm g d
     
 --    MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d 
@@ -71,20 +71,20 @@ mutual
       -> IsSubCtx1 suba gr g' -> IsSubCtx1 subb dl d' -> Sub2 env g g' dl -> Stk2 stk gr d d' 
       -> BiEnv2 (Env suba subb env stk) g g' d d' 
 
-
 -- Note: Val, Inl are not displayed. 
 -- TODO: Need a different Show instance for debugging
 mutual
-  partial -- TODO: Weird bug, this claims to be partial
+  partial public export -- TODO: Weird bug, this claims to be partial
   Show (Cmd g d) where 
     showPrec d (C t c) = show t ++ " =: " ++ show c
     showPrec d (Let c env) = "Let " ++ show env ++ " in " ++ show c 
 
-  partial
+  partial public export
   Show (Term g d) where 
     showPrec d (Val x) = show x 
     showPrec d (Mu s a x) = "Mu " ++ s ++ " : " ++ show a ++ " " ++ show x 
 
+  public export
   Show (Value g d) where 
     showPrec d (Var {s} x) = s 
     showPrec d (Inl x) = "Left " ++ show x  
@@ -95,16 +95,18 @@ mutual
     showPrec d Triv = "Triv"
     showPrec d (Pair x y) = show x ++ " * "  ++ show y
 
+  public export
   Show (CoTerm g d) where 
     showPrec d (CoVar {s} x) = s 
-    showPrec d (MatS sx sy x y z w) = ?xl2_1
+    showPrec d (Case sx sy x y z w) = ?xl2_1
     showPrec d (Out sf f x) = ?xl2_2
     showPrec d (Unpack sf k f x) = ?xl2_3
     showPrec d (Mut sa a x) = ?xl2_4
     showPrec d (AppC x y) = ?xl2_5
-    showPrec d (MatP sx sy x y z) = ?xl2_6
+    showPrec d (Split sx sy x y z) = ?xl2_6
     showPrec d Empty = "Empty" 
 
+  public export
   Show (BiEnv2 env a a' b b') where 
     showPrec d e = "Env"
 
@@ -168,12 +170,12 @@ mutual
 
   bindCoTerm :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> CoTerm g d -> CoTerm g' d'
   bindCoTerm (Env2 subg subd f f1) (CoVar x) = believe_me $ f1 x -- TODO: terrible hack
-  bindCoTerm {env} env2 (MatS sx sy x y z w) = MatS sx sy (bind env x) (bind env y) (bind2 (extl2 env2) z) (bind2 (extl2 env2) w)
+  bindCoTerm {env} env2 (Case sx sy x y z w) = Case sx sy (bind env x) (bind env y) (bind2 (extl2 env2) z) (bind2 (extl2 env2) w)
   bindCoTerm {env} env2 (Out sf f x) = Out sf (bind (extl env) f) (bind2 (extl2 env2) x) 
   bindCoTerm {env} env2 (Unpack sf sk f x) = Unpack sf sk (bind (extl env) f) $ bind2 (extl2 $ extlk env2) x
   bindCoTerm {env} env2 (Mut s a x)      = Mut s (bind env a) $ bind2 (extl2 env2) x
   bindCoTerm {env} env2 (AppC x y)     = AppC (bindValue env2 x) (bindCoTerm env2 y)
-  bindCoTerm {env} env2 (MatP sx sy x y z) = MatP sx sy (bind env x) (bind env y) (bind2 (extl2 (extl2 env2)) z)
+  bindCoTerm {env} env2 (Split sx sy x y z) = Split sx sy (bind env x) (bind env y) (bind2 (extl2 (extl2 env2)) z)
   bindCoTerm {env} env2 Empty          = Empty
 
 public export
@@ -224,9 +226,9 @@ reduce (C (Val v) (Mut _  _ c))            = Ok $ Let c (env1 v)
 reduce (C (Val (In v)) (Out _ f c))    = Ok $ Let c (env1 v)
 reduce (C (Val (Pack a v)) (Unpack _ _ f c)) = Ok $ Let c (envTy a v) 
 reduce (C (Val (Lam _ _ a b c)) (AppC t e))  = Ok $ Let c (bienv t e) 
-reduce (C (Val (Inl v)) (MatS _ _ _ _ l _))  = Ok $ Let l (env1 v)
-reduce (C (Val (Inr v)) (MatS _ _ _ _ _ r))  = Ok $ Let r (env1 v)
-reduce (C (Val (Pair t u)) (MatP _ _  _ _ c)) = Ok $ Let c (env2 t u) 
+reduce (C (Val (Inl v)) (Case _ _ _ _ l _))  = Ok $ Let l (env1 v)
+reduce (C (Val (Inr v)) (Case _ _ _ _ _ r))  = Ok $ Let r (env1 v)
+reduce (C (Val (Pair t u)) (Split _ _  _ _ c)) = Ok $ Let c (env2 t u) 
 reduce _ = Stop
 
 public export
@@ -237,7 +239,7 @@ idCmd : Cmd ["x"] ["y"]
 idCmd = C (Val $ Var Here) (CoVar Here)
 
 fst1 : Cmd ["x"] ["y"]
-fst1 = C (Val $ Var Here) (MatP "l" "r" One One $ C (Val $ Var Here) (CoVar Here))
+fst1 = C (Val $ Var Here) (Split "l" "r" One One $ C (Val $ Var Here) (CoVar Here))
 
 letFst : Cmd [] ["y"] 
 letFst = Let fst1 (env1 (Pair Triv (Pair Triv Triv)))

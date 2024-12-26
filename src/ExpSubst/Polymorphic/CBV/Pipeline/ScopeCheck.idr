@@ -114,17 +114,17 @@ mutual
     ty' <- checkTy ty a b 
     c' <- checkCmd c a b (s :: g) d 
     pure (Mut s ty' c')
-  checkCoTerm (MatP (x, a') (y, b') z) a b g d = do 
+  checkCoTerm (Split (x, a') (y, b') z) a b g d = do 
     x' <- checkTy a' a b 
     y' <- checkTy b' a b 
     z' <- checkCmd z a b (x :: y :: g) d
-    pure (MatP x y x' y' z')
-  checkCoTerm (MatS (x, a') (y, b') z w) a b g d = do 
+    pure (Split x y x' y' z')
+  checkCoTerm (Case (x, a') (y, b') z w) a b g d = do 
     x' <- checkTy a' a b 
     y' <- checkTy b' a b 
     z' <- checkCmd z a b (x :: g) d
     w' <- checkCmd w a b (y :: g) d
-    pure (MatS x y x' y' z' w')
+    pure (Case x y x' y' z' w')
   checkCoTerm (AppC x y) a b g d = do 
     z' <- checkValue x a b g d
     w' <- checkCoTerm y a b g d
