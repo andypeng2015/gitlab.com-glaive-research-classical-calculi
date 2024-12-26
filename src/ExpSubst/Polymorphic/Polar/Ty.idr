@@ -4,6 +4,10 @@ import Data.List.Elem
 import Ctxs.SubList 
 
 public export
+Name : Type 
+Name = String 
+
+public export
 data Kind : Type where 
   Set : Kind 
   Op : Kind 
@@ -11,44 +15,54 @@ data Kind : Type where
 
 public export
 Ctx : Type 
-Ctx = List Kind 
+Ctx = List (Name, Kind) 
+
+public export
+data Map : a -> b -> List (a, b) -> Type where 
+  Here  : Map a b ((a, b) :: ls)
+  There : Map a b ls -> Map a b (x::ls)
 
 export infixr 5 ~>
 mutual
   public export
   data Ty : Ctx -> Kind -> Ctx -> Type where 
-    TVar   : Elem a g -> Ty g a d
-    TCoVar : Elem a d -> Ty g a d 
+    TVar   : {s : String} -> Map s k g -> Ty g k d
+    TCoVar : {s : String} -> Map s k d -> Ty g k d 
     Zero   : Ty g k d
     One    : Ty g k d
     (~>)   : Ty g k d -> Ty g k d -> Ty g k d
     (+)    : Ty g k d -> Ty g k d -> Ty g k d
     Ten    : Ty g k d -> Ty g k d -> Ty g k d
-    Mu     : Ty (Set :: g) Set d -> Ty g Set d
-    Nu     : Ty g Op (Op :: d) -> Ty g Op d
-    Exists : Ty (Set :: g) k d -> Ty g Set d
-    Forall : Ty g k (Op :: d) -> Ty g Op d
+    Mu     : (s : String) -> Ty ((s, Set) :: g) Set d -> Ty g Set d
+    Nu     : (s : String) -> Ty g Op ((s, Op) :: d) -> Ty g Op d
+    Exists : (s : String) -> Ty ((s, Set) :: g) k d -> Ty g Set d
+    Forall : (s : String) -> Ty g k ((s, Op) :: d) -> Ty g Op d
     Bind : Ty g k d -> BiEnv g g' d d' -> Ty g' k d'
 
   public export
   0 Sub : Ctx -> Ctx -> Ctx -> Type
-  Sub g g' d = forall a . Elem a g -> Ty g' a d 
+  Sub g g' d = {s : String} -> {0 k : Kind} -> Map s k g -> Ty g' k d 
 
   public export
   0 Stk : Ctx -> Ctx -> Ctx -> Type
-  Stk g' d d' = forall a . Elem a d -> Ty g' a d' 
+  Stk g' d d' =  {s : String} -> {0 k : Kind} -> Map s k d -> Ty g' k d' 
 
   public export
   data BiEnv : (g, g', d, d' : Ctx) -> Type where
     Env : IsSubList gr g' -> IsSubList dl d' -> Sub g g' dl -> Stk gr d d' -> BiEnv g g' d d' 
+
+public export
+acts' : IsSubList dl d -> Map s k dl -> Map s k d
+acts' Id y = y
+acts' (ConsR x) y = There $ acts' x y
 
 mutual
   public export
   kl : BiEnv x g y d -> BiEnv g g' d d' -> BiEnv x g' y d'
   kl (Env subg subd f f1) (Env subg' subd' g g1) = 
     Env Id Id 
-    (kle subg' subd' (g1 . acts subd) f g) 
-    (klc subg' subd' (g . acts subg) f1 g1)
+    (kle subg' subd' (g1 . acts' subd) f g) 
+    (klc subg' subd' (g . acts' subg) f1 g1)
 
   public export
   kle : IsSubList gr g' -> IsSubList dl d' 
@@ -86,11 +100,11 @@ mutual
   bind env (x ~> y) = bind env x ~> bind env y 
   bind env (x + y) = bind env x + bind env y 
   bind env (Ten x y) = bind env x `Ten` bind env y 
-  bind env (Mu x) = Mu $ bind (extl env) x 
-  bind env (Exists x) =  Exists $ bind (extl env) x
+  bind env (Mu s x) = Mu s $ bind (extl env) x 
+  bind env (Exists s x) = Exists s $ bind (extl env) x
   bind env (Bind t f) = bind (kl f env) t
-  bind env (Forall x) = Forall $ bind (extr env) x
-  bind env (Nu x) = Nu $ bind (extr env) x 
+  bind env (Forall s x) = Forall s $ bind (extr env) x
+  bind env (Nu s x) = Nu s $ bind (extr env) x 
 
 public export
 IdEnv : BiEnv g g d d 
