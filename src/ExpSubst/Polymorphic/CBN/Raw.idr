@@ -46,9 +46,9 @@ mutual
     Var : Name -> Term
     Mut : (Name, Ty) -> Cmd -> Term
     MatR  : (Name, Ty) -> (Name, Ty)
-        -> Cmd -> Term
+        -> Cmd -> Cmd -> Term
     MatPar : (Name, Ty) -> (Name, Ty)
-        -> Cmd -> Cmd -> Term 
+        -> Cmd -> Term 
     Lam  : (Name, Ty) -> (Name, Ty)
         -> Cmd -> Term
     In : (Name, Ty) -> (k : Name) -> Cmd -> Term
