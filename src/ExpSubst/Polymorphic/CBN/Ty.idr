@@ -8,16 +8,16 @@ export infixr 5 ~>
 mutual  
   public export
   data Ty : Nat -> Nat -> Type where 
-    TVar   : Fin n -> Ty n m
+    TVar : Fin n -> Ty n m
     TCoVar : Fin m -> Ty n m 
     Zero : Ty n m
     One  : Ty n m
     (~>) : Ty a m -> Ty a m -> Ty a m
-    (+)  : Ty a m -> Ty a m -> Ty a m
-    Ten  : Ty a m -> Ty a m -> Ty a m
+    (&&) : Ty a m -> Ty a m -> Ty a m
+    Par  : Ty a m -> Ty a m -> Ty a m
 
     Forall : Ty n (S m) -> Ty n m
-    CoFix  : Ty n (S m) -> Ty n m
+    Nu  : Ty n (S m) -> Ty n m
 
     Bind : Ty g d -> BiEnv g g' d d' -> Ty g' d'
 
@@ -75,9 +75,9 @@ mutual
   bind env Zero = Zero 
   bind env One = One
   bind env (x ~> y) = bind env x ~> bind env y 
-  bind env (x + y) = bind env x + bind env y 
-  bind env (Ten x y) = bind env x `Ten` bind env y 
-  bind env (CoFix x) = CoFix $ bind (extr env) x 
+  bind env (x && y) = bind env x && bind env y 
+  bind env (Par x y) = bind env x `Par` bind env y 
+  bind env (Nu x) = Nu $ bind (extr env) x 
   bind env (Forall x) =  Forall $ bind (extr env) x
   bind env (Bind t f) = bind (kl f env) t
 

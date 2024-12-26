@@ -38,9 +38,16 @@ mutual
     OutN : Stack g d -> Stack g d
     AppN : Term g d -> Stack g d -> Stack g d
 
+{- Nary Times
+  Proj : {0 types : Vect (S n) (Pair String Ty)}
+      -> (  rec   : Razor g (TyRecord types))
+      -> (  label : String)
+      -> (  idx   : Elem (label, type) types)
+                 -> Razor g type
+-}
   public export
   data CoTerm : KNat ls -> KNat rs -> Type where 
-    CoVal : Stack g d -> CoTerm g d 
+    Stk : Stack g d -> CoTerm g d 
     MuN : (a : Ty ls rs) -> Cmd {ls=ls, rs=rs} (S g) d -> CoTerm g d
 
   0 Sub2 : Sub a a' d -> KNat a -> KNat a' -> KNat c -> Type 
@@ -62,7 +69,7 @@ mutual
       (kl2v {sub1, sub2, stk = stk . acts subb} subg' subd' (g1 . actsK subd) f g) 
       (kl2c {sub = sub2 . acts suba, stk1, stk2=stk} subg' subd' (g . actsK subg) f1 g1)
 
-  kl2v : {s1 : IsSubNat ar a'} -> {s2 : IsSubNat bl b'} -> {sub2 : _} -> {stk: _} -> IsSubKNat s1 gr g' -> IsSubKNat s2 dl d' 
+  kl2v : {s1 : IsSubNat ar a'} -> {s2 : IsSubNat bl b'} -> {sub2 : Sub a a' bl} -> {stk: Stk _ _ _} -> IsSubKNat s1 gr g' -> IsSubKNat s2 dl d' 
     -> Stk2 stk gr suby d' -> Sub2 sub1 x g suby -> Sub2 sub2 g g' dl -> Sub2 (kle s1 s2 stk sub1 sub2) x g' d'
   kl2v subg subd g1 f1 f2 = \a => bindTerm (Env2 {env = sub2, stk = stk} subg subd f2 g1) (f1 a)
 
@@ -98,7 +105,7 @@ mutual
   bind2 {env = env} env2 (Let c f) = bind2 (kl2 f env2) c
 
   bindCoTerm : {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> CoTerm g d -> CoTerm g' d'
-  bindCoTerm {env} env2 (CoVal x) = CoVal $ bindStack env2 x
+  bindCoTerm {env} env2 (Stk x) = Stk $ bindStack env2 x
   bindCoTerm {env} env2 (MuN a x) = MuN (bind env a) (bind2 (extl2 env2) x)
   
   bindTerm : {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Term g d -> Term g' d'
@@ -125,11 +132,11 @@ mutual
 reduce : Cmd g d -> Run (Cmd g d)
 reduce (Let c env2)             =  Ok $ bind2 env2 c 
 reduce (C t (MuN _ c))          = Ok $ Let c (?e1 t)
-reduce (C (MutN _ c) (CoVal s)) = Ok $ Let c (?envs s)
-reduce (C (MatR _ _ c _) (CoVal (Fst x)))    = Ok $ Let c ?a
-reduce (C (MatR _ _ _ c) (CoVal (Snd x)))    = Ok $ Let c ?b
-reduce (C (MatPar _ _ c) (CoVal (Para x y))) = Ok $ Let c ?cs
-reduce (C (RTLam f c) (CoVal (TLam a x)))    = Ok $ Let c ?d 
-reduce (C (InN f c) (CoVal (OutN s)))        = Ok $ Let c ?e 
-reduce (C (LamN _ _ c) (CoVal (AppN t s)))   = Ok $ Let c ?f
+reduce (C (MutN _ c) (Stk s)) = Ok $ Let c (?envs s)
+reduce (C (MatR _ _ c _) (Stk (Fst x)))    = Ok $ Let c ?a
+reduce (C (MatR _ _ _ c) (Stk (Snd x)))    = Ok $ Let c ?b
+reduce (C (MatPar _ _ c) (Stk (Para x y))) = Ok $ Let c ?cs
+reduce (C (RTLam f c) (Stk (TLam a x)))    = Ok $ Let c ?d 
+reduce (C (InN f c) (Stk (OutN s)))        = Ok $ Let c ?e 
+reduce (C (LamN _ _ c) (Stk (AppN t s)))   = Ok $ Let c ?f
 reduce _ = Stop 
