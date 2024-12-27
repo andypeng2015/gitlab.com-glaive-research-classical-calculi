@@ -4,6 +4,7 @@ public export
 Name : Type 
 Name = String 
 
+export infixr 5 ~>
 public export
 data Ty : Type where 
   TVar : Name -> Ty
@@ -16,6 +17,18 @@ data Ty : Type where
   Fix : Name -> Ty -> Ty
   Exists : Name -> Ty -> Ty
 --  Bind : Ty g d -> BiEnv g g' d d' -> Ty g' d'
+
+public export
+Show Ty where 
+  showPrec d (TVar s) = s 
+  showPrec d (TCoVar s) = s 
+  showPrec d Zero = "0" 
+  showPrec d One = "1" 
+  showPrec d (x ~> y) = showPrec d x ++ " ~> " ++ showPrec d y 
+  showPrec d (x + y) = showPrec d x ++ " + " ++ showPrec d y  
+  showPrec d (Ten x y) = showPrec d x ++ " * " ++ showPrec d y  
+  showPrec d (Fix s x) = "Mu " ++ s ++ " . " ++ showPrec d x 
+  showPrec d (Exists s x) = "∃ " ++ s ++ " . " ++ showPrec d x 
 
 mutual
   public export

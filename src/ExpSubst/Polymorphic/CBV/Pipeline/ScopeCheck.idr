@@ -52,7 +52,7 @@ mutual
     ty1' <- checkTy ty1 a b 
     v1' <- checkValue v1 a b g d 
     v2' <- checkValue v2 a b g d 
-    c' <- checkCmd  c a b (s1::s2::g) d
+    c' <- checkCmd c a b (s1::s2::g) d
     pure (Let c' (env2 v1' v2'))
 
 --    pure (Let s ty' v' c') 

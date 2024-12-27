@@ -1,14 +1,14 @@
-module ExpSubst.Polymorphic.CBV.Tests
+module ExpSubst.Polymorphic.CBV.Pipeline.Tests
 
 import ExpSubst.Polymorphic.CBV.Term 
 import ExpSubst.Polymorphic.CBV.Ty 
 import ExpSubst.Polymorphic.CBV.Raw as Raw
 import Ctxs.Ctx1 
 
-import ExpSubst.Polymorphic.CBV.Pipeline.ParseTerm
 import ExpSubst.Polymorphic.CBV.Pipeline.Run
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Term
 
-%hide Ctxs.Ctx1.infixr.(:::)
+%hide Data.List1.infixr.(:::)
 
 public export
 BOOL : Ty
@@ -152,8 +152,6 @@ copy : Cmd
 copy = C (Val $ Pair "v" "v") "o"
 
 copyTest : SigCmd 
-
-
 
 -- TODO:
 

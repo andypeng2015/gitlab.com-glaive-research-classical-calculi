@@ -17,6 +17,8 @@ data Token
   | RParen
   | TLam
   | TColon
+  | TZero 
+  | TOne
   | TDot
   | TPipe
   | TTurnstile
@@ -25,7 +27,16 @@ data Token
   | LTEqual
   | LTIn
   | TCut
+  | TPlus 
+  | TTen
+  | TFun
   | TAssign 
+  | TMu
+  | TExists 
+  | TDash
+  | TSwirl 
+  | TLessThan
+  | TGreaterThan
     
 %runElab derive "Token" [Show,Eq,Ord]
 
@@ -45,6 +56,17 @@ Interpolation Token where
   interpolate LTEqual = "<="
   interpolate LTIn = "in"
   interpolate TAssign = "=:"
+  interpolate TZero = "0"
+  interpolate TOne = "1"
+  interpolate TPlus = "+"
+  interpolate TTen = "*"
+  interpolate TFun = "~>"
+  interpolate TMu = "Mu"
+  interpolate TExists = "∃"
+  interpolate TDash = "-"
+  interpolate TSwirl = "~"
+  interpolate TLessThan = "<"
+  interpolate TGreaterThan = ">"
 
 export
 tokFromChar : Char -> Maybe Token
@@ -54,6 +76,13 @@ tokFromChar '|'   = Just TPipe
 tokFromChar ':'   = Just TColon
 tokFromChar ','   = Just TComma
 tokFromChar '?'   = Just TTurnstile
+tokFromChar '.'   = Just TDot
+tokFromChar '+'   = Just TPlus
+tokFromChar '*'   = Just TTen
+tokFromChar '1'   = Just TOne
+tokFromChar '0'   = Just TZero
+tokFromChar '∃'   = Just TExists
+tokFromChar '-'   = Just TDash
 tokFromChar n     = Nothing
 
 export
@@ -64,6 +93,10 @@ fromString "lam" = TLam
 fromString "|"   = TPipe
 fromString ":-"  = TTurnstile
 fromString ":"   = TColon
+fromString "0"   = TZero
+fromString "1"  = TOne
+fromString "."  = TDot
+
 fromString n = case parseInteger n of
                     Just i => TInt i
                     Nothing => TStr n

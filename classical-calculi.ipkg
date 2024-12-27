@@ -18,8 +18,6 @@ depends = parser, contrib
 -- modules to install
 modules = Classical_calculi
         , Frontend.Tokenizer
-        , Frontend.Lambda
-        , Frontend.Parser
         , Frontend.Driver
 
 -- main file (i.e. file to load at REPL)

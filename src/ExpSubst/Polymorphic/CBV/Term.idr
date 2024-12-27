@@ -1,11 +1,11 @@
 module ExpSubst.Polymorphic.CBV.Term 
 
-import Data.Fin 
 import Ctxs.SubList 
 import ExpSubst.Polymorphic.CBV.Ty 
 import Ctxs.Run 
 import Ctxs.Ctx1 
 import Data.List.Elem 
+import Data.List.Quantifiers
 
 %hide Data.List1.infixr.(:::)
 
@@ -51,7 +51,7 @@ mutual
     Case  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m}  (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
     Out : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n=n, m=m} (sf :: g) d -> CoTerm g d
     Unpack : (sf, k : String) -> (f : Ty (k :: n) m) -> Cmd {n= k::n, m=m} (sf :: k ::: g) d -> CoTerm {n=n} g d
-    Mut   : (sa : String) -> (a : Ty n m)  -> Cmd {n=n, m=m} (sa :: g) d -> CoTerm g d
+    Mut   : (sa : String) -> (a : Ty n m) -> Cmd {n=n, m=m} (sa :: g) d -> CoTerm g d
     AppC  : Value g d -> CoTerm g d -> CoTerm g d
     Split  : (sx, sy : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m} (sx :: sy :: g) d -> CoTerm {n=n, m=m} g d
     Empty : CoTerm g d
@@ -59,10 +59,10 @@ mutual
 --    MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d 
 --    MatchCase : All (\ty => Cmd (ty::g) d) tys -> CoTerm g (NSum tys) d
 
-  Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx a -> Ctx a' -> Ctx c -> Type 
+  0 Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx a -> Ctx a' -> Ctx c -> Type 
   Sub2 s g g' d = {s : String} -> Elem1 s g -> Value g' d
 
-  Stk2 : {a, b, b' : Ctx} -> Stk a b b' -> Ctx a -> Ctx b -> Ctx b' -> Type 
+  0 Stk2 : {a, b, b' : Ctx} -> Stk a b b' -> Ctx a -> Ctx b -> Ctx b' -> Type 
   Stk2 s g d d' = {s : String} -> Elem1 s d -> CoTerm g d'
 
   data BiEnv2 : BiEnv a a' b b' -> Ctx a -> Ctx a' -> Ctx b -> Ctx b' -> Type where 
@@ -181,6 +181,15 @@ mutual
 public export
 idEnv2 : {a : Ctx} -> {g : Ctx a} -> BiEnv2 IdEnv g g d d
 idEnv2 = Env2 Id Id Var CoVar 
+
+data Scope : Type -> String -> Type where 
+  InScope : (v : a) -> (s : String) -> Scope a s 
+
+-- TODO: Needs a version of All for KList
+--extEnv : All (Scope (Value ctx' d)) as -> Sub2 TVar ctx ctx' d -> Sub2 TVar (as++ctx) ctx' d
+--extEnv [] env t = env t 
+--extEnv (x :: y) env Here = x 
+--extEnv (x :: y) env (There z) = extEnv y env z  
 
 public export
 coenv1 : {a : Ctx} -> {g : Ctx a} -> CoTerm g d -> BiEnv2 IdEnv g g (s :: d) d

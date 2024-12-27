@@ -2,13 +2,15 @@ module Frontend.Driver
 
 import Data.Pipeline
 import Data.List.Quantifiers
-import Frontend.Parser
-import Frontend.Tokenizer
-import Frontend.Lambda
 import Text.Bounds
 import Text.Parse.Manual
-import Polymorphic.CBV.Raw 
 
+import Frontend.Tokenizer
+--import Frontend.Parser
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser
+import ExpSubst.Polymorphic.CBV.Pipeline.ParseTy
+import ExpSubst.Polymorphic.CBV.Raw
+import ExpSubst.Polymorphic.CBV.Pipeline.ParseTests
 
 import System
 
@@ -28,12 +30,12 @@ CompilerPipeline : PipelineSig
 CompilerPipeline = [ String
                    , List Char
                    , List (Bounded Token)
-                   , SigCmd
+                   , Sig
                    ]
 
 export
 CompilerImpl : PipelineF (Either CompilerError)
-                         CompilerPipeline String SigCmd
+                         CompilerPipeline String Sig
 CompilerImpl = pure . unpack
             :: mapFst (TokenizingPhase . val) . tokenise
             :: FnF (mapFst ParsingPhase . parseLambda)
@@ -54,3 +56,7 @@ parse : String -> String
 parse line = 
   let showLines = LIST in
   show $ toEff CompilerImpl line 
+
+public export
+parseTests : List String 
+parseTests = map parse tests 

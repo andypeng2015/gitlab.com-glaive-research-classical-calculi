@@ -6,7 +6,7 @@ import Ctxs.SubList
 
 export infixr 8 :::
 public export
-data Ctx1 : a -> List b -> Type where 
+data Ctx1 : (a : Type) -> List a -> Type where 
   Nil : Ctx1 a []
   (::) : a -> Ctx1 a g -> Ctx1 a g 
   (:::) : (k : a) -> Ctx1 a g -> Ctx1 a (k :: g)

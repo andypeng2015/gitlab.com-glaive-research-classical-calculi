@@ -1,10 +1,11 @@
 module ExpSubst.Polymorphic.CBV.Pipeline.Run
 
 import ExpSubst.Polymorphic.CBV.Raw as Raw
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Term
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Ty
 import ExpSubst.Polymorphic.CBV.Term as Core
 import ExpSubst.Polymorphic.CBV.Ty as Core
 import ExpSubst.Polymorphic.CBV.Pipeline.ScopeCheck
-import ExpSubst.Polymorphic.CBV.Pipeline.ParseTerm
 
 import Ctxs.Ctx1 
 
