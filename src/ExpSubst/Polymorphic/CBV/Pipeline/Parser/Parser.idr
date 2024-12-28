@@ -1,6 +1,6 @@
 module ExpSubst.Polymorphic.CBV.Pipeline.Parser.Parser
 
-import ExpSubst.Polymorphic.CBV.Raw 
+import ExpSubst.Polymorphic.CBV.Raw
 
 import Frontend.Tokenizer
 import Text.Parse.Core
@@ -10,17 +10,17 @@ import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Common
 
 
 public export
-SigCmd : Type 
+SigCmd : Type
 SigCmd = (Sig, Cmd)
 
 -- Parse full expression
 signatureCmd : Rule True SigCmd
-signatureCmd = do 
-  sig <- signature 
---  cmd <- cmd 
+signatureCmd = do
+  sig <- signature
+--  cmd <- cmd
   pure (sig, C (Val Triv) Empty)
 
-export
+total export
 parseLambda : List (Bounded Token) -> Either String Sig
 parseLambda toks =
   case Core.parse signature () toks of

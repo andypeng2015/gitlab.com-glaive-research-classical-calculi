@@ -29,15 +29,15 @@ CompilerPipeline : PipelineSig
 CompilerPipeline = [ String
                    , List Char
                    , List (Bounded Token)
-                   -- , Sig
+                   , Sig
                    ]
 
 export
 CompilerImpl : PipelineF (Either CompilerError)
-                         CompilerPipeline String (List (Bounded Token))
+                         CompilerPipeline String Sig
 CompilerImpl = pure . unpack
-            :: FnF (mapFst (TokenizingPhase . val) . tokenise)
-            -- :: FnF (mapFst ParsingPhase . parseLambda)
+            :: (mapFst (TokenizingPhase . val) . tokenise)
+            :: FnF (mapFst ParsingPhase . parseLambda)
 
 export
 [LIST] Show a => Show (List (Bounded a)) where
