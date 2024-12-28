@@ -6,11 +6,10 @@ import Text.Bounds
 import Text.Parse.Manual
 
 import Frontend.Tokenizer
---import Frontend.Parser
-import ExpSubst.Polymorphic.CBV.Pipeline.Parser
-import ExpSubst.Polymorphic.CBV.Pipeline.ParseTy
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Parser
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Ty
 import ExpSubst.Polymorphic.CBV.Raw
-import ExpSubst.Polymorphic.CBV.Pipeline.ParseTests
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Tests
 
 import System
 
@@ -52,11 +51,11 @@ main = do
   let c = toEff CompilerImpl line
   printLn c
 
-parse : String -> String 
-parse line = 
+parse : String -> String
+parse line =
   let showLines = LIST in
-  show $ toEff CompilerImpl line 
+  show $ toEff CompilerImpl line
 
 public export
-parseTests : List String 
-parseTests = map parse tests 
+parseTests : List String
+parseTests = map parse tests
