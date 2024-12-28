@@ -17,27 +17,27 @@ data Token
   | RParen
   | TLam
   | TColon
-  | TZero 
+  | TZero
   | TOne
   | TDot
   | TPipe
   | TTurnstile
-  | TComma 
+  | TComma
   | LTLet
   | LTEqual
   | LTIn
   | TCut
-  | TPlus 
+  | TPlus
   | TTen
   | TFun
-  | TAssign 
+  | TAssign
   | TMu
-  | TExists 
+  | TExists
   | TDash
-  | TSwirl 
+  | TSwirl
   | TLessThan
   | TGreaterThan
-    
+
 %runElab derive "Token" [Show,Eq,Ord]
 
 Interpolation Token where
@@ -134,6 +134,8 @@ ident st start cur acc (x :: xs) =
      then tok (st :< bounded (TStr (pack (reverse acc))) start cur) cur xs
      else if isAlphaNum x
      then ident st start (incCol cur) (x :: acc) xs
+     else if length acc > 0
+     then tok (st :< bounded (TStr (pack (reverse acc))) start cur) cur xs
      else Left $ (oneChar (Unknown . Left $ show x) cur)
 
 lit st s c n []        = Right $ st <>> [bounded (TInt n) s c]
@@ -143,6 +145,8 @@ lit st s c n (x :: xs) =
      else tok (st :< bounded (TInt n) s c) c (x::xs)
 
 tok st c ('l' :: 'a' :: 'm' :: xs) = tok (st :< bounded TLam c (addCol 3 c)) (addCol 3 c) xs
+tok st c (':' :: '-' :: xs)
+  = tok (st :< bounded TTurnstile c (incCol c)) (incCol c) xs
 tok st c ('.' :: xs) = tok (st :< bounded TDot c (incCol c)) (incCol c) xs
 tok st c (x :: xs) =
   if isSpace x then tok st (incCol c) xs

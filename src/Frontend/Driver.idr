@@ -29,15 +29,15 @@ CompilerPipeline : PipelineSig
 CompilerPipeline = [ String
                    , List Char
                    , List (Bounded Token)
-                   , Sig
+                   -- , Sig
                    ]
 
 export
 CompilerImpl : PipelineF (Either CompilerError)
-                         CompilerPipeline String Sig
+                         CompilerPipeline String (List (Bounded Token))
 CompilerImpl = pure . unpack
-            :: mapFst (TokenizingPhase . val) . tokenise
-            :: FnF (mapFst ParsingPhase . parseLambda)
+            :: FnF (mapFst (TokenizingPhase . val) . tokenise)
+            -- :: FnF (mapFst ParsingPhase . parseLambda)
 
 export
 [LIST] Show a => Show (List (Bounded a)) where
@@ -53,8 +53,10 @@ main = do
 
 parse : String -> String
 parse line =
-  let showLines = LIST in
-  show $ toEff CompilerImpl line
+  -- let showLines = LIST in
+  case toEff CompilerImpl line of
+       Left err => show err
+       Right val => "success"
 
 public export
 parseTests : List String
