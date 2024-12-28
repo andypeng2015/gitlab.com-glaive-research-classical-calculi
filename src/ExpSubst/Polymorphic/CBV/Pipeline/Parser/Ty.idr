@@ -131,9 +131,8 @@ Sig = (List (Name, Ty), List (Name, Ty))
 -- LHS has type variables, so we pass True to namedTy
 public export
 lhs : Rule False (List (String, Ty))
-lhs = do
-  typs <- sepBy (token TComma) (parensExpr (namedTy True))
-  pure typs
+lhs =
+  sepBy (token TComma) (parensExpr (namedTy True))
 
 -- RHS has type covariables, so we pass False to namedTy
 public export
@@ -146,8 +145,7 @@ public export
 signature : Rule True Sig
 signature = do
   lhs <- lhs
-  token TColon
-  token TDash -- TODO: replace by TTurnstile
+  token TTurnstile
   rhs <- rhs
   pure (lhs, rhs)
 

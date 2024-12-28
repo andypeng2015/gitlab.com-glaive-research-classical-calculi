@@ -1,5 +1,6 @@
 module Frontend.Driver
 
+import Data.String
 import Data.Pipeline
 import Data.List.Quantifiers
 import Text.Bounds
@@ -53,11 +54,11 @@ main = do
 
 parse : String -> String
 parse line =
-  -- let showLines = LIST in
-  case toEff CompilerImpl line of
+  let showLines = LIST in
+  case traceF CompilerImpl line of
        Left err => show err
        Right val => "success"
 
 public export
-parseTests : List String
-parseTests = map parse tests
+parseTests : String
+parseTests = unlines $ map (show . parse) tests
