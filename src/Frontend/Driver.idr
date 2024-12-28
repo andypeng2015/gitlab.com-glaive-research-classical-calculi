@@ -1,7 +1,7 @@
 module Frontend.Driver
 
 import Data.String
-import Data.Pipeline
+import Data.DPipeline
 import Data.List.Quantifiers
 import Text.Bounds
 import Text.Parse.Manual
@@ -10,15 +10,20 @@ import Frontend.Tokenizer
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Parser
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Ty
 import ExpSubst.Polymorphic.CBV.Raw
+import ExpSubst.Polymorphic.CBV.Term
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Tests
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Term
 
 import System
+
+%hide Data.Telescope.Telescope.infixr.(.-)
 
 public export
 data CompilerError
   = ParsingPhase String
-  | TokenizingPhase Err
+  | TokenizingPhase (Bounded Err)
   | TypecheckingPhase String
+  | ScopingPhase String
 
 Show CompilerError where
   show (ParsingPhase str) = "parsing error: " ++ str
@@ -26,20 +31,33 @@ Show CompilerError where
   show (TokenizingPhase x) = "tokenizing error: " ++ show x
 
 public export
-CompilerPipeline : PipelineSig
-CompilerPipeline = [ String
-                   , List Char
-                   , List (Bounded Token)
-                   , Sig
-                   ]
+CompilerPipeline : Right.Telescope ?
+CompilerPipeline = ( _ : String) .-
+                   ( _ : List Char) .-
+                   ( _ : List (Bounded Token)) .-
+                   ( _ : Sig) .-
+                   -- ( c : Term.SigCmd) .-
+                   -- ( _ : Cmd c.ctxg c.ctxd) .-
+                   []
+
+private infixr 1 `And`
+private infixr 1 `AndC`
+
+scopeCheck : Sig -> Either String Term.SigCmd
 
 export
-CompilerImpl : PipelineF (Either CompilerError)
-                         CompilerPipeline String Sig
-CompilerImpl = pure . unpack
-            :: (mapFst (TokenizingPhase . val) . tokenise)
-            :: FnF (mapFst ParsingPhase . parseLambda)
+CompilerImpl : DPipelineF (Either CompilerError)
+                           CompilerPipeline
+CompilerImpl =
+    ((End (Right . unpack))
+    `AndC`
+    (\(_ ** (y ** _)) => mapFst TokenizingPhase (tokenise y)))
+    `AndC`
+    (\(_ ** _ ** bv ** _) => mapFst ParsingPhase (parseLambda bv))
+--     `And`
+--     (\(_ ** _ ** _ ** tree ** _) => mapFst ScopingPhase (scopeCheck tree))){f = const SigCmd}
 
+{-
 export
 [LIST] Show a => Show (List (Bounded a)) where
   show x = show (map val x)
