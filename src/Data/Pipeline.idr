@@ -7,6 +7,7 @@ public export
 PipelineSig : Type
 PipelineSig = List Type
 
+
 public export
 data Pipeline : PipelineSig -> (start, end : Type) -> Type where
   Fn : (a -> b) -> Pipeline [a, b] a b

@@ -29,6 +29,15 @@ Show CompilerError where
   show (ParsingPhase str) = "parsing error: " ++ str
   show (TypecheckingPhase x) = "typechecking error: " ++ show x
   show (TokenizingPhase x) = "tokenizing error: " ++ show x
+  show (ScopingPhase x) = "scoping error: " ++ show x
+
+
+private infixr 1 `And`
+private infixr 1 `AndC`
+
+scopeCheck : Sig -> Either String Term.SigCmd
+
+typecheck : Term.SigCmd -> Either String (Cmd c.ctxg c.ctxd)
 
 public export
 CompilerPipeline : Right.Telescope ?
@@ -36,14 +45,19 @@ CompilerPipeline = ( _ : String) .-
                    ( _ : List Char) .-
                    ( _ : List (Bounded Token)) .-
                    ( _ : Sig) .-
-                   -- ( c : Term.SigCmd) .-
-                   -- ( _ : Cmd c.ctxg c.ctxd) .-
+                   ( c : Term.SigCmd) .-
+                   ( _ : Cmd c.ctxg c.ctxd) .-
                    []
 
-private infixr 1 `And`
-private infixr 1 `AndC`
+test : ToImplM (Either CompilerError) CompilerPipeline
+test input = (chars := Right (unpack input))
+        |>>> (tokens := mapFst TokenizingPhase (tokenise chars))
+        |>>> (tree := mapFst ParsingPhase (parseLambda tokens))
+        |>>> (scoped := mapFst ScopingPhase (scopeCheck tree))
+        |>>> (compiled := ?aaa)
+        |>>> ()
 
-scopeCheck : Sig -> Either String Term.SigCmd
+{-
 
 export
 CompilerImpl : DPipelineF (Either CompilerError)
