@@ -32,9 +32,6 @@ Show CompilerError where
   show (ScopingPhase x) = "scoping error: " ++ show x
 
 
-private infixr 1 `And`
-private infixr 1 `AndC`
-
 scopeCheck : Sig -> Either String Term.SigCmd
 
 typecheck : Term.SigCmd -> Either String (Cmd c.ctxg c.ctxd)
@@ -49,45 +46,32 @@ CompilerPipeline = ( _ : String) .-
                    ( _ : Cmd c.ctxg c.ctxd) .-
                    []
 
-test : ToImplM (Either CompilerError) CompilerPipeline
-test input = (chars := Right (unpack input))
-        |>>> (tokens := mapFst TokenizingPhase (tokenise chars))
-        |>>> (tree := mapFst ParsingPhase (parseLambda tokens))
-        |>>> (scoped := mapFst ScopingPhase (scopeCheck tree))
-        |>>> (compiled := ?aaa)
-        |>>> ()
+CompilerM : Type -> Type
+CompilerM = Either CompilerError
 
-{-
-
-export
-CompilerImpl : DPipelineF (Either CompilerError)
-                           CompilerPipeline
-CompilerImpl =
-    ((End (Right . unpack))
-    `AndC`
-    (\(_ ** (y ** _)) => mapFst TokenizingPhase (tokenise y)))
-    `AndC`
-    (\(_ ** _ ** bv ** _) => mapFst ParsingPhase (parseLambda bv))
---     `And`
---     (\(_ ** _ ** _ ** tree ** _) => mapFst ScopingPhase (scopeCheck tree))){f = const SigCmd}
-
-{-
-export
-[LIST] Show a => Show (List (Bounded a)) where
-  show x = show (map val x)
+runCompiler : ToImplM CompilerM CompilerPipeline
+runCompiler input
+  = (chars    := Right (unpack input)) |>>>
+    (tokens   := mapFst TokenizingPhase (tokenise chars)) |>>>
+    (tree     := mapFst ParsingPhase (parseLambda tokens)) |>>>
+    (scoped   := mapFst ScopingPhase (scopeCheck tree)) |>>>
+    (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
+    ()
 
 main : IO ()
 main = do
   line <- getLine
-  -- overwrite the instance used to print lists
-  let showLines = LIST
-  let c = toEff CompilerImpl line
-  printLn c
+  let Right (_ ** _ ** _ ** _ ** cmd ** _)
+     = ToRun' CompilerM CompilerPipeline runCompiler line
+     | Left err => putStrLn "compiler failed with error: \{show err}"
+  putStrLn (show cmd)
+
+{-
 
 parse : String -> String
 parse line =
   let showLines = LIST in
-  case traceF CompilerImpl line of
+  case line of
        Left err => show err
        Right val => "success"
 
