@@ -29,7 +29,6 @@ data Token
   | TCut
   | TPlus
   | TTen
-  | TFun
   | TAssign
   | TMu
   | TExists
@@ -37,6 +36,27 @@ data Token
   | TSwirl
   | TLessThan
   | TGreaterThan
+  -- Commands
+
+  -- Terms
+  | TVal
+  | TMuTerm
+  -- Values
+  | TLeft 
+  | TRight 
+  | TPair
+  | TTriv
+  | TIn
+  | TFun -- TODO: rename to TLam
+  | TPack
+--| TFixV
+  -- Coterms 
+  | TEmpty 
+  | TMuTilda
+  | TSplit 
+  | TCase 
+  | TApp 
+  | TUnpack
 
 %runElab derive "Token" [Show,Eq,Ord]
 
@@ -67,6 +87,20 @@ Interpolation Token where
   interpolate TSwirl = "~"
   interpolate TLessThan = "<"
   interpolate TGreaterThan = ">"
+  interpolate TVal = ?interpolate_missing_case_1
+  interpolate TMuTerm = ?interpolate_missing_case_2
+  interpolate TLeft = ?interpolate_missing_case_3
+  interpolate TRight = ?interpolate_missing_case_4
+  interpolate TPair = ?interpolate_missing_case_5
+  interpolate TTriv = ?interpolate_missing_case_6
+  interpolate TIn = ?interpolate_missing_case_7
+  interpolate TPack = ?interpolate_missing_case_8
+  interpolate TEmpty = ?interpolate_missing_case_9
+  interpolate TMuTilda = ?interpolate_missing_case_10
+  interpolate TSplit = ?interpolate_missing_case_11
+  interpolate TCase = ?interpolate_missing_case_12
+  interpolate TApp = ?interpolate_missing_case_13
+  interpolate TUnpack = ?interpolate_missing_case_14
 
 export
 tokFromChar : Char -> Maybe Token
@@ -160,6 +194,24 @@ tok st c (x :: xs) =
             Nothing => ident st c (incCol c) [x] xs
             Just t => tok (st :< oneChar t c) (incCol c) xs
 tok st c []        = Right $ st <>> []
+
+-- Left
+-- Right
+-- *
+-- Triv
+-- In
+-- lam
+-- pack
+-- fixv
+-- val
+-- mu
+-- empty
+-- mut
+-- matchTen
+-- matchSum
+-- appC
+-- out
+-- unpack
 
 export
 tokenise : List Char -> Either (Bounded Err) (List (Bounded Token))
