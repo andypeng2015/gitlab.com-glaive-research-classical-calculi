@@ -50,7 +50,7 @@ mutual
   parseExists vc = do
     is TExists
     v <- variable
-    is TPipe
+    is TDot
     ty <- assert_total (expr vc)
     pure (Exists v ty)
 
@@ -65,8 +65,6 @@ mutual
   term : Bool -> Rule True Ty
   term vs =
         varOrCoVar vs
-    <|> assert_total (parseMu vs)
-    <|> assert_total (parseExists vs)
     <|> parensExpr (expr vs)
 
   expr : Bool -> Rule True Ty
@@ -79,12 +77,17 @@ mutual
     ]
   ] (assert_total $ term vs)
 
+  topExpr : Bool -> Rule True Ty
+  topExpr vs = assert_total $ expr vs
+    <|> assert_total (parseMu vs)
+    <|> assert_total (parseExists vs)
+
 public export
 namedTy : Bool -> Rule True (String, Ty)
 namedTy vs = do
   name <- variable
   is TColon
-  ty <- expr vs
+  ty <- topExpr vs
   pure (name, ty)
 
 -- Parsing Signatures
@@ -110,61 +113,4 @@ signature = do
   is TTurnstile
   rhs <- rhs
   pure (lhs, rhs)
-
-{-
-
--- Parsing Types
-
--- <number> ::= <digit>+
--- <arr> ::= <arr> '~>' <expr> | <expr>
--- <expr> ::= <expr> '+' <term> | <term>
--- <term> ::= <term> '*' <atom> | <atom>
--- <atom> ::= '(' <arr> ')' | <number>
-public export
-parseTy : Bool -> Rule True Ty
-parseTerminal : Bool -> Rule True Ty
-parseTerm : Bool -> Rule True Ty
-parseExpr : Bool -> Rule True Ty
-parseArrow : Bool -> Rule True Ty
-
-public export
--- variables are on LHS, covariables are on the RHS
-varOrCoVar : Bool -> Rule True Ty
-varOrCoVar True  = do
-  v <- variable
-  pure (TVar v)
-varOrCoVar False = do
-  v <- variable
-  pure (TCoVar v)
-
-public export
--- 0 : Ty
-zeroTy : Rule True Ty
-zeroTy = do
-  token TZero
-  pure Zero
-
-public export
--- 1 : Ty
-oneTy : Rule True Ty
-oneTy = do
-  token TOne
-  pure One
-
-
-parseTerm vs = Ten <$> assert_total (parseTerm vs) <* token TTen *> parseTerminal vs  <|> parseTerminal vs
-parseExpr vs = (+) <$> assert_total (parseExpr vs) <* token TPlus *> parseTerm vs  <|> parseTerm vs
-parseArrow vs = (~>) <$> assert_total (parseArrow vs) <* token TFun *> parseExpr vs  <|> parseExpr vs
-
-parseTerminal vs =
-      varOrCoVar vs
-  <|> zeroTy
-  <|> oneTy
-  <|> assert_total (parseMu vs)
-  <|> assert_total (parseExists vs)
-  <|> parensExpr (parseTy vs)
-
-parseTy vs =
-      (assert_total $ parseArrow vs)
-
 

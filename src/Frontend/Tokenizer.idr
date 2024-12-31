@@ -40,6 +40,7 @@ data Token
 
 %runElab derive "Token" [Show,Eq,Ord]
 
+export
 Interpolation Token where
   interpolate (TInt i) = show i
   interpolate (TStr str) = str
@@ -82,6 +83,8 @@ tokFromChar '*'   = Just TTen
 tokFromChar '1'   = Just TOne
 tokFromChar '0'   = Just TZero
 tokFromChar '∃'   = Just TExists
+tokFromChar 'μ'   = Just TMu
+tokFromChar 'λ'   = Just TLam
 tokFromChar '-'   = Just TDash
 tokFromChar n     = Nothing
 

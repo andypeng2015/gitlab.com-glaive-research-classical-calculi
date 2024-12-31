@@ -45,6 +45,8 @@ CompilerPipeline = ( _ : String) .-
                    -- ( c : Term.SigCmd) .-
                    -- ( _ : Cmd c.ctxg c.ctxd) .-
                    []
+[TOKENS] Show (List (Bounded Token)) where
+  show x = unwords (map (show . val) x)
 
 CompilerM : Type -> Type
 CompilerM = Either CompilerError
@@ -60,7 +62,8 @@ runCompiler input
 
 parse : String -> String
 parse line =
-  let Right (_ ** _ ** tree ** _)
+  let ln = TOKENS
+      Right (_ ** _ ** tree ** _)
      = ToRun' CompilerM CompilerPipeline runCompiler line
      | Left err => "compiler failed with error: \{show err}"
   in show tree

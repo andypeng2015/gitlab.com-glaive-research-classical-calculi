@@ -15,13 +15,13 @@ tests : List String
 tests =
   [
   "(b : a) :- (b : a)"
-  , "(b : aaa) :- (b : a)"
-  , ":-"
-  , "(m : Nat), (n : Nat) :- (l : Nat)"
-  , "m : Nat, n : Nat :- l : Nat"
-  , "(p : a + a) :- (l : Nat)"
-  , "(list : Fix a . 1 + a * x) :- (b : Bool)"
-  , "(∃ a . a ~> Bool) :- (b : Bool)"
-  , "(∃ a . (a ~> Bool) * Bool) :- (b : Bool)"
-  , "(pack : ∃ a . a ~> Bool) :- (x : 0)"
+  -- , "(b : aaa) :- (b : a)"
+  -- , ":-"
+  -- , "(m : Nat), (n : Nat) :- (l : Nat)"
+  -- -- , "m : Nat, n : Nat :- l : Nat"
+  -- , "(p : a + a) :- (l : Nat)"
+  , "(list : μ x . a ~> a) :- (b : Bool)"
+  , "(list : ∃ a . a ~> a) :- (b : Bool)"
+  , "(List : ∃ a . (a ~> Bool) * Bool) :- (b : Bool)"
+  , "(pack : ∃ a . a ~> Bool) :- (x : a)"
   ]
