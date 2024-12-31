@@ -3,6 +3,8 @@ module Data.DPipeline
 import public Data.Telescope.Telescope
 import Data.Vect
 
+import Debug.Trace
+
 export typebind infixr 0 .-
 %hide Data.Telescope.Telescope.infixr.(.-)
 
@@ -93,6 +95,11 @@ ToImpl' (ty .- gamma) = (x : ty) -> ToSigma (gamma x)
 
 toImplRun' : ToImpl xs -> Last xs
 
+public export
+HasShow : (Right.Telescope xs) -> Type
+HasShow [] = Unit
+HasShow (ty .- gamma) = (Show ty, (x : ty) -> HasShow (gamma x))
+
 parameters (m : Type -> Type) {auto inst : Monad m}
   public export
   ToSigmaM : Right.Telescope n -> Type
@@ -140,3 +147,24 @@ parameters (m : Type -> Type) {auto inst : Monad m}
         gn <- ToRun' (gamma val) (rewrite q in cont) (rewrite q in vy)
         let gn' = replace {p = Environment} (tailSuc _ q vy) gn
         pure (vy ** gn')
+
+  export
+  ToTrace' : {n : _} -> (xs : Right.Telescope (S (S n)) ) -> (s : HasShow xs) =>
+           (imp : ToImplM xs) -> (val : F xs) -> m (Environment (tail xs val))
+  ToTrace' {n = 0} {s} (ty .- gamma) imp val with (imp val)
+    ToTrace' {n = 0} {s} (ty .- gamma) imp val | res with (gamma val) proof p
+      ToTrace' {n = 0} {s = (s, ss)} (ty .- gamma) imp val | (fst |>>> cont) | (x .- f) = do
+        vx <- fst
+        trace (show val) (pure ())
+        let (sx, sn') = replace {p = HasShow} (p) (ss val)
+        trace (show vx) (pure ())
+        pure ( vx ** (rewrite EnvZero (f vx) in ()))
+  ToTrace' {n = S n} {s} (ty .- gamma) imp val with (imp val)
+    ToTrace' {s} (ty .- gamma) imp val | res with (gamma val) proof q
+      ToTrace' {s = (s, ss)} (ty .- gamma) imp val | (vx |>>> cont) | (ty' .- tel) = do
+        vy <- vx
+        trace (show val) (pure ())
+        gn <- ToTrace' {s = ss val} (gamma val) (rewrite q in cont) (rewrite q in vy)
+        let gn' = replace {p = Environment} (tailSuc _ q vy) gn
+        pure (vy ** gn')
+

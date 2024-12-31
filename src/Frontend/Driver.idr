@@ -64,7 +64,7 @@ parse : String -> String
 parse line =
   let ln = TOKENS
       Right (_ ** _ ** tree ** _)
-     = ToRun' CompilerM CompilerPipeline runCompiler line
+     = ToTrace' CompilerM CompilerPipeline runCompiler line
      | Left err => "compiler failed with error: \{show err}"
   in show tree
 
