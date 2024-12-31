@@ -1,20 +1,117 @@
 module ExpSubst.Polymorphic.CBV.Pipeline.Parser.Ty
 
 import ExpSubst.Polymorphic.CBV.Raw
-import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Common
 
 import Frontend.Tokenizer
-import Text.Parse.Core
+import Text.Parser
+import Text.Bounds
+import Text.Parser.Expression
 
 %default total
 
 public export
+0 Rule : Bool -> Type -> Type
+Rule b t = Grammar () Token b t
+
+variable : Rule True String
+variable = terminal "expected variable" (\case (TStr p) => Just p ; _ => Nothing)
+
+is : Eq tkn => tkn ->
+        Grammar () tkn True ()
+is k = terminal "Unrecognised input" $
+    \t => if t == k
+             then Just ()
+             else Nothing
+
+public export
 parensExpr : Rule True a -> Rule True a
 parensExpr expr = do
-  token LParen
+  is LParen
   e <- expr
-  token RParen
+  is RParen
   pure e
+
+mutual
+  public export
+  -- Mu : Name -> Ty -> Ty
+  -- Mu a . 1 + a * x
+  parseMu : Bool -> Rule True Ty
+  parseMu vc = do
+    is TMu
+    v <- variable
+    is TDot
+    ty <- assert_total (expr vc)
+    pure (Fix v ty)
+
+  public export
+  --  Exists : Name -> Ty -> Ty
+  -- exists a . a ~> Bool
+  parseExists : Bool -> Rule True Ty
+  parseExists vc = do
+    is TExists
+    v <- variable
+    is TPipe
+    ty <- assert_total (expr vc)
+    pure (Exists v ty)
+
+  varOrCoVar : Bool -> Rule True Ty
+  varOrCoVar True  = do
+    v <- variable
+    pure (TVar v)
+  varOrCoVar False = do
+    v <- variable
+    pure (TCoVar v)
+
+  term : Bool -> Rule True Ty
+  term vs =
+        varOrCoVar vs
+    <|> assert_total (parseMu vs)
+    <|> assert_total (parseExists vs)
+    <|> parensExpr (expr vs)
+
+  expr : Bool -> Rule True Ty
+  expr vs = buildExpressionParser [
+    [ Infix (Ten <$ is TTen) AssocLeft
+    ],
+    [ Infix ((+) <$ is TPlus) AssocLeft
+    ],
+    [ Infix ((~>) <$ is TFun) AssocLeft
+    ]
+  ] (assert_total $ term vs)
+
+public export
+namedTy : Bool -> Rule True (String, Ty)
+namedTy vs = do
+  name <- variable
+  is TColon
+  ty <- expr vs
+  pure (name, ty)
+
+-- Parsing Signatures
+public export
+Sig : Type
+Sig = (List (Name, Ty), List (Name, Ty))
+
+-- Parsing one side of a context
+-- LHS has type variables, so we pass True to namedTy
+public export
+lhs : Rule False (List (String, Ty))
+lhs = sepBy (is TComma) (parensExpr (namedTy True))
+
+-- RHS has type covariables, so we pass False to namedTy
+public export
+rhs : Rule False (List (String, Ty))
+rhs = sepBy (is TComma) (parensExpr (namedTy False))
+
+public export
+signature : Rule True Sig
+signature = do
+  lhs <- lhs
+  is TTurnstile
+  rhs <- rhs
+  pure (lhs, rhs)
+
+{-
 
 -- Parsing Types
 
@@ -22,7 +119,7 @@ parensExpr expr = do
 -- <arr> ::= <arr> '~>' <expr> | <expr>
 -- <expr> ::= <expr> '+' <term> | <term>
 -- <term> ::= <term> '*' <atom> | <atom>
--- <atom> ::= '(' <expr> ')' | <number>
+-- <atom> ::= '(' <arr> ')' | <number>
 public export
 parseTy : Bool -> Rule True Ty
 parseTerminal : Bool -> Rule True Ty
@@ -54,51 +151,6 @@ oneTy = do
   token TOne
   pure One
 
-public export
---  (+) : Ty -> Ty -> Ty
-parsePlus : Bool -> Ty -> Rule True Ty
-parsePlus vc t1 = do
-  token TPlus
-  t2 <- parseTerminal vc
-  pure (t1 + t2)
-
-public export
---  (*)  : Ty -> Ty -> Ty
-parseTen : Bool -> Ty -> Rule True Ty
-parseTen vc t1 = do
-  token TTen
-  t2 <- parseTerminal vc
-  pure (t1 `Ten` t2)
-
-public export
---  (~>) : Ty -> Ty -> Ty
-parseFun : Bool -> Ty ->  Rule True Ty
-parseFun vc t1 = do
-  token TFun
-  t2 <- parseTy vc
-  pure (t1 ~> t2)
-
-public export
--- Mu : Name -> Ty -> Ty
--- Mu a . 1 + a * x
-parseMu : Bool -> Rule True Ty
-parseMu vc = do
-  token TMu
-  v <- variable
-  token TDot
-  ty <- parseTy vc
-  pure (Fix v ty)
-
-public export
---  Exists : Name -> Ty -> Ty
--- exists a . a ~> Bool
-parseExists : Bool -> Rule True Ty
-parseExists vc = do
-  token TExists
-  v <- variable
-  token TPipe
-  ty <- parseTy vc
-  pure (Exists v ty)
 
 parseTerm vs = Ten <$> assert_total (parseTerm vs) <* token TTen *> parseTerminal vs  <|> parseTerminal vs
 parseExpr vs = (+) <$> assert_total (parseExpr vs) <* token TPlus *> parseTerm vs  <|> parseTerm vs
@@ -108,48 +160,11 @@ parseTerminal vs =
       varOrCoVar vs
   <|> zeroTy
   <|> oneTy
+  <|> assert_total (parseMu vs)
+  <|> assert_total (parseExists vs)
   <|> parensExpr (parseTy vs)
 
 parseTy vs =
-   do exp <- assert_total (parseExpr vs)
-      (assert_total (parsePlus vs exp)
-        <|> assert_total (parseTen vs exp)
-        <|> assert_total (parseFun vs exp))
-  <|> varOrCoVar vs
-  <|> zeroTy
-  <|> oneTy
-  <|> assert_total (parseMu vs)
-  <|> assert_total (parseExists vs)
+      (assert_total $ parseArrow vs)
 
-public export
-namedTy : Bool -> Rule True (String, Ty)
-namedTy vs = do
-  name <- variable
-  token TColon
-  ty <- parseArrow vs
-  pure (name, ty)
-
--- Parsing Signatures
-public export
-Sig : Type
-Sig = (List (Name, Ty), List (Name, Ty))
-
--- Parsing one side of a context
--- LHS has type variables, so we pass True to namedTy
-public export
-lhs : Rule False (List (String, Ty))
-lhs = sepBy (token TComma) (parensExpr (namedTy True))
-
--- RHS has type covariables, so we pass False to namedTy
-public export
-rhs : Rule False (List (String, Ty))
-rhs = sepBy (token TComma) (parensExpr (namedTy False))
-
-public export
-signature : Rule True Sig
-signature = do
-  lhs <- lhs
-  token TTurnstile
-  rhs <- rhs
-  pure (lhs, rhs)
 

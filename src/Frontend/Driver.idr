@@ -42,8 +42,8 @@ CompilerPipeline = ( _ : String) .-
                    ( _ : List Char) .-
                    ( _ : List (Bounded Token)) .-
                    ( _ : Sig) .-
-                   ( c : Term.SigCmd) .-
-                   ( _ : Cmd c.ctxg c.ctxd) .-
+                   -- ( c : Term.SigCmd) .-
+                   -- ( _ : Cmd c.ctxg c.ctxd) .-
                    []
 
 CompilerM : Type -> Type
@@ -52,28 +52,18 @@ CompilerM = Either CompilerError
 runCompiler : ToImplM CompilerM CompilerPipeline
 runCompiler input
   = (chars    := Right (unpack input)) |>>>
-    (tokens   := mapFst TokenizingPhase (tokenise chars)) |>>>
-    (tree     := mapFst ParsingPhase (parseLambda tokens)) |>>>
-    (scoped   := mapFst ScopingPhase (scopeCheck tree)) |>>>
-    (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
+    (tokens   := mapFst TokenizingPhase   (tokenise chars)) |>>>
+    (tree     := mapFst ParsingPhase      (parseLambda tokens)) |>>>
+    -- (scoped   := mapFst ScopingPhase      (scopeCheck tree)) |>>>
+    -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
     ()
-
-main : IO ()
-main = do
-  line <- getLine
-  let Right (_ ** _ ** _ ** _ ** cmd ** _)
-     = ToRun' CompilerM CompilerPipeline runCompiler line
-     | Left err => putStrLn "compiler failed with error: \{show err}"
-  putStrLn (show cmd)
-
-{-
 
 parse : String -> String
 parse line =
-  let showLines = LIST in
-  case line of
-       Left err => show err
-       Right val => "success"
+  let Right (_ ** _ ** tree ** _)
+     = ToRun' CompilerM CompilerPipeline runCompiler line
+     | Left err => "compiler failed with error: \{show err}"
+  in show tree
 
 public export
 parseTests : String

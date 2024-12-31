@@ -1,7 +1,7 @@
 ||| A lambda calculus parser
 module Frontend.Tokenizer
 
-import public Text.Parse.Manual
+import Text.Parse.Manual
 import Derive.Prelude
 import Data.String
 import Data.Vect

@@ -7,74 +7,16 @@ export typebind infixr 0 .-
 %hide Data.Telescope.Telescope.infixr.(.-)
 
 public export
-data DPipeline : Right.Telescope n -> Type where
-  End : (t : Type) ->
-        DPipeline {n = S Z} ((x : t) .- Nil)
-  And :
-         {0 ts : Right.Telescope n} -> {0 f : Right.Environment ts -> Type} ->
-         ((x : Right.Environment ts) -> f x) ->
-         DPipeline ts ->
-         DPipeline (snoc ts f)
+record Interface where
+  constructor I
+  msg : Type
+  rsp : msg -> Type
 
-
-namespace Dependent
-
-    public export
-    empty : (0 gamma : Right.Telescope Z) -> Environment gamma
-    empty {gamma = []} = ()
-
-    public export
-    snoc : (gamma : Right.Telescope k) -> (Environment gamma -> Type) -> Right.Telescope (S k)
-    snoc [] tau   = (_ : tau ()) .- []
-    snoc (sigma .- gamma) tau = (v : sigma) .- Dependent.snoc (gamma v) (\ env => tau (v ** env))
-
-    toFn : Left.Telescope n -> Type
-    toFn [] = Void
-    toFn (gamma -. ty) = ?toFn_rhs_1
-
-    public export
-    ToSig : {n : Nat} -> Right.Telescope (S n) -> Type
-    ToSig {n = 0} (ty .- gamma) = ty
-    ToSig {n = (S k)} (ty .- gamma) = (x : ty) -> Right.Environment (gamma x)
-
-    public export
-    data DPipelineF : {n : Nat} -> (Type -> Type) -> Right.Telescope n -> Type where
-      Start : {0 t : Type} -> {0 f : t -> Type} ->
-        ((x : t) -> m (f x)) ->
-        DPipelineF m {n = 2} ((x : t) .- (_ : f x) .- Nil)
-      AndThen :
-        {0 ts : Right.Telescope n} -> {0 f : Right.Environment ts -> Type} ->
-        (args : DPipelineF m ts) ->
-        ((x : Right.Environment ts) -> m (f x)) ->
-        DPipelineF m (Dependent.snoc ts f)
-
-    ToFlat : {n : Nat} -> Right.Telescope (S n) -> Type
-    ToFlat {n = 0} (ty .- gamma) = ty
-    ToFlat {n = (S k)} (ty .- gamma) = (x : ty) -> ?ToFlat_rhs_2
-
-    export typebind infixr 0 *^
-
-    (*^) : {0 s : Type} -> {0 f : s -> Type} -> (x : s) -> f x -> DPair s f
-    (*^) = MkDPair
-
-    test : ToSig ((x : Nat) .- (t : Fin x) .- (_ : Vect x String) .- Right.Nil)
-    test x = MkDPair ?aa ?bb
-
-    public export
-    AndC :
-             {0 ts : Right.Telescope n} -> {0 f : Type} ->
-             DPipelineF m ts ->
-             ((x : Right.Environment ts) -> m f) ->
-             DPipelineF m (Dependent.snoc ts (const f))
-
-record (***) (x : Type) (f : x -> Type) where
-  constructor (&&)
-  base : x
-  fiber : f base
-
-data Pipeline : List Type -> Type where
-  Fn : (a -> b) -> Pipeline [a, b]
-  (::) : (a -> b) -> Pipeline (b :: xs) -> Pipeline (a :: b :: xs)
+public export
+record Value (i : Interface) (out : Type) where
+  constructor V
+  val : i.msg
+  cont : i.rsp val -> out
 
 public export
 record DContPair (x : Type) (y : x -> Type)  where
@@ -86,17 +28,26 @@ appDCont : (p : DContPair a b) -> b p.fst
 appDCont ((>>>) v c) = c v
 
 public export
-record DContPairM (m : Type -> Type) (x : Type) (y : x -> Type)  where
+record DContPair' (x, y : Type) (f : y -> Type)  where
   constructor (|>>>)
-  fst : m x
-  cont : (v : x) -> y v
-
-appContM : (p : DContPairM m b f) -> m (f bjkjkj)
-
-record ContPair (x, y : Type)  where
-  constructor (^^)
   fst : x
-  cont : x -> y
+  cont : (v : y) -> f v
+
+record DLens (i, j : Interface) where
+  constructor MkDLens
+  m : (x : i.msg) -> Value j (i.rsp x)
+
+record DContPairMor {x, y, x', y' : Type} {f : y -> Type} {f' : y' -> Type} (p1 : DContPair' x y f) (p2 : DContPair' x' y' f') where
+  mapVal : x -> x'
+  mapCont : y -> y'
+  mapCont' : {v : y} -> f v -> f' (mapCont v)
+
+public export
+DContPairM : (m : Type -> Type) -> (x : Type) -> (y : x -> Type) -> Type
+DContPairM m x f = DContPair' (m x) x f
+
+ContPair : (x, y : Type) -> Type
+ContPair x y = DContPair' x x (const y)
 
 runCont : ContPair x y -> y
 runCont p = p.cont p.fst
@@ -124,7 +75,7 @@ ToRun : (xs : Vect (S (S n)) Type) -> ToImpl xs -> First xs -> Last xs
 ToRun (x :: y :: []) impl val = impl val
 ToRun (x :: y :: z :: []) impl val = runCont (impl val)
 ToRun (x :: y :: z :: w :: xs) impl val
-    = let (aa ^^ bb) = impl val
+    = let (aa |>>> bb) = impl val
       in ToRun (y :: z :: w :: xs) bb aa
 
 test : ToImpl [String, Nat, Int, List Int] -> String -> List Int
