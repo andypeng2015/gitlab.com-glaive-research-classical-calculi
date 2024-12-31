@@ -40,7 +40,7 @@ mutual
   public export
   checkCmd : Raw.Cmd -> (a, b : Ctx) -> (g : Ctx a) -> (d : Ctx b) -> Either String (Cmd g d)
   checkCmd (C x y) a b g d = do 
-    x' <- checkTerm   x a b g d 
+    x' <- checkTerm x a b g d 
     y' <- checkCoTerm y a b g d
     pure (C x' y') 
   checkCmd (Let (s, ty) v c) a b g d = do 

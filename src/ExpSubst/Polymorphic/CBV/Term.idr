@@ -22,7 +22,7 @@ mutual
   public export
   data Term : Ctx n -> Ctx m -> Type where
     Val  : Value g d -> Term g d
-    Mu   : {n : Ctx} -> {g : Ctx n} -> (s : String) -> (a : Ty n m) -> Cmd {n=n, m=m} g (s :: d) -> Term g d
+    Mu   : {n : Ctx} -> {g : Ctx n} -> (s : String) -> (a : Ty n m) -> Cmd {n, m} g (s :: d) -> Term g d
 
   public export
   data Value : Ctx n -> Ctx m -> Type where
@@ -31,8 +31,8 @@ mutual
     Inr : Value g d -> Value g d
     In  : Value g d -> Value g d
     Pack  : (a : Ty n m) 
-      -> Value {n=n, m=m} g d -> Value {n=n, m=m} g d
-    Lam : (sa, sb : String) -> (a, b : Ty n m) -> Cmd {n=n, m=m} (sa :: g) (sb :: d) -> Value g d
+      -> Value {n, m} g d -> Value {n, m} g d
+    Lam : (sa, sb : String) -> (a, b : Ty n m) -> Cmd {n, m} (sa :: g) (sb :: d) -> Value g d
     Triv : Value g d
     Pair : Value g d -> Value g d -> Value g d
 
@@ -48,12 +48,12 @@ mutual
   public export
   data CoTerm : Ctx n -> Ctx m -> Type where
     CoVar : {s : String} -> Elem1 {ks} s d -> CoTerm {m=ks} g d
-    Case  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m}  (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
-    Out : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n=n, m=m} (sf :: g) d -> CoTerm g d
-    Unpack : (sf, k : String) -> (f : Ty (k :: n) m) -> Cmd {n= k::n, m=m} (sf :: k ::: g) d -> CoTerm {n=n} g d
-    Mut   : (sa : String) -> (a : Ty n m) -> Cmd {n=n, m=m} (sa :: g) d -> CoTerm g d
+    Case  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n, m}  (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
+    Out : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n, m} (sf :: g) d -> CoTerm g d
+    Unpack : (sf, k : String) -> (f : Ty (k :: n) m) -> Cmd {n=k::n, m} (sf :: k ::: g) d -> CoTerm {n} g d
+    Mut   : (sa : String) -> (a : Ty n m) -> Cmd {n, m} (sa :: g) d -> CoTerm g d
     AppC  : Value g d -> CoTerm g d -> CoTerm g d
-    Split  : (sx, sy : String) -> (x, y : Ty n m) -> Cmd {n=n, m=m} (sx :: sy :: g) d -> CoTerm {n=n, m=m} g d
+    Split  : (sx, sy : String) -> (x, y : Ty n m) -> Cmd {n, m} (sx :: sy :: g) d -> CoTerm {n, m} g d
     Empty : CoTerm g d
     
 --    MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d 

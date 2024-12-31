@@ -15,6 +15,12 @@ swapTen : (x : a * b) :- (o : b * a)
       (r * l) =: o
 """
 
+introPair : Raw 
+introPair = """ 
+  introPair : (x : a), (y : b) :- (o : a * b)  
+  x * y =: o 
+"""
+
 swapSum : Raw
 swapSum = """
 swapSum : (sum : a + b) :- (o : b + a)
@@ -23,6 +29,18 @@ swapSum : (sum : a + b) :- (o : b + a)
       Right l =: o
     (r : b)
       Left l =: o
+"""
+
+leftSum : Raw 
+leftSum = """
+leftSum : (i : a) :- (o : a + b)
+  Left i := o 
+"""
+
+rightSum : Raw 
+rightSum = """
+rightSum : (i : a) :- (o : a + b)
+  Right i := o 
 """
 
 fst : Raw 
