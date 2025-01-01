@@ -17,8 +17,6 @@ data Token
   | RParen
   | TLam
   | TColon
-  | TZero
-  | TOne
   | TDot
   | TPipe
   | TTurnstile
@@ -31,6 +29,7 @@ data Token
   | TTen
   | TAssign
   | TMu
+  | TMuBar
   | TExists
   | TDash
   | TSwirl
@@ -77,12 +76,11 @@ Interpolation Token where
   interpolate LTEqual = "<="
   interpolate LTIn = "in"
   interpolate TAssign = "=:"
-  interpolate TZero = "0"
-  interpolate TOne = "1"
   interpolate TPlus = "+"
   interpolate TTen = "*"
   interpolate TFun = "~>"
   interpolate TMu = "Mu"
+  interpolate TMuBar = "Mu~"
   interpolate TExists = "∃"
   interpolate TDash = "-"
   interpolate TSwirl = "~"
@@ -92,13 +90,13 @@ Interpolation Token where
   interpolate TMuTerm = ?interpolate_missing_case_2
   interpolate TLeft = ?interpolate_missing_case_3
   interpolate TRight = ?interpolate_missing_case_4
-  interpolate TPair = ?interpolate_missing_case_5
-  interpolate TTriv = ?interpolate_missing_case_6
+  interpolate TPair = "*"
+  interpolate TTriv = "()"
   interpolate TIn = ?interpolate_missing_case_7
   interpolate TPack = ?interpolate_missing_case_8
   interpolate TEmpty = ?interpolate_missing_case_9
   interpolate TMuTilda = ?interpolate_missing_case_10
-  interpolate TSplit = ?interpolate_missing_case_11
+  interpolate TSplit = "split"
   interpolate TCase = ?interpolate_missing_case_12
   interpolate TApp = ?interpolate_missing_case_13
   interpolate TUnpack = ?interpolate_missing_case_14
@@ -114,10 +112,10 @@ tokFromChar '?'   = Just TTurnstile
 tokFromChar '.'   = Just TDot
 tokFromChar '+'   = Just TPlus
 tokFromChar '*'   = Just TTen
-tokFromChar '1'   = Just TOne
-tokFromChar '0'   = Just TZero
+tokFromChar '*'   = Just TPair
 tokFromChar '∃'   = Just TExists
 tokFromChar 'μ'   = Just TMu
+tokFromChar 'η'   = Just TMuBar
 tokFromChar 'λ'   = Just TLam
 tokFromChar '-'   = Just TDash
 tokFromChar n     = Nothing
@@ -130,8 +128,6 @@ fromString "lam" = TLam
 fromString "|"   = TPipe
 fromString ":-"  = TTurnstile
 fromString ":"   = TColon
-fromString "0"   = TZero
-fromString "1"  = TOne
 fromString "."  = TDot
 
 fromString n = case parseInteger n of
@@ -194,6 +190,15 @@ tok st c ('=' :: ':' :: xs)
 tok st c (':' :: '-' :: xs)
   = tok (st :< bounded TTurnstile c (addCol 2 c)) (addCol 2 c) xs
 tok st c ('.' :: xs) = tok (st :< bounded TDot c (incCol c)) (incCol c) xs
+-- Values 
+tok st c ('L' :: 'e' :: 'f' :: 't' :: xs) = tok (st :< bounded TLeft c (addCol 4 c)) (addCol 4 c) xs
+tok st c ('R' :: 'i' :: 'g' :: 'h' :: 't' :: xs) = tok (st :< bounded TRight c (addCol 5 c)) (addCol 5 c) xs
+tok st c ('l' :: 'a' :: 'm' :: xs) = tok (st :< bounded TLam c (addCol 3 c)) (addCol 3 c) xs
+tok st c ('(' :: ')' :: xs)
+  = tok (st :< bounded TTriv c (addCol 2 c)) (addCol 2 c) xs
+-- CoTerms
+tok st c ('s' :: 'p' :: 'l' :: 'i' :: 't' :: xs) = tok (st :< bounded TSplit c (addCol 5 c)) (addCol 5 c) xs
+tok st c ('c' :: 'a' :: 's' :: 'e' :: xs) = tok (st :< bounded TCase c (addCol 4 c)) (addCol 4 c) xs
 tok st c (x :: xs) =
   if isSpace x then tok st (incCol c) xs
   else if isDigit x then lit st c (incCol c) (cast $ digit x) xs

@@ -11,6 +11,12 @@ data Ctx1 : {b: Type} -> (a : Type) -> List b -> Type where
   (::) : a -> Ctx1 a g -> Ctx1 a g 
   (:::) : (k : b) -> Ctx1 a g -> Ctx1 a (k :: g)
 
+export partial
+(Show a, Show b) => Show (Ctx1 {b} a bs) where 
+  showPrec d [] = "[]" 
+  showPrec d (x :: y) = show x ++ " :: " ++ showPrec d y 
+  showPrec d (k ::: x) = show k ++ " ::: " ++ showPrec d x
+
 public export
 data Elem1 : a -> Ctx1 a ks -> Type where 
   Here   : Elem1 a (a::ks)

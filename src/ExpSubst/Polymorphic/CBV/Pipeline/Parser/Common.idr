@@ -19,3 +19,11 @@ is k = terminal "Unrecognised input" $
     \t => if t == k
              then Just ()
              else Nothing
+
+public export
+parensExpr : Rule True a -> Rule True a
+parensExpr expr = do
+  is LParen
+  e <- expr
+  is RParen
+  pure e

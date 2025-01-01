@@ -2,12 +2,8 @@ module ExpSubst.Polymorphic.CBV.Ty
 
 import Data.List.Elem 
 import Ctxs.SubList 
-
+import ExpSubst.Polymorphic.CBV.Raw
 export infixr 5 ~>
-
-public export 
-Name : Type 
-Name = String 
 
 public export 
 Ctx : Type 

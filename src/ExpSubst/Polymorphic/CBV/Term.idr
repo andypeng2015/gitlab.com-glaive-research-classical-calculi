@@ -6,7 +6,7 @@ import Ctxs.Run
 import Ctxs.Ctx1 
 import Data.List.Elem 
 import Data.List.Quantifiers
-
+import ExpSubst.Polymorphic.CBV.Raw
 %hide Data.List1.infixr.(:::)
 
 public export
@@ -102,7 +102,7 @@ mutual
     showPrec d (Out sf f x) = ?xl2_2
     showPrec d (Unpack sf k f x) = ?xl2_3
     showPrec d (Mut sa a x) = ?xl2_4
-    showPrec d (AppC x y) = ?xl2_5
+    showPrec d (AppC x y) = show x ++ " . "  ++ show y
     showPrec d (Split sx sy x y z) = ?xl2_6
     showPrec d Empty = "Empty" 
 

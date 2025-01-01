@@ -20,12 +20,16 @@ value : Rule True Value
 term : Rule True Term
 coterm : Rule True CoTerm
 
-
-
 -- Commands
 cut : Rule True Cmd
 letE : Rule True Cmd
 letRec : Rule True Cmd
+
+bindCmd : Rule True (String, Ty, Cmd)
+bindCmd = do 
+  s <- parensExpr (namedTy True) 
+  cmd <- cmd
+  pure (fst s, snd s, cmd)
 
 -- Terms
 val : Rule True Term 
@@ -33,8 +37,13 @@ val = do
   v <- value 
   pure (Val v)
   
-mu : Rule True Term 
-mu = ?what 
+mu : Rule True Term
+mu = do 
+  is TMu
+  annot <- parensExpr (namedTy True)
+  is TDot
+  cmd <- parensExpr cmd 
+  pure (Mu annot cmd)
 
 -- Values
 var : Rule True Value 
@@ -54,12 +63,10 @@ inr = do
   v <- value 
   pure (Inr v)
 
-pair : Rule True Value 
-pair = do 
-  l <- value 
-  is TPair
-  r <- value 
-  pure (Pair l r)
+expr : Rule True Value
+expr = buildExpressionParser [
+  [ Infix (Pair <$ is TTen) AssocLeft
+  ]]  (assert_total $ value)
 
 triv : Rule True Value 
 triv = do 
@@ -84,12 +91,38 @@ covar = do
   v <- variable 
   pure (CoVar v)
 
-empty : Rule True CoTerm
+-- empty : Rule True CoTerm
+
 mut : Rule True CoTerm
-matchTen : Rule True CoTerm
+mut = do 
+  is TMuBar
+  annot <- parensExpr (namedTy True)
+  is TDot
+  cmd <- parensExpr cmd 
+  pure (Mut annot cmd)
+
 matchSum : Rule True CoTerm
+matchSum = do 
+  is TCase
+  cmds <- many bindCmd
+  pure (Case cmds)
+
+matchTen : Rule True CoTerm
+matchTen = do 
+  is TSplit
+  annot <- parensExpr (sepBy1 (is TComma) (namedTy True))
+  cmd <- cmd 
+  pure (Split (forget annot) cmd)
+
 appC : Rule True CoTerm
+appC = do 
+  arg <- value
+  is TDot
+  out <- coterm
+  pure (AppC arg out)
+
 out : Rule True CoTerm
+
 unpack : Rule True CoTerm
 
 -- Judgements
@@ -98,26 +131,26 @@ cmd = cut
 --  <|> letRec
 
 value = var
---    <|> inl 
---    <|> inr 
---    <|> pair 
---    <|> triv 
---    <|> fixv 
---    <|> inFix 
+    <|> inl 
+    <|> inr 
+    <|> parensExpr expr 
+    <|> triv 
+--    <|> inMu
 --    <|> lam 
 --    <|> pack 
+--    <|> fixv 
 
 term = val
---   <|> mu
+   <|> mu
 
 coterm = covar
---      <|> empty
---      <|> mut
---      <|> matchTen
---      <|> matchSum
---      <|> appC
+      <|> mut
+      <|> parensExpr appC
+      <|> matchTen
+      <|> matchSum
 --      <|> out
 --      <|> unpack
+--      <|> empty
 
 -- Commands
 cut = do

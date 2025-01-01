@@ -10,9 +10,11 @@ import Frontend.Tokenizer
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Parser
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Ty
 import ExpSubst.Polymorphic.CBV.Raw
+
 import ExpSubst.Polymorphic.CBV.Term
-import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Tests
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Term
+import ExpSubst.Polymorphic.CBV.Pipeline.ScopeCheck 
+import ExpSubst.Polymorphic.CBV.Pipeline.StructureCtx
 
 import System
 
@@ -24,17 +26,18 @@ data CompilerError
   | TokenizingPhase (Bounded Err)
   | TypecheckingPhase String
   | ScopingPhase String
+  | StructurePhase String
+  | EvaluationPhase String 
 
 Show CompilerError where
   show (ParsingPhase str) = "parsing error: " ++ str
   show (TypecheckingPhase x) = "typechecking error: " ++ show x
   show (TokenizingPhase x) = "tokenizing error: " ++ show x
   show (ScopingPhase x) = "scoping error: " ++ show x
+  show (StructurePhase x) = "structure error "  ++ show x
+  show (EvaluationPhase x) = "evaluation error "  ++ show x
 
-
--- scopeCheck : Sig -> Either String Term.SigCmd
-
--- typecheck : Term.SigCmd -> Either String (Cmd c.ctxg c.ctxd)
+-- TODO: typecheck : Term.SigCmd -> Either String (Cmd c.ctxg c.ctxd)
 
 public export
 CompilerPipeline : Right.Telescope ?
@@ -42,8 +45,9 @@ CompilerPipeline = ( _ : String) .-
                    ( _ : List Char) .-
                    ( _ : List (Bounded Token)) .-
                    ( _ : SigCmd) .-
-                   -- ( c : Term.SigCmd) .-
-                   -- ( _ : Cmd c.ctxg c.ctxd) .-
+                   ( s : StructSig) .-
+                   ( _ : Cmd s.ctxg s.ctxd) .-
+                   ( _ : Cmd s.ctxg s.ctxd) .-
                    []
 [TOKENS] Show (List (Bounded Token)) where
   show x = unwords (map (show . val) x)
@@ -56,10 +60,13 @@ runCompiler input
   = (chars    := Right (unpack input)) |>>>
     (tokens   := mapFst TokenizingPhase   (tokenise chars)) |>>>
     (tree     := mapFst ParsingPhase      (parseLambda tokens)) |>>>
-    -- (scoped   := mapFst ScopingPhase      (scopeCheck tree)) |>>>
+    (struct   := mapFst StructurePhase    (pure $ toStruct tree )) |>>>
+    (scoped   := mapFst ScopingPhase      (checkCmdStruct struct)) |>>>
+    (normal   := mapFst EvaluationPhase   (pure $ stepIter scoped)) |>>>
     -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
     ()
 
+public export
 parse : String -> String
 parse line =
   let ln = TOKENS
@@ -68,6 +75,3 @@ parse line =
      | Left err => "compiler failed with error: \{show err}"
   in show tree
 
-public export
-parseTests : String
-parseTests = unlines $ map (show . parse) tests

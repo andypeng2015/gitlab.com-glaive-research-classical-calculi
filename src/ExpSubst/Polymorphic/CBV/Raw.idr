@@ -1,4 +1,5 @@
 module ExpSubst.Polymorphic.CBV.Raw 
+import Data.String 
 
 public export 
 Name : Type 
@@ -61,10 +62,8 @@ mutual
     CoVar : Name -> CoTerm
     Empty : CoTerm
     Mut   : (Name, Ty) -> Cmd -> CoTerm
-    Split  : (Name, Ty) -> (Name, Ty)
-        -> Cmd -> CoTerm
-    Case  : (Name, Ty) -> (Name, Ty)
-        -> Cmd -> Cmd -> CoTerm 
+    Split : List (Name, Ty) -> Cmd -> CoTerm
+    Case  : List (Name, Ty, Cmd) -> CoTerm 
     AppC  : Value -> CoTerm -> CoTerm
     Out : (Name, Ty) -> (k : Name) -> Cmd -> CoTerm
     Unpack : (Name, Ty) -> (k : Name) -> Cmd -> CoTerm
@@ -94,7 +93,7 @@ mutual
   partial public export
   Show Term where 
     showPrec d (Val x) = show x 
-    showPrec d (Mu (s, ty) x) = "Mu " ++ s ++ " : " ++ show ty ++ " " ++ show x 
+    showPrec d (Mu (s, ty) x) = "μ " ++ s ++ " : " ++ show ty ++ " " ++ show x 
 
   public export
   Show Value where 
@@ -107,13 +106,15 @@ mutual
     showPrec d Triv = "Triv"
     showPrec d (Pair x y) = show x ++ " * "  ++ show y
 
-  public export
+  partial public export
   Show CoTerm where 
     showPrec d (CoVar s) = s 
-    showPrec d (Case x y z w) = ?xl2_1
+    showPrec d (Case cmds) = "case " ++ (unlines $ map show cmds) 
     showPrec d (Out sf f x) = ?xl2_2
     showPrec d (Unpack sf f x) = ?xl2_3
-    showPrec d (Mut a x) = ?xl2_4
-    showPrec d (AppC x y) = ?xl2_5
-    showPrec d (Split x y z) = ?xl2_6
+    showPrec d (Mut (s, ty) x) = "η " ++ s ++ " : " ++ show ty ++ " " ++ show x 
+    showPrec d (AppC x y) = show x ++ " . "  ++ show y
+    showPrec d (Split anns z) = "split " ++ (unlines $ map show anns) ++ " " ++ show z 
     showPrec d Empty = "Empty" 
+
+

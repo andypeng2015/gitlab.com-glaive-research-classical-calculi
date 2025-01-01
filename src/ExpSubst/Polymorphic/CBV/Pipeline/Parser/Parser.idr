@@ -5,11 +5,13 @@ import ExpSubst.Polymorphic.CBV.Raw
 import Frontend.Tokenizer
 import Text.Parser
 import Text.Bounds
+import Data.List 
 
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Ty
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Term
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Common
 
+import Ctxs.Ctx1 
 
 public export
 SigCmd : Type

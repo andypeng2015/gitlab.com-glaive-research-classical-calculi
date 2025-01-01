@@ -284,12 +284,6 @@ curry t = Lam $ Lam $ Mu $ C (shiftTerm t) (AppC (Pair (Var $ There Here) (Var H
 uncurry : Term g (Imp a (Imp b c)) d -> Term g (Imp (Prod a b) c) d
 uncurry t = Lam $ Mu $ C (shiftTerm t) (AppC (fst $ Var Here) (AppC (snd $ Var Here) (CoVar Here)))
 
-outl : CoTerm g (Sum a b) d -> CoTerm g a d
-outl e = Mut $ C (Inl $ Var Here) (shiftCoTerm e)
-
-outr : CoTerm g (Sum a b) d -> CoTerm g b d
-outr e = Mut $ C (Inr $ Var Here) (shiftCoTerm e)
-
 -}
 
 natZ : Value  
