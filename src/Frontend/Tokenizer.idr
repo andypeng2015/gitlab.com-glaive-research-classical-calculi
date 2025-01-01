@@ -186,6 +186,8 @@ lit st s c n (x :: xs) =
 tok st c ('l' :: 'a' :: 'm' :: xs) = tok (st :< bounded TLam c (addCol 3 c)) (addCol 3 c) xs
 tok st c ('~' :: '>' :: xs)
   = tok (st :< bounded TFun c (addCol 2 c)) (addCol 2 c) xs
+tok st c ('=' :: ':' :: xs)
+  = tok (st :< bounded TAssign c (addCol 2 c)) (addCol 2 c) xs
 tok st c (':' :: '-' :: xs)
   = tok (st :< bounded TTurnstile c (addCol 2 c)) (addCol 2 c) xs
 tok st c ('.' :: xs) = tok (st :< bounded TDot c (incCol c)) (incCol c) xs

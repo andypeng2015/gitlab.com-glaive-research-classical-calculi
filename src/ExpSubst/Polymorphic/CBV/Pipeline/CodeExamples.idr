@@ -1,12 +1,6 @@
 Raw : Type 
 Raw = String 
 
-ids : Raw 
-ids = """ 
-id : (i : x) :- (o : x)  
-  i =: o 
-"""
-
 swapTen : Raw 
 swapTen = """
 swapTen : (x : a * b) :- (o : b * a)

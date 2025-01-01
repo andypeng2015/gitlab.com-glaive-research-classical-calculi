@@ -84,3 +84,36 @@ FromString Term where
 public export
 FromString CoTerm where 
   fromString s = CoVar s 
+
+mutual
+  partial public export -- TODO: Weird bug, this claims to be partial
+  Show Cmd where 
+    showPrec d (C t c) = show t ++ " =: " ++ show c
+    showPrec d (Let c x env) = "Let " ++ show env ++ " in " ++ show c 
+
+  partial public export
+  Show Term where 
+    showPrec d (Val x) = show x 
+    showPrec d (Mu (s, ty) x) = "Mu " ++ s ++ " : " ++ show ty ++ " " ++ show x 
+
+  public export
+  Show Value where 
+    showPrec d (Var s) = s 
+    showPrec d (Inl x) = "Left " ++ show x  
+    showPrec d (Inr x) = "Right " ++ show x 
+    showPrec d (In x) = show x 
+    showPrec d (Pack a x) = ?w_4 
+    showPrec d (Lam a b x) = ?xx --show x  
+    showPrec d Triv = "Triv"
+    showPrec d (Pair x y) = show x ++ " * "  ++ show y
+
+  public export
+  Show CoTerm where 
+    showPrec d (CoVar s) = s 
+    showPrec d (Case x y z w) = ?xl2_1
+    showPrec d (Out sf f x) = ?xl2_2
+    showPrec d (Unpack sf f x) = ?xl2_3
+    showPrec d (Mut a x) = ?xl2_4
+    showPrec d (AppC x y) = ?xl2_5
+    showPrec d (Split x y z) = ?xl2_6
+    showPrec d Empty = "Empty" 

@@ -6,22 +6,10 @@ import Frontend.Tokenizer
 import Text.Parser
 import Text.Bounds
 import Text.Parser.Expression
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Common
+import Ctxs.Ctx1 
 
 %default total
-
-public export
-0 Rule : Bool -> Type -> Type
-Rule b t = Grammar () Token b t
-
-variable : Rule True String
-variable = terminal "expected variable" (\case (TStr p) => Just p ; _ => Nothing)
-
-is : Eq tkn => tkn ->
-        Grammar () tkn True ()
-is k = terminal "Unrecognised input" $
-    \t => if t == k
-             then Just ()
-             else Nothing
 
 public export
 parensExpr : Rule True a -> Rule True a
@@ -106,6 +94,37 @@ rhs = sepBy (is TComma) (parensExpr (namedTy False))
 public export
 signature : Rule True Sig
 signature = do
+  lhs <- lhs
+  is TTurnstile
+  rhs <- rhs
+  pure (lhs, rhs)
+
+record Sig1 where 
+  constructor S
+  ctxa : List Name 
+  ctxb : List Name
+  ctxg : Ctx1 {b=Name} (Name, Ty) ctxa  
+  ctxd : Ctx1 {b=Name} (Name, Ty) ctxb  
+
+sepByCtx : {c : Bool} ->
+        (sep : Grammar state tok True s) ->
+        (p : Grammar state tok c a) ->
+        Grammar state tok False (List a)
+sepByCtx sep p = option [] $ forget <$> sepBy1 sep p
+
+public export
+lhs1 : Rule False (List (String, Ty))
+lhs1 = sepBy (is TComma) (parensExpr (namedTy True))
+
+-- RHS has type covariables, so we pass False to namedTy
+public export
+rhs1 : Rule False (List (String, Ty))
+rhs1 = sepBy (is TComma) (parensExpr (namedTy False))
+
+
+public export
+signature1 : Rule True Sig
+signature1 = do
   lhs <- lhs
   is TTurnstile
   rhs <- rhs
