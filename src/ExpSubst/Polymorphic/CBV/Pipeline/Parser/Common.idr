@@ -1,18 +1,21 @@
 module ExpSubst.Polymorphic.CBV.Pipeline.Parser.Common
 
 import Frontend.Tokenizer
-import Text.Parse.Core
+import Text.Parser
 
 -- | Common
 public export
 0 Rule : Bool -> Type -> Type
-Rule b t = Grammar b () Token String t
+Rule b t = Grammar () Token b t
 
 public export
 variable : Rule True String
-variable = terminal (\case (TStr p) => Just p ; _ => Nothing)
+variable = terminal "expected variable" (\case (TStr p) => Just p ; _ => Nothing)
 
 public export
-token : Eq a => a -> Grammar True () a e ()
-token x = terminal (\y => if x == y then Just () else Nothing)
-
+is : Eq tkn => tkn ->
+        Grammar () tkn True ()
+is k = terminal "Unrecognised input" $
+    \t => if t == k
+             then Just ()
+             else Nothing

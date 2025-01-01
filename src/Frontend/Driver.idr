@@ -32,16 +32,16 @@ Show CompilerError where
   show (ScopingPhase x) = "scoping error: " ++ show x
 
 
-scopeCheck : Sig -> Either String Term.SigCmd
+-- scopeCheck : Sig -> Either String Term.SigCmd
 
-typecheck : Term.SigCmd -> Either String (Cmd c.ctxg c.ctxd)
+-- typecheck : Term.SigCmd -> Either String (Cmd c.ctxg c.ctxd)
 
 public export
 CompilerPipeline : Right.Telescope ?
 CompilerPipeline = ( _ : String) .-
                    ( _ : List Char) .-
                    ( _ : List (Bounded Token)) .-
-                   ( _ : Sig) .-
+                   ( _ : SigCmd) .-
                    -- ( c : Term.SigCmd) .-
                    -- ( _ : Cmd c.ctxg c.ctxd) .-
                    []
