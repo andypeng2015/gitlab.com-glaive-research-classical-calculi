@@ -30,16 +30,19 @@ True : Value
 True = Inr Triv
 
 public export
--- id : i : a |- o : a
 id : Cmd 
 id = C "x" "o" 
-
+ 
 public export
--- x : (Bool, One) |- o : (One, Bool)
 swap : Cmd
 swap = C "x"
   (MatP "l" BOOL "r" One 
-    (C (Val (Pair "r" "l")) "o"))
+      (C (Val (Pair "r" "l")) "o"))
+
+
+swapSum : Cmd 
+swapSum = C "sum" (MatS "l" BOOL "r" One 
+  (C (Val $ Inr "l") "o") (C (Val $ Inl "r") "o"))
 
 public export
 -- i : Bool |- o : Bool

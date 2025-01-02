@@ -44,7 +44,7 @@ mutual
   public export
   substCoTerm : {a', a, b, b' : Nat} -> {g' : KNat a'} -> {g : KNat a} 
             -> {d : KNat b} -> {d' : KNat b'} -> (env : BiEnv a' a b b') -> BiEnv2 a' a b b' env g' g d d' -> CoTerm a g b d -> CoTerm a' g' b' d'
-  substCoTerm env sub  (CoVar v)     = subCoVarBi sub v 
+  substCoTerm env sub (CoVar v)      = subCoVarBi sub v 
   substCoTerm env sub (Out f x)      = Out (substTy (extl env) f) (subst env (extl2 sub) x) 
   substCoTerm env sub (Unpack f x)   = Unpack (substTy (extl env) f) $ subst (extl env) (extl2 $ extlk sub) x
   substCoTerm env sub (Mut a x)      = Mut (substTy env a) (subst env (extl2 sub) x) 

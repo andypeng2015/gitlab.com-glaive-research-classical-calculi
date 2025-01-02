@@ -1,4 +1,5 @@
 import Simple.CBN.Term
+import Simple.CBN.Ty
 import Data.List.Elem 
 
 swapWith : {a, b : Ty} -> Cmd [With a b] [With b a]

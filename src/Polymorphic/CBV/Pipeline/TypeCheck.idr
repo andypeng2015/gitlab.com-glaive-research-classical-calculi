@@ -2,7 +2,6 @@ import Polymorphic.CBV.Term
 
 import Ctxs.Thin 
 import Polymorphic.Ty
-import Polymorphic.Ctx
 import Data.List.Elem 
 import Polymorphic.CBV.Scoped 
 import Polymorphic.CBV.Derivation

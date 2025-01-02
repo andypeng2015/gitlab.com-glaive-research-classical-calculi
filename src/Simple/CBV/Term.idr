@@ -77,3 +77,15 @@ MatS left right = MatchCase [left, right]
 -- Mut is the unary version of NSum - Huh. 
 Mut'   : Cmd (a::g) d -> CoTerm g (NSum [a]) d
 Mut' c = MatchCase [c]
+
+shiftl : CoTerm g ty d -> CoTerm (x :: g) ty d
+shiftr : Term g ty d   -> Term g ty (a :: d)
+
+--fstl : {a, b : Ty} -> Term g (Ten a b) d -> Term g a d
+--fstl t = Mu $ C (shiftr t) (MatP $ C (Val $ Var Here) (CoVar Here)) 
+--
+--outl : {a, b : Ty} -> CoTerm g (Sum a b) d -> CoTerm g a d
+--outl e = Mut $ C (Val $ Inl $ Var Here) (shiftl e)
+--
+--outr : {a, b : Ty} -> CoTerm g (Sum a b) d -> CoTerm g b d
+--outr e = Mut $ C (Val $ Inr $ Var Here) (shiftl e)

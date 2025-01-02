@@ -3,7 +3,6 @@ import Ctxs.Thin
 import Ctxs.Map
 
 import Polymorphic.Ty
-import Polymorphic.Ctx
 import Polymorphic.CBV.Scoped
 import Data.List.Elem 
 
