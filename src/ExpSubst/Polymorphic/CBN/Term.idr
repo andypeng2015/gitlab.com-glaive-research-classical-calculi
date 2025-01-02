@@ -20,7 +20,7 @@ mutual
   public export
   data Term : Ctx ls -> Ctx rs -> Type where 
     Var : {s : String} -> Elem1 {ks} s g -> Term {ls=ks} g d
-    MutN  : (s : String) ->  (a : Ty ls rs) -> Cmd {ls=ls, rs=rs} g (s :: d) -> Term g d
+    MutN  : (s : String) -> (a : Ty ls rs) -> Cmd {ls=ls, rs=rs} g (s :: d) -> Term g d
     MatR  : (s1, s2 : String) -> (a, b : Ty ls rs) -> Cmd {ls=ls, rs=rs} g (s1 :: d) -> Cmd  g (s2 :: d) -> Term g d  
     MatPar : (s1, s2 : String) -> (a, b : Ty ls rs) -> Cmd {ls=ls, rs=rs} g (s1 :: s2 :: d) -> Term  g d
     RTLam  : (sf, k : String) -> (f : Ty ls (k :: rs))

@@ -7,6 +7,8 @@ import Ctxs.Ctx1
 import Data.List.Elem 
 import Data.List.Quantifiers
 import ExpSubst.Polymorphic.CBV.Raw
+import Data.String 
+
 %hide Data.List1.infixr.(:::)
 
 public export
@@ -45,17 +47,24 @@ mutual
 --     -> (prf   : Elem (label, ty)   kvs)
 --              -> Razor g (TyVariant kvs)
 
+-- Example 7.7 induction for Nat: www.cs.ru.nl/~herman/PUBS/RecTypes_ext.pdf
   public export
   data CoTerm : Ctx n -> Ctx m -> Type where
     CoVar : {s : String} -> Elem1 {ks} s d -> CoTerm {m=ks} g d
     Case  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n, m}  (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
-    Out : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n, m} (sf :: g) d -> CoTerm g d
     Unpack : (sf, k : String) -> (f : Ty (k :: n) m) -> Cmd {n=k::n, m} (sf :: k ::: g) d -> CoTerm {n} g d
     Mut   : (sa : String) -> (a : Ty n m) -> Cmd {n, m} (sa :: g) d -> CoTerm g d
     AppC  : Value g d -> CoTerm g d -> CoTerm g d
     Split  : (sx, sy : String) -> (x, y : Ty n m) -> Cmd {n, m} (sx :: sy :: g) d -> CoTerm {n, m} g d
     Empty : CoTerm g d
-    
+    Out   : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n, m} (sf :: g) d -> CoTerm g d
+    Iter  : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n, m} (sf :: g) d -> CoTerm g d 
+
+--  Iter  : Cmd ((subst1t f b) :: g) d -> CoTerm g (Fix f) d 
+--  Figure 3.2: iteration https://repository.ubn.ru.nl/bitstream/handle/2066/190323/190323.pdf
+
+-- Figure 4: system T with iteration: https://par.nsf.gov/servlets/purl/10173477
+
 --    MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d 
 --    MatchCase : All (\ty => Cmd (ty::g) d) tys -> CoTerm g (NSum tys) d
 
@@ -95,7 +104,7 @@ mutual
     showPrec d Triv = "Triv"
     showPrec d (Pair x y) = show x ++ " * "  ++ show y
 
-  public export
+  partial public export
   Show (CoTerm g d) where 
     showPrec d (CoVar {s} x) = s 
     showPrec d (Case sx sy x y z w) = ?xl2_1
@@ -103,7 +112,7 @@ mutual
     showPrec d (Unpack sf k f x) = ?xl2_3
     showPrec d (Mut sa a x) = ?xl2_4
     showPrec d (AppC x y) = show x ++ " . "  ++ show y
-    showPrec d (Split sx sy x y z) = ?xl2_6
+    showPrec d (Split sx sy x y z) = "split " ++ show x ++ " " ++ show y ++ " " ++ show z 
     showPrec d Empty = "Empty" 
 
   public export
@@ -177,6 +186,7 @@ mutual
   bindCoTerm {env} env2 (AppC x y)     = AppC (bindValue env2 x) (bindCoTerm env2 y)
   bindCoTerm {env} env2 (Split sx sy x y z) = Split sx sy (bind env x) (bind env y) (bind2 (extl2 (extl2 env2)) z)
   bindCoTerm {env} env2 Empty          = Empty
+  bindCoTerm {env} env2 (Iter sf f x) = Iter sf (bind (extl env) f) (bind2 (extl2 env2) x) 
 
 public export
 idEnv2 : {a : Ctx} -> {g : Ctx a} -> BiEnv2 IdEnv g g d d
@@ -232,12 +242,13 @@ reduce (Let c env2)                      = Ok $ bind2 env2 c
 reduce (C (Mu _ _ c) e)                    = Ok $ Let c (coenv1 e)  
 --reduce (C (Val (FixV t c)) co)           = Ok $ bisubst c (FixV t c) co 
 reduce (C (Val v) (Mut _  _ c))            = Ok $ Let c (env1 v)
-reduce (C (Val (In v)) (Out _ f c))    = Ok $ Let c (env1 v)
 reduce (C (Val (Pack a v)) (Unpack _ _ f c)) = Ok $ Let c (envTy a v) 
 reduce (C (Val (Lam _ _ a b c)) (AppC t e))  = Ok $ Let c (bienv t e) 
 reduce (C (Val (Inl v)) (Case _ _ _ _ l _))  = Ok $ Let l (env1 v)
 reduce (C (Val (Inr v)) (Case _ _ _ _ _ r))  = Ok $ Let r (env1 v)
 reduce (C (Val (Pair t u)) (Split _ _  _ _ c)) = Ok $ Let c (env2 t u) 
+reduce (C (Val (In v)) (Out _ f c))     = Ok $ Let c (env1 v)
+reduce (C (Val (In v)) (Iter _ f c))    = Ok $ ?structRec --Let c (env1 v)
 reduce _ = Stop
 
 public export

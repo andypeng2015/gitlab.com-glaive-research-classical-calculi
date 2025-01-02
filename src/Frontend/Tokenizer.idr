@@ -21,7 +21,7 @@ data Token
   | TPipe
   | TTurnstile
   | TComma
-  | LTLet
+  | TLet
   | LTEqual
   | LTIn
   | TCut
@@ -72,8 +72,8 @@ Interpolation Token where
   interpolate TPipe = "|"
   interpolate TComma = ","
   interpolate TCut = "C"
-  interpolate LTLet = "let"
-  interpolate LTEqual = "<="
+  interpolate TLet = "let"
+  interpolate LTEqual = "="
   interpolate LTIn = "in"
   interpolate TAssign = "=:"
   interpolate TPlus = "+"
@@ -92,7 +92,7 @@ Interpolation Token where
   interpolate TRight = ?interpolate_missing_case_4
   interpolate TPair = "*"
   interpolate TTriv = "()"
-  interpolate TIn = ?interpolate_missing_case_7
+  interpolate TIn = "In"
   interpolate TPack = ?interpolate_missing_case_8
   interpolate TEmpty = ?interpolate_missing_case_9
   interpolate TMuTilda = ?interpolate_missing_case_10
@@ -118,6 +118,7 @@ tokFromChar 'μ'   = Just TMu
 tokFromChar 'η'   = Just TMuBar
 tokFromChar 'λ'   = Just TLam
 tokFromChar '-'   = Just TDash
+tokFromChar '='   = Just LTEqual
 tokFromChar n     = Nothing
 
 export
@@ -129,7 +130,6 @@ fromString "|"   = TPipe
 fromString ":-"  = TTurnstile
 fromString ":"   = TColon
 fromString "."  = TDot
-
 fromString n = case parseInteger n of
                     Just i => TInt i
                     Nothing => TStr n
@@ -190,12 +190,20 @@ tok st c ('=' :: ':' :: xs)
 tok st c (':' :: '-' :: xs)
   = tok (st :< bounded TTurnstile c (addCol 2 c)) (addCol 2 c) xs
 tok st c ('.' :: xs) = tok (st :< bounded TDot c (incCol c)) (incCol c) xs
+-- Reserved
+tok st c ('i' :: 'n' :: xs)
+  = tok (st :< bounded LTIn c (addCol 2 c)) (addCol 2 c) xs
+-- Reserved
+tok st c ('l' :: 'e' :: 't' :: xs)
+  = tok (st :< bounded TLet c (addCol 3 c)) (addCol 3 c) xs
 -- Values 
 tok st c ('L' :: 'e' :: 'f' :: 't' :: xs) = tok (st :< bounded TLeft c (addCol 4 c)) (addCol 4 c) xs
 tok st c ('R' :: 'i' :: 'g' :: 'h' :: 't' :: xs) = tok (st :< bounded TRight c (addCol 5 c)) (addCol 5 c) xs
 tok st c ('l' :: 'a' :: 'm' :: xs) = tok (st :< bounded TLam c (addCol 3 c)) (addCol 3 c) xs
 tok st c ('(' :: ')' :: xs)
   = tok (st :< bounded TTriv c (addCol 2 c)) (addCol 2 c) xs
+tok st c ('I' :: 'n' :: xs)
+  = tok (st :< bounded TIn c (addCol 2 c)) (addCol 2 c) xs
 -- CoTerms
 tok st c ('s' :: 'p' :: 'l' :: 'i' :: 't' :: xs) = tok (st :< bounded TSplit c (addCol 5 c)) (addCol 5 c) xs
 tok st c ('c' :: 'a' :: 's' :: 'e' :: xs) = tok (st :< bounded TCase c (addCol 4 c)) (addCol 4 c) xs

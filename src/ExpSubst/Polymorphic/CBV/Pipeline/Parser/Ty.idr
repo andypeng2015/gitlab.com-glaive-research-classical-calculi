@@ -72,6 +72,7 @@ mutual
     ]
   ] (assert_total $ term vs)
 
+  public export
   topExpr : Bool -> Rule True Ty
   topExpr vs = assert_total $ expr vs
     <|> assert_total (parseMu vs)

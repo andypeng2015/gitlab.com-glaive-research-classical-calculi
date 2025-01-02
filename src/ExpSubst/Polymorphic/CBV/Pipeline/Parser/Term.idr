@@ -73,17 +73,24 @@ triv = do
   is TTriv
   pure Triv 
 
-inFix : Rule True Value 
-inFix = do 
+inMu : Rule True Value 
+inMu = do 
   is TIn 
   v <- value 
   pure (In v)
 
 lam : Rule True Value 
+lam = do 
+  c <- cmd
+  pure (Lam ?x ?o c)
 
 --fixv : Rule True Value 
 
 pack : Rule True Value 
+pack = do 
+  t <- topExpr True 
+  v <- value 
+  pure (Pack t v)
 
 -- CoTerms
 covar : Rule True CoTerm 
@@ -122,12 +129,18 @@ appC = do
   pure (AppC arg out)
 
 out : Rule True CoTerm
+out = do
+  c <- cmd 
+  pure (Out ?n ?k c)
 
 unpack : Rule True CoTerm
+unpack = do
+  c <- cmd 
+  pure (Unpack ?ns ?ks c)
 
 -- Judgements
 cmd = cut
---  <|> letE
+  <|> letE
 --  <|> letRec
 
 value = var
@@ -135,7 +148,7 @@ value = var
     <|> inr 
     <|> parensExpr expr 
     <|> triv 
---    <|> inMu
+    <|> inMu
 --    <|> lam 
 --    <|> pack 
 --    <|> fixv 
@@ -160,12 +173,12 @@ cut = do
   pure (C t m)
 
 letE = do
-  is LTLet
-  argument <- namedTy True
+  is TLet
+  arg <- parensExpr (namedTy True)
   is LTEqual
   v <- value
   is LTIn
-  c <- cmd
-  pure $ Let argument v c
+  c <- parensExpr cmd
+  pure $ Let arg v c
 
 

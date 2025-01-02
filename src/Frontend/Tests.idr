@@ -22,13 +22,19 @@ id : (i : x) :- (o : x)
   i =: o 
 """
 
+letId : Raw 
+letId = """
+id : :- (o : x)  
+  let (i : 1) = () in (i =: o)
+"""  
+
 leftInj : Raw 
 leftInj = """
 leftInj : (i : a) :- (o : a + b)
   Left i =: o 
 """
 
-rightInj : Raw 
+rightInj : Raw
 rightInj = """
 rightInj : (i : a) :- (o : a + b)
   Right i =: o 
@@ -43,7 +49,7 @@ introPair : (x : a), (y : b) :- (o : a * b)
 delete : Raw 
 delete = """
 delete : (a : t) :- (u : 1)
-  Triv =: u
+  () =: u
 """
 
 copy : Raw 
@@ -61,6 +67,7 @@ apply : (f : a ~> b), (arg : a) :- (out : b)
 
 -- TODO: remove necessary parens over (r * l)
 -- TODO: needs space left-of `,`
+-- TODO: Can we use * in the name of swapTen
 swapTen : Raw 
 swapTen = """
 swapTen : (x : a * b) :- (o : b * a)
@@ -68,6 +75,16 @@ swapTen : (x : a * b) :- (o : b * a)
     (l : a , r : b)
       (r * l) =: o
 """
+
+-- TODO: needs identifiers, we want to use swapTen rather than copy-paste it
+letTen : Raw 
+letTen = """
+id : :- (o : x)  
+  let (x : (1 + 1) * 1) = (Left () * ()) in 
+    (x =: split
+      (l : (1 + 1) , r : 1)
+        (r * l) =: o)
+""" 
 
 fst : Raw 
 fst = """
@@ -87,19 +104,19 @@ snd : (i : a * b) :- (o : a)
 
 sumOut : Raw 
 sumOut = """
-sumOut : (s : a + b) :- (o1 : a), (o2 : b)
+sumOut : (s : a + b) :- (this : a), (that : b)
   s =: case
     (l : a)
-      l =: o1
+      l =: this
     (r : b)
-      r =: o2
+      r =: that
 """
 
 swapSum : Raw
 swapSum = """
 swapSum : (sum : a + b) :- (o : b + a)
   sum =: case
-    (l : a) 
+    (l : a)
       Right l =: o
     (r : b)
       Left l =: o
@@ -147,7 +164,7 @@ allTests =
 --  , "(list : ∃ a . a ~> a) :- (b : Bool)"
 --  , "(List : ∃ a . (a ~> Bool) * Bool) :- (b : Bool)"
 --  , "(pack : ∃ a . a ~> Bool) :- (x : a)"
-  ]
+]
 
 public export
 parseTests : String
