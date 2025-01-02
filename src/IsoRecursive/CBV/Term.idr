@@ -35,7 +35,7 @@ mutual
     Lam  : {n : Nat} -> {a, b : Ty n} -> Cmd (E a::g) (E b::d) -> Value g (Imp a b) d
     FixV : {n : Nat} -> {a : Ty n} -> Cmd (E a::g) (E a::d) -> Value g a d
     Triv : Value g One d 
-    In   : {f : Ty (S n)} -> Value g (subst1t f (Fix f)) d  -> Value g (Fix f) d
+    In   : {n : Nat} -> {f : Ty (S n)} -> Value g (subst1t f (Fix f)) d  -> Value g (Fix f) d
 
   public export
   data CoTerm : Ctx -> Ty n -> Ctx -> Type where
@@ -45,11 +45,8 @@ mutual
     MatP  : {n : Nat} -> {x, y : Ty n} -> Cmd (E x :: E y::g) d -> CoTerm g (Ten x y) d
     MatS  : {n : Nat} -> {x, y : Ty n} -> Cmd (E x::g) d -> Cmd (E y::g) d -> CoTerm g (Sum x y) d 
     AppC  : Value g a d -> CoTerm g b d -> CoTerm g (Imp a b) d
-    Out   : CoTerm g (subst1t f (Fix f)) d -> CoTerm g (Fix f) d
-    Out' : Cmd (E (subst1t f b) :: g) d -> CoTerm g (Fix f) d 
-
---  Out   : {f : Ty (S n)} -> Cmd (E (subst1t f (Fix f)) :: g) d -> CoTerm g (Fix f) d            
---  Out   : {f : Ty (S n)} -> Cmd (E f :: g) d -> CoTerm g (Fix f) d            
+    Out   : Cmd (E (subst1t f (Fix f)) :: g) d -> CoTerm g (Fix f) d 
+    Iter  : {b : Ty n} -> Cmd (E (subst1t f b) :: g) d -> CoTerm g (Fix f) d 
 
 NAT : Ty 0
 NAT = Fix (Sum One (TVar FZ))
@@ -217,7 +214,8 @@ reduce (C (Val (Pair t u)) (MatP c))   = Ok $ subst1 (subst1 c (wkL t)) u
 reduce (C (Val (Inl v)) (MatS l _))    = Ok $ subst1 l v 
 reduce (C (Val (Inr v)) (MatS _ r))    = Ok $ subst1 r v
 reduce (C (Val (Lam  c)) (AppC t e))    = Ok $ cosubst1 (subst1 c (wkVR t)) e
-reduce (C (Val (In v)) (Out c)) = Ok $ ?subst1'' c v 
+reduce (C (Val (In v)) (Out c)) = Ok $ subst1 c v 
+reduce (C (Val (In v)) (Iter c)) = Ok $ subst1 (?ll c) v 
 reduce _ = Stop 
 
 public export
