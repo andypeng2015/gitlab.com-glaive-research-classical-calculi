@@ -16,12 +16,6 @@ Ctx = List Ty
 Swap : (ctx -> ty -> ctx -> Type) -> ctx -> ctx -> ty -> Type 
 Swap p g d a = p g a d
 
-{-
-
-datatype "list(A)" = Nil | Cons ("a:A", "l: list(A)"
-codatatype "llist(A)" = LNil | LCons ("a: A", "l: llist(A)")
-
--}
 mutual 
   public export
   data Cmd : Ctx -> Ctx -> Type where 
