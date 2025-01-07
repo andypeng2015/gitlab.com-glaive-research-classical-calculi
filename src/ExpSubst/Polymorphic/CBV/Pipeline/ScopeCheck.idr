@@ -3,10 +3,14 @@ module ExpSubst.Polymorphic.CBV.Pipeline.ScopeCheck
 import ExpSubst.Polymorphic.CBV.Raw as Raw 
 import ExpSubst.Polymorphic.CBV.Ty 
 import ExpSubst.Polymorphic.CBV.Term 
+import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Parser
+import ExpSubst.Polymorphic.CBV.Pipeline.StructureCtx
 import Data.List.Elem 
 import Decidable.Equality
 import Ctxs.Ctx1 
 
+%hide Data.List1.infixr.(:::)
+ 
 public export
 checkTy : Raw.Ty -> (a, b : Ctx) -> Either String (Ty a b)
 checkTy (TVar str) a b = case isElem str a of 
@@ -75,7 +79,7 @@ mutual
   checkValue : Raw.Value -> (a, b : Ctx) -> (g : Ctx a) -> (d : Ctx b) -> Either String (Value g d)
   checkValue (Var x) a b g d  = case isElem1 x g of 
     (Just prf) => Right $ Var prf
-    Nothing => Left $ "Variable " ++ x ++ " not found"
+    Nothing => Left $ "Variable " ++ x ++ " not found in " ++ show g
   checkValue (Pair x y) a b g d = do 
     x' <- checkValue x a b g d  
     y' <- checkValue y a b g d 
@@ -114,17 +118,22 @@ mutual
     ty' <- checkTy ty a b 
     c' <- checkCmd c a b (s :: g) d 
     pure (Mut s ty' c')
-  checkCoTerm (Split (x, a') (y, b') z) a b g d = do 
+  checkCoTerm (Split ((x, a') :: (y, b') :: xs) z) a b g d = do 
     x' <- checkTy a' a b 
     y' <- checkTy b' a b 
     z' <- checkCmd z a b (x :: y :: g) d
     pure (Split x y x' y' z')
-  checkCoTerm (Case (x, a') (y, b') z w) a b g d = do 
-    x' <- checkTy a' a b 
-    y' <- checkTy b' a b 
-    z' <- checkCmd z a b (x :: g) d
-    w' <- checkCmd w a b (y :: g) d
-    pure (Case x y x' y' z' w')
+  checkCoTerm (Split _ _) a b g d = Left "Only 2-ary tensors are implemented atm" 
+  checkCoTerm (Case cmds) a b g d = do ?xxx 
+  checkCoTerm (Case _) a b g d = Left "Only 2-ary sums are implemented atm" 
+   
+--  checkCoTerm (Split (x, a') (y, b') z) a b g d = do 
+--  checkCoTerm (Case (x, a') (y, b') z w) a b g d = do 
+--    x' <- checkTy a' a b 
+--    y' <- checkTy b' a b 
+--    z' <- checkCmd z a b (x :: g) d
+--    w' <- checkCmd w a b (y :: g) d
+--    pure (Case x y x' y' z' w')
   checkCoTerm (AppC x y) a b g d = do 
     z' <- checkValue x a b g d
     w' <- checkCoTerm y a b g d
@@ -135,5 +144,9 @@ mutual
     pure (Out sf ty' z')
   checkCoTerm (Unpack (sf, ty) k cmd) a b g d = do 
     ty' <- checkTy ty (k::a) b 
-    cmd' <- checkCmd cmd (k::a) b (sf :: k ::: g) d
+    cmd' <- checkCmd cmd (k::a) b (sf :: (k ::: g)) d
     pure (Unpack sf k ty' cmd')
+
+public export
+checkCmdStruct : (s : StructSig) -> Either String (Cmd s.ctxg s.ctxd)
+checkCmdStruct (Str ctxa ctxb ctxg ctxd cmd) = checkCmd cmd ctxa ctxb ctxg ctxd
