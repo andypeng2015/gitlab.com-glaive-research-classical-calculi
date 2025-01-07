@@ -19,11 +19,10 @@ elimPar = """
     x | y := i
 """
 
-
 swapPar : Raw 
 swapPar = """
 swapTen : (o : b | a) -: (i : a | b)
-  x := par
+  o := par
     (l : a, r : b) 
       (r * l) =: i
 """

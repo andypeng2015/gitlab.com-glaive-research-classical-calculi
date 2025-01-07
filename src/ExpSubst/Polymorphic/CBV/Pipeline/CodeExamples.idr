@@ -53,7 +53,7 @@ snd : (i : a * b) :- (o : a)
 
 sumOut : Raw 
 sumOut = """
-sumOut : (s : a + b) := (o1 : a), (o2 : b)
+sumOut : (s : a + b) :- (o1 : a), (o2 : b)
   s =: case 
     (l : a) =>
       l =: o1
@@ -63,19 +63,19 @@ sumOut : (s : a + b) := (o1 : a), (o2 : b)
 
 delete : Raw 
 delete = """
-delete : (a : t) := (u : 1)
+delete : (a : t) :- (u : 1)
   Triv =: u
 """
 
 apply : Raw 
 apply = """
-apply : (f : a ~> b), (arg : a) := (out : b)
+apply : (f : a ~> b), (arg : a) :- (out : b)
   f =: app arg out
 """
 
 copy : Raw 
 copy = """
-copy : (v : a) := (o : a * a)
+copy : (v : a) :- (o : a * a)
   (a * a) =: o 
 """
 
