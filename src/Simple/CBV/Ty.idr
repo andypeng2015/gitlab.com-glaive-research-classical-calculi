@@ -7,6 +7,7 @@ data Ty : Type where
   Imp : Ty -> Ty -> Ty 
   NTen : List Ty -> Ty 
   NSum : List Ty -> Ty 
+  Variant : List (String, Ty) -> Ty 
   NAT : Ty
   LIST : Ty 
 

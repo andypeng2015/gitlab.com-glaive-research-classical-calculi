@@ -47,7 +47,7 @@ mutual
 
 --    Pairs : All (Swap Value g d) as -> Value g (NTen as) d
 
-    Ins: Map s ty tys -> Value g ty d  -> Value g (NSum tys) d
+    Ins: Map s ty tys -> Value g ty d -> Value g (NSum tys) d
 
     Lam  : (a, b : String) -> Cmd ((a, tya)::g) ((b, tyb)::d) -> Value g (Imp tya tyb) d
     FixV : (a, b : String) -> Cmd ((a, tya)::g) ((a, tyb)::d) -> Value g tya d
@@ -58,7 +58,7 @@ mutual
     Empty : CoTerm g a d
     Mut   : (s : String) -> Cmd ((s, a)::g) d -> CoTerm g a d
 
-    -- These two conflate constructors and variables?
+--    MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d 
     MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d 
     MatchCase  : All (\ty => Cmd (ty::g) d) tys -> CoTerm g (NSum tys) d
 

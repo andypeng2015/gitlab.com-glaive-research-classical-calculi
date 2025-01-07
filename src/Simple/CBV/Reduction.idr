@@ -19,16 +19,17 @@ subst1' : Value (a :: g) b d -> Value g a d -> Value g b d
 public export
 reduce : {g, d : Ctx} -> Cmd g d -> Run (Cmd g d)
 reduce (Let v c) = Ok $ subst1 c v
-reduce (LetRec v c) = ?hmm --Ok $ subst1 c (FixV v)
+reduce (LetRec v c) = Ok $ subst1 c (FixV' v)
 reduce (C (Mu   c)       e )           = Ok $ cosubst1 c e
 reduce (C (Val  v) (Mut  c))           = Ok $ subst1 c v
 reduce (C (Val (FixV c)) co) = Ok $ biSubst c (FixV c) co 
+reduce (C (Val (FixV' v)) co) = Ok $ C (Val (?subv v (FixV' v))) co 
 --reduce (C (Val (FixV c)) co)
 --  = let v' = subst1' c (FixV c) in
 --    Ok $ C (Val v') co
 --  Ok $ cosubst1 (subst1 c (wkVR (FixV c))) co
-reduce (C (Val (Pairs ps)) (MatchNPair cov c)) = Ok $ ?subs1 c ps
-reduce (C (Val (Ins e v)) (MatchCase c))  = Ok $ ?subs1' c e v 
+reduce (C (Val (Pairs ps)) (MatchNPair {tys} c)) = Ok $ ?subs1 c ps
+reduce (C (Val (Inj e v)) (MatchCase c))  = Ok $ ?subs1' c e v 
 reduce (C (Val (Lam c)) (AppC t e))       = Ok $ cosubst1 (subst1 c (wkVR t)) e
 reduce (C (Val Nil) (CaseList acc _)) = Ok $ acc
 reduce (C (Val (Cons x y)) (CaseList _ mult)) = Ok $ subst2 mult x y 

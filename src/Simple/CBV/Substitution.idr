@@ -6,6 +6,7 @@ import Simple.CBV.Renaming
 import Ctxs.Thin 
 
 import Data.List.Elem 
+import Data.List.Quantifiers
 
 public export
 data Env : Ctx -> Ctx -> Ctx -> Type where 
@@ -81,34 +82,41 @@ subCoVar : CoEnv g d d' -> Elem a d -> CoTerm g a d'
 subCoVar (ConsC x y) Here = x 
 subCoVar (ConsC y z) (There x) = subCoVar z x 
 
+mapAll : ({0 a : _} -> p a -> p' a) -> All p as -> All p' as
+mapAll f [] = []
+mapAll f (x :: y) = f x :: mapAll f y
+
 mutual
   public export
   subst : {g, d, d', g' : Ctx} -> Env g' g d' -> CoEnv g' d d' -> Cmd g d -> Cmd g' d'
   subst subt subc (C t c) = C (substTerm subt subc t) (substCoTerm subt subc c) 
   subst subt subc (Let c1 c2) = 
     Let (substValue subt subc c1) (subst (keepS subt) (wkRC subc) c2)
-  subst _ _ (LetRec _ _) = ?subst_missing_case_1
+  subst subt subc (LetRec v c) = 
+    LetRec (substValue (?xs subt) (?l subc) v) (subst ?x ?o c)
 
   public export
-  substTerm : {g, d, d', g' : Ctx} -> {a : Ty} -> Env g' g d' -> CoEnv g' d d' -> Term g a d -> Term g' a d' 
+  substTerm : {g, d, d', g' : Ctx} -> Env g' g d' -> CoEnv g' d d' -> Term g a d -> Term g' a d' 
   substTerm subt subc (Val x) = Val $ substValue subt subc x  
   substTerm subt subc (Mu x) 
     = Mu $ subst (wkR subt) (keepC subc) x 
 
   public export
-  substValue : {g, d, d', g' : Ctx} -> {a : Ty} -> Env g' g d' -> CoEnv g' d d' -> Value g a d  -> Value g' a d'
+  substValue : {g, d, d', g' : Ctx} -> Env g' g d' -> CoEnv g' d d' -> Value g a d  -> Value g' a d'
   substValue subt subc (Var x)    = subVar subt x 
-  substValue subt subc (Pairs ps) = Pairs ?xx -- (substValue subt subc x) (substValue subt subc y) 
-  substValue subt subc (Ins e x)  = Ins e (substValue subt subc x)
+  substValue subt subc (Pairs ps) = Pairs (mapAll (substValue subt subc) ps)  
+  substValue subt subc (Inj e x)  = Inj e  (substValue subt subc x)
+  substValue subt subc (InjV e x) = InjV e (substValue subt subc x)
   substValue subt subc (Lam x)    = Lam $ subst (wkR (keepS subt)) (wkRC (keepC subc)) x
   substValue _ _ Zero = Zero
   substValue subt subc (Succ t) = Succ $ substValue subt subc t 
   substValue _ _ Nil = Nil
   substValue subt subc (Cons a m) = Cons (substValue subt subc a) (substValue subt subc m)
   substValue subt subc (FixV c) = ?bs --FixV $ substValue (keepS subt) (wkRC subc) c
+  substValue subt subc (FixV' c) = ?bsx --FixV $ substValue (keepS subt) (wkRC subc) c
 
   public export
-  substCoTerm : {g, d, d', g' : Ctx} -> {a : Ty} -> Env g' g d' -> CoEnv g' d d' -> CoTerm g a d -> CoTerm g' a d' 
+  substCoTerm : {g, d, d', g' : Ctx} -> Env g' g d' -> CoEnv g' d d' -> CoTerm g a d -> CoTerm g' a d' 
   substCoTerm subt subc (CoVar x)  = subCoVar subc x 
   substCoTerm subt subc Empty      = Empty 
   substCoTerm subt subc (Mut x)    = Mut $ subst (keepS subt) (wkRC subc) x   
@@ -116,8 +124,9 @@ mutual
 --  substCoTerm subt subc (MatS x y) = MatS (subst (keepS subt) (wkRC subc) x) (subst (keepS subt) (wkRC subc) y) 
   substCoTerm subt subc (AppC x y) = AppC (substValue subt subc x) (substCoTerm subt subc y) 
   substCoTerm subt subc (CaseList a m) = CaseList (subst subt subc a) (subst (keepS (keepS subt)) (wkRC (wkRC subc)) m) 
-  substCoTerm subt subc (MatchNPair cov ps) = ?substCoTerm_missing_case_1
-  substCoTerm subt subc (MatchCase cs) = ?substCoTerm_missing_case_2
+  substCoTerm subt subc (MatchNPair ps) = MatchNPair  (subst (?xxx subt) (?z subc) ps)
+  substCoTerm subt subc (MatchCase cs) = MatchCase $ ?mapAlls (subst (keepS subt) (wkRC subc)) cs
+  substCoTerm subt subc (MatchVar cs) = MatchVar $ ?maps (subst (keepS subt) (wkRC subc)) cs
 
 public export
 subst1 : {g, d : Ctx} -> {a : Ty} -> Cmd (a::g) d -> Value g a d -> Cmd g d
@@ -138,4 +147,4 @@ biSubst :  {g, d : Ctx} -> {a, b : Ty} -> Cmd (a::g) (b::d) -> Value g a d -> Co
 public export
 subCmd : {g, d : Ctx} -> {b : Ty} 
     -> Cmd g (b :: d) -> Cmd (b :: g) d -> Cmd g d
-subCmd c1 c2 = subst idSub (ConsC (Mut c2) idCoSub ) c1
+subCmd c1 c2 = subst idSub (ConsC (Mut c2) idCoSub) c1
