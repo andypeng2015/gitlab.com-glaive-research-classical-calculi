@@ -8,6 +8,8 @@ import ExpSubst.Polymorphic.CBV.Pipeline.StructureCtx
 import Data.List.Elem 
 import Decidable.Equality
 import Ctxs.Ctx1 
+import Data.Vect 
+import Data.Vect.Quantifiers
 
 %hide Data.List1.infixr.(:::)
  
@@ -40,6 +42,10 @@ checkTy (Exists s x) a b = do
   x' <- checkTy x (s::a) b 
   pure (Exists s x')
 
+toScope : Vect n (Ty a b) -> (ns : Vect n String) -> All (Scope (Ty a b)) ns 
+toScope [] [] = [] 
+toScope (x :: xs) (y :: ys) = InScope x y :: toScope xs ys 
+
 mutual 
   public export
   checkCmd : Raw.Cmd -> (a, b : Ctx) -> (g : Ctx a) -> (d : Ctx b) -> Either String (Cmd g d)
@@ -58,8 +64,6 @@ mutual
     v2' <- checkValue v2 a b g d 
     c' <- checkCmd c a b (s1::s2::g) d
     pure (Let c' (env2 v1' v2'))
-
---    pure (Let s ty' v' c') 
 --  checkCmd (LetRec (s, ty) v c) a b g d =  do 
 --    ty' <- checkTy ty a b 
 --    v' <- checkValue v a b (s::g) d 
@@ -80,10 +84,10 @@ mutual
   checkValue (Var x) a b g d  = case isElem1 x g of 
     (Just prf) => Right $ Var prf
     Nothing => Left $ "Variable " ++ x ++ " not found in " ++ show g
-  checkValue (Pair x y) a b g d = do 
-    x' <- checkValue x a b g d  
-    y' <- checkValue y a b g d 
-    pure (Pair x' y') 
+  checkValue (Pairs ps) a b g d = do 
+    x' <- traverse (\p => checkValue p a b g d) ps
+    pure (Pairs $ fromList x') 
+
   checkValue (Inl x)          a b g d = do 
     x' <- checkValue x a b g d 
     pure (Inl x')
@@ -118,12 +122,15 @@ mutual
     ty' <- checkTy ty a b 
     c' <- checkCmd c a b (s :: g) d 
     pure (Mut s ty' c')
-  checkCoTerm (Split ((x, a') :: (y, b') :: xs) z) a b g d = do 
-    x' <- checkTy a' a b 
-    y' <- checkTy b' a b 
-    z' <- checkCmd z a b (x :: y :: g) d
-    pure (Split x y x' y' z')
-  checkCoTerm (Split _ _) a b g d = Left "Only 2-ary tensors are implemented atm" 
+  checkCoTerm (Split scs c) a b g d = 
+    let 
+      vect = fromList scs
+      tys = map snd vect in 
+    do 
+    tr <- traverse (\t => checkTy t a b) tys
+    z' <- checkCmd c a b (addV (map fst vect) g) d
+    pure (MatchNPair (toScope tr (map fst vect)) z') 
+
   checkCoTerm (Case ((x, a', ca) :: (y, b', cb) :: xs)) a b g d = do 
     x' <- checkTy a' a b 
     y' <- checkTy b' a b 

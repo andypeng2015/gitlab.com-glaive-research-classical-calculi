@@ -63,10 +63,10 @@ inr = do
   v <- value 
   pure (Inr v)
 
-expr : Rule True Value
-expr = buildExpressionParser [
-  [ Infix (Pair <$ is TTen) AssocLeft
-  ]]  (assert_total $ value)
+pairs : Rule True Value 
+pairs = do 
+  x <- parensExpr $ sepBy1 (is TTen) value
+  pure (Pairs $ forget x)
 
 triv : Rule True Value 
 triv = do 
@@ -114,6 +114,7 @@ matchSum = do
   cmds <- many bindCmd
   pure (Case cmds)
 
+-- TODO: allow for 0 tensor inputs
 matchTen : Rule True CoTerm
 matchTen = do 
   is TSplit
@@ -146,7 +147,7 @@ cmd = cut
 value = var
     <|> inl 
     <|> inr 
-    <|> parensExpr expr 
+    <|> pairs 
     <|> triv 
     <|> inMu
 --    <|> lam 

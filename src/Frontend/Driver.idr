@@ -62,7 +62,7 @@ runCompiler input
     (tree     := mapFst ParsingPhase      (parseLambda tokens)) |>>>
     (struct   := mapFst StructurePhase    (pure $ toStruct tree )) |>>>
     (scoped   := mapFst ScopingPhase      (checkCmdStruct struct)) |>>>
-    (normal   := mapFst EvaluationPhase   (pure $ stepIter scoped)) |>>>
+    (normal   := mapFst EvaluationPhase   (stepIter scoped)) |>>>
     -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
     ()
 

@@ -47,7 +47,8 @@ mutual
   public export
   data Value : Type where
     Var  : Name -> Value
-    Pair : Value -> Value -> Value
+--    Pair : Value -> Value -> Value
+    Pairs : List Value -> Value 
     Inl  : Value -> Value
     Inr  : Value -> Value
     Triv : Value 
@@ -85,15 +86,16 @@ FromString CoTerm where
   fromString s = CoVar s 
 
 mutual
-  partial public export -- TODO: Weird bug, this claims to be partial
+  public export
   Show Cmd where 
-    showPrec d (C t c) = show t ++ " =: " ++ show c
-    showPrec d (Let c x env) = "Let " ++ show env ++ " in " ++ show c 
+    showPrec d (C t c) = assert_total $ show t ++ " =: " ++ show c
+    showPrec d (Let c x env) = assert_total $ "Let " ++ show env ++ " in " ++ show c 
+    showPrec d (Let2 _ _ _ _ _) = "show for let2 not implemented"
 
-  partial public export
+  public export
   Show Term where 
     showPrec d (Val x) = show x 
-    showPrec d (Mu (s, ty) x) = "μ " ++ s ++ " : " ++ show ty ++ " " ++ show x 
+    showPrec d (Mu (s, ty) x) = assert_total $ "μ " ++ s ++ " : " ++ show ty ++ " " ++ show x 
 
   public export
   Show Value where 
@@ -104,9 +106,10 @@ mutual
     showPrec d (Pack a x) = ?w_4 
     showPrec d (Lam a b x) = ?xx --show x  
     showPrec d Triv = "Triv"
-    showPrec d (Pair x y) = show x ++ " * "  ++ show y
+--    showPrec d (Pair x y) = show x ++ " * "  ++ show y
+    showPrec d (Pairs ps) = assert_total $ unlines $ map show ps 
 
-  partial public export
+  public export
   Show CoTerm where 
     showPrec d (CoVar s) = s 
     showPrec d (Case cmds) = "case " ++ (unlines $ map show cmds) 

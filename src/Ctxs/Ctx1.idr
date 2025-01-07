@@ -1,8 +1,11 @@
 module Ctxs.Ctx1 
 import Decidable.Equality
+import Data.Vect 
 
 import Ctxs.SubList
 %hide Data.List1.infixr.(:::)
+
+infixr 5 ++!
 
 export infixr 8 :::
 public export
@@ -10,6 +13,22 @@ data Ctx1 : {b: Type} -> (a : Type) -> List b -> Type where
   Nil : Ctx1 a []
   (::) : a -> Ctx1 a g -> Ctx1 a g 
   (:::) : (k : b) -> Ctx1 a g -> Ctx1 a (k :: g)
+
+public export
+(++) : Ctx1 a ns -> Ctx1 a ns -> Ctx1 a ns 
+(++) [] c2 = c2 
+(++) (x :: y) c2 = x :: y ++ c2 
+(++) (k ::: x) c2 = k ::: x ++ c2 
+
+public export
+(++!) : List a -> Ctx1 a ns -> Ctx1 a ns 
+(++!) [] ctx = ctx 
+(++!) (x :: xs) ctx = x :: xs ++! ctx 
+
+public export
+addV : Vect ns String -> Ctx1 String n -> Ctx1 String n
+addV [] x = x
+addV (y :: xs) x = y :: addV xs x 
 
 export partial
 (Show a, Show b) => Show (Ctx1 {b} a bs) where 

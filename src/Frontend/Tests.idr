@@ -79,7 +79,7 @@ swapTen : (x : a * b) :- (o : b * a)
 -- TODO: needs identifiers, we want to use swapTen rather than copy-paste it
 letTen : Raw 
 letTen = """
-id : :- (o : x)  
+testTen : :- (o : x)  
   let (x : (1 + 1) * 1) = (Left () * ()) in 
     (x =: split
       (l : (1 + 1) , r : 1)

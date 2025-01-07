@@ -24,16 +24,16 @@ iter2 f x = case f x of
 
 public export
 data Run2 : Type -> Type -> Type where 
-  Ok2    : a -> Run2 a b 
-  Done   : b -> Run2 a b 
+  Err    : a -> Run2 a b 
+  Ok2    : b -> Run2 a b 
   Stop2  : Run2 a b  
 
 public export
-iter3 : (a -> Run2 a b) -> a -> Either a b 
+iter3 : (b -> Run2 a b) -> b -> Either a b 
 iter3 f x = case f x of 
+  Err a => Left a
+  Stop2 => Right x
   Ok2 a => iter3 f a
-  Done b => Right b
-  Stop2 => Left x
 
 
 -- example of a function computed with iteration
