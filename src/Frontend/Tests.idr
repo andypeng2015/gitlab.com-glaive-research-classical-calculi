@@ -102,6 +102,7 @@ snd : (i : a * b) :- (o : a)
       r =: o
 """
 
+-- TODO: "CoVariable taht not found" - why does it reverse the name of `that`?
 sumOut : Raw 
 sumOut = """
 sumOut : (s : a + b) :- (this : a), (that : b)
@@ -119,8 +120,113 @@ swapSum : (sum : a + b) :- (o : b + a)
     (l : a)
       Right l =: o
     (r : b)
-      Left l =: o
+      Left r =: o
 """
+
+-- | TODO: test below
+
+-- TODO: needs named constructors
+not : Raw 
+not = """
+not : (i : 1 + 1) :- (i : 1 + 1)
+  i =: case 
+    (false : 1)
+      Right () =: i 
+    (true : 1)  
+      Left () =: i 
+"""
+-- TODO: (a, b : 1 + 1)
+and : Raw 
+and = """
+and : (a : 1 + 1), (b : 1 + 1) :- (o : 1 + 1)
+  a := case 
+    (false : 1) => 
+      False := o 
+    (true : 1) =>
+      b := case 
+        (false : 1) =>
+          False := o 
+        (true : 1) =>
+          True := o 
+"""
+{-
+
+or : Raw 
+or = """
+or : (a : 1 + 1), (b : 1 + 1) :- (o : 1 + 1)
+  a := case 
+    (false : 1) => 
+      b := case 
+        (false : 1) =>
+          False := o 
+        (true : 1) =>
+          True := o 
+    (true : 1) =>
+      True := o 
+"""
+
+-- TODO: use an existential for Eq
+eqBool : Raw 
+eqBool = """
+eqBool : (a : 1 + 1), (b : 1 + 1) :- (o : 1 + 1)
+  a := case 
+    (false : 1) => 
+      b := case 
+        (false : 1) =>
+          True := o 
+        (true : 1) =>
+          False := o 
+    (true : 1) =>
+      b := case 
+        (false : 1) =>
+          False := o 
+        (true : 1) =>
+          True := o 
+"""
+
+ordBool : Raw 
+ordBool = """ 
+ordBool : (a : 1 + 1), (b : 1 + 1) :- (ord : Ord)
+
+"""
+
+ifte : Raw 
+ifte = """
+ifte : (if : 1 + 1), (then : a), (else : a) :- (out: a)
+  if := case 
+    (false : 1) =>
+      then := out 
+    (true : 1) =>
+      else := out
+"""
+
+ifte' : Raw 
+ifte' = """
+ifte : (if : Bool), (then : a), (else : b) :- (outa: a), (outb : b)
+  if =: case 
+    (false : 1) =>
+      then =: outa 
+    (true : 1) =>
+      else =: outb
+"""
+
+maybe : Raw 
+maybe = """
+maybe : (default : b), (f : a ~> b), (m : Maybe a) :- (out : b) 
+  m =: case 
+    (nothing : 1) =>
+      default =: out
+    (just : a)
+      f =: app just out
+"""
+
+isJust : Raw 
+isJust = """
+isJust : (m : Maybe a) :- (b : 1 + 1)
+
+"""
+
+
 
 -- | Nonsense tests for parsing
 muCmd : Raw 

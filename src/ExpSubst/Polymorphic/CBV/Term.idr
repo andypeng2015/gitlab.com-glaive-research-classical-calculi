@@ -107,7 +107,7 @@ mutual
   partial public export
   Show (CoTerm g d) where 
     showPrec d (CoVar {s} x) = s 
-    showPrec d (Case sx sy x y z w) = ?xl2_1
+    showPrec d (Case sx sy x y z w) = "case " ++ show x ++ " " ++ show y ++ " " ++ show z ++ " " ++ show w
     showPrec d (Out sf f x) = ?xl2_2
     showPrec d (Unpack sf k f x) = ?xl2_3
     showPrec d (Mut sa a x) = ?xl2_4

@@ -124,16 +124,13 @@ mutual
     z' <- checkCmd z a b (x :: y :: g) d
     pure (Split x y x' y' z')
   checkCoTerm (Split _ _) a b g d = Left "Only 2-ary tensors are implemented atm" 
-  checkCoTerm (Case cmds) a b g d = do ?xxx 
+  checkCoTerm (Case ((x, a', ca) :: (y, b', cb) :: xs)) a b g d = do 
+    x' <- checkTy a' a b 
+    y' <- checkTy b' a b 
+    z' <- checkCmd ca a b (x :: g) d
+    w' <- checkCmd cb a b (y :: g) d
+    pure (Case x y x' y' z' w')
   checkCoTerm (Case _) a b g d = Left "Only 2-ary sums are implemented atm" 
-   
---  checkCoTerm (Split (x, a') (y, b') z) a b g d = do 
---  checkCoTerm (Case (x, a') (y, b') z w) a b g d = do 
---    x' <- checkTy a' a b 
---    y' <- checkTy b' a b 
---    z' <- checkCmd z a b (x :: g) d
---    w' <- checkCmd w a b (y :: g) d
---    pure (Case x y x' y' z' w')
   checkCoTerm (AppC x y) a b g d = do 
     z' <- checkValue x a b g d
     w' <- checkCoTerm y a b g d
