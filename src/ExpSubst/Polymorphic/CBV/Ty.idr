@@ -12,6 +12,8 @@ public export
 Ctx : Type 
 Ctx = List Name 
 
+-- TODO: replace One by NTen []
+
 mutual
   public export
   data Ty : Ctx -> Ctx -> Type where 
@@ -21,9 +23,8 @@ mutual
     One  : Ty g d
     (~>) : Ty g d -> Ty g d -> Ty g d
     (+)  : Ty g d -> Ty g d -> Ty g d
-    Ten  : Ty g d -> Ty g d -> Ty g d
     NTen : Vect n (Ty g d) -> Ty g d 
-
+    Variant : List (String, Ty g d) -> Ty g d 
     Fix : (s : Name) -> Ty (s::g) d -> Ty g d
     Exists : (s : Name) -> Ty (s::g) d -> Ty g d
 
@@ -44,8 +45,14 @@ mutual
   data BiEnv : (g, g', d, d' : Ctx) -> Type where
     Env : IsSubList gr g' -> IsSubList dl d' -> Sub g g' dl -> Stk gr d d' -> BiEnv g g' d d' 
 
+public export
+showVect : Show a => Vect n a -> String 
+showVect Nil = ""
+showVect [a] = show a 
+showVect (a::as) = show a ++ " * " ++ showVect as 
+
 mutual
-  partial public export
+  public export
   Show (Ty g d) where 
     showPrec d (TVar {s} x) = s 
     showPrec d (TCoVar {s} x) = s 
@@ -53,11 +60,11 @@ mutual
     showPrec d One = "1" 
     showPrec d (x ~> y) = showPrec d x ++ " ~> " ++ showPrec d y 
     showPrec d (x + y) = showPrec d x ++ " + " ++ showPrec d y  
-    showPrec d (Ten x y) = showPrec d x ++ " * " ++ showPrec d y  
     showPrec d (Fix s x) = "Mu " ++ s ++ " . " ++ showPrec d x 
     showPrec d (Exists s x) = "∃ " ++ s ++ " . " ++ showPrec d x 
     showPrec d (Bind c env) = "Let " ++ show env ++ " in " ++ showPrec d c  
-    showPrec d (NTen tens) = "n-ten " ++ (?mapV  tens)
+    showPrec d (NTen tens) = assert_total $ showVect tens
+    showPrec d (Variant vars) = ?showPrec_missing_case_1
 
   Show (BiEnv a a' b b') where 
     showPrec d env = "Env"
@@ -110,11 +117,11 @@ mutual
   bind env One = One
   bind env (x ~> y) = bind env x ~> bind env y 
   bind env (x + y) = bind env x + bind env y 
-  bind env (Ten x y) = bind env x `Ten` bind env y 
   bind env (Fix s x) = Fix s $ bind (extl env) x 
   bind env (Exists s x) =  Exists s $ bind (extl env) x
   bind env (Bind t f) = bind (kl f env) t
-  bind env (NTen tens) = ?bind_missing_case_1
+  bind env (NTen tens) = NTen $ map (bind env) tens
+  bind env (Variant vars) = Variant $ map (map $ bind env) vars
 
 idSub : (g : Ctx) -> Sub g g d 
 idSub [] = absurd

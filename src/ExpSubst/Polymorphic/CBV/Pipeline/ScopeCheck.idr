@@ -27,14 +27,13 @@ checkTy (x ~> y) a b = do
   x' <- checkTy x a b 
   y' <- checkTy y a b 
   pure (x' ~> y')
-checkTy (x + y) a b = do 
-  x' <- checkTy x a b 
-  y' <- checkTy y a b 
-  pure (x' + y')
-checkTy (Ten x y) a b = do 
-  x' <- checkTy x a b 
-  y' <- checkTy y a b 
-  pure (x' `Ten` y')
+checkTy (Variant xs) a b = do 
+  --x' <- checkTy x a b 
+  
+  pure (Variant ?xxx)
+checkTy (NTen ns) a b = do 
+  ns' <- traverse (\x => checkTy x a b) ns
+  pure (NTen (fromList ns'))
 checkTy (Fix s x) a b = do 
   x' <- checkTy x (s::a) b 
   pure (Fix s x')
@@ -88,12 +87,9 @@ mutual
     x' <- traverse (\p => checkValue p a b g d) ps
     pure (Pairs $ fromList x') 
 
-  checkValue (Inl x)          a b g d = do 
-    x' <- checkValue x a b g d 
-    pure (Inl x')
-  checkValue (Inr x)          a b g d = do 
-    x' <- checkValue x a b g d 
-    pure (Inr x')
+  checkValue (Inj el v)          a b g d = do 
+    x' <- checkValue v a b g d 
+    pure (Inj el x')
   checkValue Triv             a b g d = Right Triv
   checkValue (In x)           a b g d = do 
     x' <- checkValue x a b g d 
@@ -130,14 +126,24 @@ mutual
     tr <- traverse (\t => checkTy t a b) tys
     z' <- checkCmd c a b (addV (map fst vect) g) d
     pure (MatchNPair (toScope tr (map fst vect)) z') 
+  checkCoTerm (Case cs) a b g d = do 
+    (ls ** vs ** cs') <- toCases cs
+    pure (MatchCase cs') where 
+      toCases : List (String, (Ty, Cmd)) -> Either String (ls ** vs ** Cases g ls vs d)
+      toCases [] = Right ([] ** [] ** None)
+      toCases ((n, ty, c) :: xs) = do
+        ty' <- checkTy ty a b 
+        c' <- checkCmd c a b (n :: g) d 
+        (ls ** vs ** cs') <- toCases xs
+        pure (n::ls ** n :: vs ** Extend {var=n} n ty' c' cs')
 
-  checkCoTerm (Case ((x, a', ca) :: (y, b', cb) :: xs)) a b g d = do 
-    x' <- checkTy a' a b 
-    y' <- checkTy b' a b 
-    z' <- checkCmd ca a b (x :: g) d
-    w' <- checkCmd cb a b (y :: g) d
-    pure (Case x y x' y' z' w')
-  checkCoTerm (Case _) a b g d = Left "Only 2-ary sums are implemented atm" 
+--  checkCoTerm (Case ((x, a', ca) :: (y, b', cb) :: xs)) a b g d = do 
+--    x' <- checkTy a' a b 
+--    y' <- checkTy b' a b 
+--    z' <- checkCmd ca a b (x :: g) d
+--    w' <- checkCmd cb a b (y :: g) d
+--    pure (Case x y x' y' z' w')
+--  checkCoTerm (Case _) a b g d = Left "Only 2-ary sums are implemented atm" 
   checkCoTerm (AppC x y) a b g d = do 
     z' <- checkValue x a b g d
     w' <- checkCoTerm y a b g d

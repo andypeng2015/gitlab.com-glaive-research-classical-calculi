@@ -27,8 +27,8 @@ inferCtx (TCoVar str) = [str]
 inferCtx Zero = []
 inferCtx One = []
 inferCtx (x ~> y) = nub $ inferCtx x ++ inferCtx y
-inferCtx (x + y) = nub $ inferCtx x ++ inferCtx y
-inferCtx (Ten x y) = nub $ inferCtx x ++ inferCtx y
+inferCtx (Variant y) = nub $ join $ map inferCtx (map snd y)
+inferCtx (NTen ns) = nub $ join $ map inferCtx ns
 inferCtx (Fix str x) = delete str $ nub $ inferCtx x
 inferCtx (Exists str x) = delete str $ nub $ inferCtx x
 

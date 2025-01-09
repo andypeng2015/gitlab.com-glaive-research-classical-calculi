@@ -55,26 +55,38 @@ mutual
     v <- variable
     pure (TCoVar v)
 
+  tens : Bool -> Rule True Ty 
+  tens v = do 
+    ts <- parensExpr $ sepBy1 (is TTen) (assert_total $ term v)
+    pure (NTen (forget ts))
+
+  sums : Bool -> Rule True Ty 
+  sums v = do 
+    ts <- parensExpr $ sepBy1 (is TPlus) (assert_total $ term v)
+    pure (Variant (map (\a => ("t", a)) (forget ts)))
+
   term : Bool -> Rule True Ty
   term vs =
         varOrCoVar vs
     <|> oneTy
     <|> zeroTy
-    <|> parensExpr (expr vs)
+    <|> tens vs
+    <|> sums vs
+--    <|> parensExpr (expr vs)
 
   expr : Bool -> Rule True Ty
   expr vs = buildExpressionParser [
-    [ Infix (Ten <$ is TTen) AssocLeft
-    ],
-    [ Infix ((+) <$ is TPlus) AssocLeft
-    ],
+--    [ Infix (Ten <$ is TTen) AssocLeft
+--    ],
+--    [ Infix ((+) <$ is TPlus) AssocLeft
+--    ],
     [ Infix ((~>) <$ is TFun) AssocLeft
     ]
   ] (assert_total $ term vs)
 
   public export
   topExpr : Bool -> Rule True Ty
-  topExpr vs = assert_total $ expr vs
+  topExpr vs = assert_total $ term vs
     <|> assert_total (parseMu vs)
     <|> assert_total (parseExists vs)
 

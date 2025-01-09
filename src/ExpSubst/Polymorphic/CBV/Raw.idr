@@ -13,8 +13,8 @@ data Ty : Type where
   Zero : Ty
   One  : Ty
   (~>) : Ty -> Ty -> Ty
-  (+)  : Ty -> Ty -> Ty
-  Ten  : Ty -> Ty -> Ty
+  Variant : List (Name, Ty) -> Ty
+  NTen  : List Ty -> Ty
   Fix : Name -> Ty -> Ty
   Exists : Name -> Ty -> Ty
 --  Bind : Ty g d -> BiEnv g g' d d' -> Ty g' d'
@@ -26,8 +26,8 @@ Show Ty where
   showPrec d Zero = "0" 
   showPrec d One = "1" 
   showPrec d (x ~> y) = showPrec d x ++ " ~> " ++ showPrec d y 
-  showPrec d (x + y) = showPrec d x ++ " + " ++ showPrec d y  
-  showPrec d (Ten x y) = showPrec d x ++ " * " ++ showPrec d y  
+  showPrec d (Variant vs) = "show variant"  
+  showPrec d (NTen ns) = "show list"   
   showPrec d (Fix s x) = "Mu " ++ s ++ " . " ++ showPrec d x 
   showPrec d (Exists s x) = "∃ " ++ s ++ " . " ++ showPrec d x 
 
@@ -47,10 +47,8 @@ mutual
   public export
   data Value : Type where
     Var  : Name -> Value
---    Pair : Value -> Value -> Value
     Pairs : List Value -> Value 
-    Inl  : Value -> Value
-    Inr  : Value -> Value
+    Inj  : String -> Value -> Value
     Triv : Value 
     In   : Value -> Value
     Lam  : (Name, Ty) -> (Name, Ty)
@@ -100,8 +98,7 @@ mutual
   public export
   Show Value where 
     showPrec d (Var s) = s 
-    showPrec d (Inl x) = "Left " ++ show x  
-    showPrec d (Inr x) = "Right " ++ show x 
+    showPrec d (Inj s x) = s ++ " " ++ show x  
     showPrec d (In x) = show x 
     showPrec d (Pack a x) = ?w_4 
     showPrec d (Lam a b x) = ?xx --show x  

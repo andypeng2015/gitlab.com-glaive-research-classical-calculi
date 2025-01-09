@@ -38,8 +38,6 @@ mutual
   public export
   data Value : Ctx n -> Ctx m -> Type where
     Var : {s : String} -> Elem1 {ks} s g -> Value {n=ks} g d
-    Inl : Value g d -> Value g d
-    Inr : Value g d -> Value g d
     In  : Value g d -> Value g d
     Pack  : (a : Ty n m) 
       -> Value {n, m} g d -> Value {n, m} g d
@@ -47,21 +45,12 @@ mutual
     Triv : Value g d
     Pairs : {n : Nat} -> Vect n (Value g d) -> Value g d
     Rec : Value (a::g) d -> Value g d 
+    Inj : (s : Name) -> Value g d -> Value g d
+--    Inj : {s : Name} -> {ls : List Name} -> Elem s ls -> Value g d -> Value g d
 
-
---    Ins : {ty : Ty} -> Elem ty tys -> Value g ty d -> Value g (NSum tys) d
-
---    FixV : (a : Ty n m) -> Cmd n (S g) m (S d) -> Value g d
---  Tag : (label : String)
---     -> (value : Razor g      ty)
---     -> (prf   : Elem (label, ty)   kvs)
---              -> Razor g (TyVariant kvs)
-
--- Example 7.7 induction for Nat: www.cs.ru.nl/~herman/PUBS/RecTypes_ext.pdf
   public export
   data CoTerm : Ctx n -> Ctx m -> Type where
     CoVar : {s : String} -> Elem1 {ks} s d -> CoTerm {m=ks} g d
-    Case  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n, m}  (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
     Unpack : (sf, k : String) -> (f : Ty (k :: n) m) -> Cmd {n=k::n, m} (sf :: k ::: g) d -> CoTerm {n} g d
     Mut   : (sa : String) -> (a : Ty n m) -> Cmd {n, m} (sa :: g) d -> CoTerm g d
     AppC  : Value g d -> CoTerm g d -> CoTerm g d
@@ -69,14 +58,10 @@ mutual
     Out   : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n, m} (sf :: g) d -> CoTerm g d
     Iter  : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n, m} (sf :: g) d -> CoTerm g d 
     MatchNPair : {ns : Nat} -> {tys : Vect ns String} -> All (Scope (Ty n m)) tys -> Cmd {n, m} (addV tys g) d -> CoTerm {n, m} g d 
-
---  Iter  : Cmd ((subst1t f b) :: g) d -> CoTerm g (Fix f) d 
---  Figure 3.2: iteration https://repository.ubn.ru.nl/bitstream/handle/2066/190323/190323.pdf
-
--- Figure 4: system T with iteration: https://par.nsf.gov/servlets/purl/10173477
-
---    MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d 
---    MatchCase : All (\ty => Cmd (ty::g) d) tys -> CoTerm g (NSum tys) d
+--    Case  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n, m} (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
+    MatchCase : {ls, vs : List Name} -> Cases {n, m} g ls vs d -> CoTerm {n, m} g d
+    -- ^ sx : x, sy : y are bound variables, they are not the cases 
+    -- I also need to introduce a list of labels, somehow
 
   0 Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx a -> Ctx a' -> Ctx c -> Type 
   Sub2 s g g' d = {s : String} -> Elem1 s g -> Value g' d
@@ -84,19 +69,23 @@ mutual
   0 Stk2 : {a, b, b' : Ctx} -> Stk a b b' -> Ctx a -> Ctx b -> Ctx b' -> Type 
   Stk2 s g d d' = {s : String} -> Elem1 s d -> CoTerm g d'
 
+  public export
   data BiEnv2 : BiEnv a a' b b' -> Ctx a -> Ctx a' -> Ctx b -> Ctx b' -> Type where 
     Env2 : {al : Ctx} -> {gr : Ctx al} -> {suba : IsSubList al a'} -> {subb : IsSubList br b'} -> {env : Sub a a' br} 
       -> {stk : Stk al b b'} 
       -> IsSubCtx1 suba gr g' -> IsSubCtx1 subb dl d' -> Sub2 env g g' dl -> Stk2 stk gr d d' 
       -> BiEnv2 (Env suba subb env stk) g g' d d' 
 
+  public export
+  data Cases : Ctx n -> (labels, vars : List String) -> Ctx m -> Type where
+    None : Cases g [] [] d
+    Extend : {var : Name} -> (label : Name) -> Ty n m -> (branch : Cmd (var::g) d)
+         ->  (rest  : Cases  g ls vs d)
+         ->  Cases {n, m} g (label :: ls) (var :: vars) d
+--         -> Cases    g ((label, ty) :: kvs) d
+
 -- Note: Val, Inl are not displayed. 
 -- TODO: Need a different Show instance for debugging
-
-showVect : Show a => Vect n a -> String 
-showVect Nil = ""
-showVect [a] = show a 
-showVect (a::as) = show a ++ " * " ++ showVect as 
 
 mutual
   public export 
@@ -112,8 +101,7 @@ mutual
   public export
   Show (Value g d) where 
     showPrec d (Var {s} x) = s 
-    showPrec d (Inl x) = "Left " ++ show x  
-    showPrec d (Inr x) = "Right " ++ show x 
+    showPrec d (Inj s x) = s ++ " " ++ show x 
     showPrec d (In x) = show x  
     showPrec d (Pack a x) = "pack" 
     showPrec d (Lam sa sb a b x) = "Lam" --show x  
@@ -124,7 +112,8 @@ mutual
   public export
   Show (CoTerm g d) where 
     showPrec d (CoVar {s} x) = s 
-    showPrec d (Case sx sy x y z w) = assert_total $  "case " ++ show x ++ " " ++ show y ++ " " ++ show z ++ " " ++ show w
+    showPrec d (MatchCase cs) = ?w0
+--    showPrec d (Case sx sy x y z w) = assert_total $  "case " ++ show x ++ " " ++ show y ++ " " ++ show z ++ " " ++ show w
     showPrec d (Out sf f x) = "out "
     showPrec d (Unpack sf k f x) = "Unpack "
     showPrec d (Mut sa a x) = "Mut "
@@ -186,8 +175,7 @@ mutual
 
   bindValue :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Value g d -> Value g' d'
   bindValue (Env2 subg subd f f1) (Var x) = believe_me $ f x -- TODO: terrible hack
-  bindValue {env} env2 (Inl x)    = Inl $ bindValue env2 x 
-  bindValue {env} env2 (Inr x)    = Inr $ bindValue env2 x 
+  bindValue {env} env2 (Inj el x) = Inj el $ bindValue env2 x 
   bindValue {env} env2 (Lam sa sb tya tyb x) = Lam sa sb (bind env tya) (bind env tyb) $ bind2 (extl2 $ extr2 env2) x 
   bindValue {env} env2 (In x) = In $ bindValue env2 x 
   bindValue {env} env2 Triv = Triv
@@ -197,7 +185,12 @@ mutual
 
   bindCoTerm :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> CoTerm g d -> CoTerm g' d'
   bindCoTerm (Env2 subg subd f f1) (CoVar x) = believe_me $ f1 x -- TODO: terrible hack
-  bindCoTerm {env} env2 (Case sx sy x y z w) = Case sx sy (bind env x) (bind env y) (bind2 (extl2 env2) z) (bind2 (extl2 env2) w)
+--  bindCoTerm {env} env2 (Case sx sy x y z w) = Case sx sy (bind env x) (bind env y) (bind2 (extl2 env2) z) (bind2 (extl2 env2) w)
+  bindCoTerm {env} env2 (MatchCase cs) = MatchCase $ mapCases cs
+    where 
+      mapCases : Cases g ls vs d -> Cases g' ls vs d' 
+      mapCases None = None
+      mapCases (Extend label x branch rest) = Extend label (bind env x) (bind2 (extl2 env2) branch) (mapCases rest)
   bindCoTerm {env} env2 (Out sf f x) = Out sf (bind (extl env) f) (bind2 (extl2 env2) x) 
   bindCoTerm {env} env2 (Unpack sf sk f x) = Unpack sf sk (bind (extl env) f) $ bind2 (extl2 $ extlk env2) x
   bindCoTerm {env} env2 (Mut s a x)      = Mut s (bind env a) $ bind2 (extl2 env2) x
@@ -205,6 +198,8 @@ mutual
   bindCoTerm {env} env2 Empty          = Empty
   bindCoTerm {env} env2 (Iter sf f x)  = Iter sf (bind (extl env) f) (bind2 (extl2 env2) x) 
   bindCoTerm {env} env2 (MatchNPair scs c) = MatchNPair (mapProperty (mapScope $ bind env) scs) (bind2 (extN env2) c)
+
+--  mapCases : (Ty a b -> Ty a' b') -> (Cmd (x::g) d -> Cmd (x::g') d') -> Cases g ls vs d -> Cases g' ls vs d'
 
 public export
 idEnv2 : {a : Ctx} -> {g : Ctx a} -> BiEnv2 IdEnv g g d d
@@ -266,6 +261,10 @@ trans : {tys : Vect ns Name} -> Vect ns (Value g d) -> All (Scope (Ty a m)) tys 
 trans [] [] = [] 
 trans (v :: xs) ((InScope t n) :: z) = InScope v n :: trans xs z 
 
+findElem : Elem s ls -> Cases g ls vs d -> (a ** Cmd (a :: g) d)
+findElem Here (Extend {var} s x branch rest) = (var ** branch) 
+findElem (There x) (Extend y yx branch rest) = findElem x rest 
+
 public export
 reduce : {a, b : Ctx} -> {g : Ctx a} -> {d : Ctx b} -> Cmd g d -> Run2 String (Cmd g d)
 reduce (Let c env2)                      = Ok2 $ bind2 env2 c  
@@ -274,8 +273,10 @@ reduce (C (Mu _ _ c) e)                    = Ok2 $ Let c (coenv1 e)
 reduce (C (Val v) (Mut _  _ c))            = Ok2 $ Let c (env1 v)
 reduce (C (Val (Pack a v)) (Unpack _ _ f c)) = Ok2 $ Let c (envTy a v) 
 reduce (C (Val (Lam _ _ a b c)) (AppC t e))  = Ok2 $ Let c (bienv t e) 
-reduce (C (Val (Inl v)) (Case _ _ _ _ l _))  = Ok2 $ Let l (env1 v)
-reduce (C (Val (Inr v)) (Case _ _ _ _ _ r))  = Ok2 $ Let r (env1 v)
+--reduce (C (Val (Inj prf v)) (Case _ _ _ _ l _))  = Ok2 $ Let l (env1 v)
+reduce (C (Val (Inj s v)) (MatchCase {ls} c)) = case isElem s ls of 
+  (No con) => Err $ "Case value " ++ s ++ " not found"
+  (Yes prf) => let (var ** cmd) = findElem prf c in Ok2 $ Let cmd (env1 v)  
 reduce (C (Val (Pairs {n} ps)) (MatchNPair {ns} scs c)) with (decEq ns n)
   reduce (C (Val (Pairs {n = ns} ps)) (MatchNPair {ns} scs c)) | (Yes Refl) = Ok2 $ Let c (envN $ trans ps scs)
   reduce (C (Val (Pairs {n} ps)) (MatchNPair scs c)) | (No contra) = Err "tensor case mismatch " 

@@ -51,17 +51,11 @@ var = do
   v <- variable 
   pure (Var v)
   
-inl : Rule True Value 
-inl = do 
-  is TLeft 
+inj : Rule True Value 
+inj = do 
+  label <- variable 
   v <- value 
-  pure (Inl v)
-
-inr : Rule True Value 
-inr = do 
-  is TRight 
-  v <- value 
-  pure (Inr v)
+  pure (Inj label v)
 
 pairs : Rule True Value 
 pairs = do 
@@ -145,8 +139,7 @@ cmd = cut
 --  <|> letRec
 
 value = var
-    <|> inl 
-    <|> inr 
+    <|> inj 
     <|> pairs 
     <|> triv 
     <|> inMu

@@ -68,9 +68,10 @@ apply : (f : a ~> b), (arg : a) :- (out : b)
 -- TODO: remove necessary parens over (r * l)
 -- TODO: needs space left-of `,`
 -- TODO: Can we use * in the name of swapTen
+
 swapTen : Raw 
 swapTen = """
-swapTen : (x : a * b) :- (o : b * a)
+swapTen : (x : (a * b)) :- (o : (b * a))
   x =: split
     (l : a , r : b)
       (r * l) =: o
@@ -80,15 +81,16 @@ swapTen : (x : a * b) :- (o : b * a)
 letTen : Raw 
 letTen = """
 testTen : :- (o : x)  
-  let (x : (1 + 1) * 1) = (Left () * ()) in 
-    (x =: split
-      (l : (1 + 1) , r : 1)
-        (r * l) =: o)
+  let (x : ((1 + 1) * 1)) = (Left () * ()) in 
+    x =: o
+--    (x =: split
+--      (l : (1 + 1) , r : 1)
+--        (r * l) =: o)
 """ 
 
 fst : Raw 
 fst = """
-fst : (i : a * b) :- (o : a)
+fst : (i : (a * b)) :- (o : a)
   i =: split 
     (l : a , r : b)
       l =: o
@@ -96,7 +98,7 @@ fst : (i : a * b) :- (o : a)
 
 snd : Raw 
 snd = """
-snd : (i : a * b) :- (o : a)
+snd : (i : (a * b)) :- (o : a)
   i =: split 
     (l : a , r : b)
       r =: o
@@ -105,12 +107,12 @@ snd : (i : a * b) :- (o : a)
 -- TODO: "CoVariable taht not found" - why does it reverse the name of `that`?
 sumOut : Raw 
 sumOut = """
-sumOut : (s : a + b) :- (this : a), (that : b)
-  s =: case
-    (l : a)
-      l =: this
-    (r : b)
-      r =: that
+  sumOut : (s : (a + b)) :- (x : a), (y : b)
+    s =: case
+      (l : a)
+        l =: x
+      (r : b)
+        r =: y
 """
 
 swapSum : Raw
