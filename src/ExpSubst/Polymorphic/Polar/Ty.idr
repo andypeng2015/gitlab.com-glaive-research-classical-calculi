@@ -2,6 +2,8 @@ module ExpSubst.Polymorphic.Polar.Ty
 
 import Data.List.Elem 
 import Ctxs.SubList 
+import Data.Vect 
+import Decidable.Equality
 
 public export
 Name : Type 
@@ -12,6 +14,26 @@ data Kind : Type where
   Set : Kind 
   Op : Kind 
 --  Prod : Kind -> Kind -> Kind
+
+public export
+Uninhabited (Set = Op) where
+  uninhabited Refl impossible
+
+public export
+Uninhabited (Op = Set) where
+  uninhabited Refl impossible
+
+public export
+DecEq Kind where 
+ decEq Set Set = Yes Refl 
+ decEq Set Op = No absurd
+ decEq Op Set = No absurd
+ decEq Op Op = Yes Refl 
+ 
+public export
+data Dual : Kind -> Kind -> Type where
+  L : Dual Set Op
+  R : Dual Op Set
 
 public export
 Ctx : Type 
@@ -30,14 +52,15 @@ mutual
     TCoVar : {s : String} -> Map s k d -> Ty g k d 
     Zero   : Ty g k d
     One    : Ty g k d
-    (~>)   : Ty g k d -> Ty g k d -> Ty g k d
-    (+)    : Ty g k d -> Ty g k d -> Ty g k d
-    Ten    : Ty g k d -> Ty g k d -> Ty g k d
+    NTen : Vect n (Ty g k d) -> Ty g k d 
+    Variant : List (String, Ty g k d) -> Ty g k d     
     Mu     : (s : String) -> Ty ((s, Set) :: g) Set d -> Ty g Set d
     Nu     : (s : String) -> Ty g Op ((s, Op) :: d) -> Ty g Op d
     Exists : (s : String) -> Ty ((s, Set) :: g) k d -> Ty g Set d
     Forall : (s : String) -> Ty g k ((s, Op) :: d) -> Ty g Op d
     Bind : Ty g k d -> BiEnv g g' d d' -> Ty g' k d'
+    Not : Dual c op -> Ty g c d -> Ty g op d 
+    Shift : Dual c op -> Ty g c d -> Ty g op d 
 
   public export
   0 Sub : Ctx -> Ctx -> Ctx -> Type
@@ -97,17 +120,23 @@ mutual
   bind (Env y z f g) (TCoVar x) = believe_me $ g x -- TODO: Fix this
   bind env Zero = Zero 
   bind env One = One
-  bind env (x ~> y) = bind env x ~> bind env y 
-  bind env (x + y) = bind env x + bind env y 
-  bind env (Ten x y) = bind env x `Ten` bind env y 
+  bind env (NTen ns) = ?wh 
+  bind env (Variant vs) = ?vv
   bind env (Mu s x) = Mu s $ bind (extl env) x 
   bind env (Exists s x) = Exists s $ bind (extl env) x
   bind env (Bind t f) = bind (kl f env) t
   bind env (Forall s x) = Forall s $ bind (extr env) x
   bind env (Nu s x) = Nu s $ bind (extr env) x 
+  bind env (Not _ _) = ?bind_missing_case_1
+  bind env (Shift _ _) = ?bind_missing_case_2
 
 public export
 IdEnv : BiEnv g g d d 
 IdEnv = Env Id Id TVar TCoVar 
 
+public export
+Env1 : Ty g k d -> BiEnv ((s, k) :: g) g d d 
+Env1 t = Env Id Id (\case 
+  Here => t
+  There n => TVar n) TCoVar
 

@@ -45,7 +45,7 @@ mutual
     Env : IsSubList gr g' -> IsSubList dl d' -> Sub g g' dl -> Stk gr d d' -> BiEnv g g' d d' 
 
 mutual
-  partial public export
+  public export
   Show (Ty g d) where 
     showPrec d (TVar {s} x) = s 
     showPrec d (TCoVar {s} x) = s 
