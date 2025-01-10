@@ -7,14 +7,14 @@ import Text.Bounds
 import Text.Parse.Manual
 
 import Frontend.Tokenizer
-import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Parser
-import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Ty
-import ExpSubst.Polymorphic.CBV.Raw
+import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Parser
+import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Ty
+--import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Term
+import ExpSubst.Polymorphic.Polar.Raw
 
-import ExpSubst.Polymorphic.CBV.Term
-import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Term
-import ExpSubst.Polymorphic.CBV.Pipeline.ScopeCheck 
-import ExpSubst.Polymorphic.CBV.Pipeline.StructureCtx
+import ExpSubst.Polymorphic.Polar.Term
+--import ExpSubst.Polymorphic.Polar.Pipeline.ScopeCheck 
+--import ExpSubst.Polymorphic.Polar.Pipeline.StructureCtx
 
 import System
 
@@ -44,10 +44,10 @@ CompilerPipeline : Right.Telescope ?
 CompilerPipeline = ( _ : String) .-
                    ( _ : List Char) .-
                    ( _ : List (Bounded Token)) .-
-                   ( _ : SigCmd) .-
-                   ( s : StructSig) .-
-                   ( _ : Cmd s.ctxg s.ctxd) .-
-                   ( _ : Cmd s.ctxg s.ctxd) .-
+                   ( _ : Sig) .-
+--                   ( s : StructSig) .-
+--                   ( _ : Cmd s.ctxg s.ctxd) .-
+--                   ( _ : Cmd s.ctxg s.ctxd) .-
                    []
 [TOKENS] Show (List (Bounded Token)) where
   show x = unwords (map (show . val) x)
@@ -55,14 +55,15 @@ CompilerPipeline = ( _ : String) .-
 CompilerM : Type -> Type
 CompilerM = Either CompilerError
 
+public export
 runCompiler : ToImplM CompilerM CompilerPipeline
 runCompiler input
   = (chars    := Right (unpack input)) |>>>
     (tokens   := mapFst TokenizingPhase   (tokenise chars)) |>>>
     (tree     := mapFst ParsingPhase      (parseLambda tokens)) |>>>
-    (struct   := mapFst StructurePhase    (pure $ toStruct tree )) |>>>
-    (scoped   := mapFst ScopingPhase      (checkCmdStruct struct)) |>>>
-    (normal   := mapFst EvaluationPhase   (stepIter scoped)) |>>>
+--    (struct   := mapFst StructurePhase    (pure $ toStruct tree )) |>>>
+--    (scoped   := mapFst ScopingPhase      (checkCmdStruct struct)) |>>>
+--    (normal   := mapFst EvaluationPhase   (stepIter scoped)) |>>>
     -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
     ()
 

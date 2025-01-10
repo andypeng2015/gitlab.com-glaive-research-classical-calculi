@@ -1,8 +1,6 @@
 module Frontend.Tests
 
-import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Ty
-
-import Frontend.Driver
+import Frontend.DriverFull
 import Data.String
 
 {-
@@ -16,6 +14,21 @@ TODO:
 Raw : Type 
 Raw = String 
 
+empty : Raw 
+empty = """ 
+empty : :-
+"""
+
+ids : Raw 
+ids = """ 
+id : (i : x), (a : y) :- (o : (x * o * n))
+"""
+
+pairt : Raw 
+pairt = """
+ixtroPair : (x : a), (y : b) :- (o : (a * b))  
+
+"""
 idTest : Raw 
 idTest = """ 
 id : (i : x) :- (o : x)  
