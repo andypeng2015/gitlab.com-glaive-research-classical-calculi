@@ -1,7 +1,7 @@
 module Frontend.Driver
 
 import Data.String
-import Data.DPipeline
+import Data.Dependent.Pipeline
 import Data.List.Quantifiers
 import Text.Bounds
 import Text.Parse.Manual
@@ -13,7 +13,7 @@ import ExpSubst.Polymorphic.CBV.Raw
 
 import ExpSubst.Polymorphic.CBV.Term
 import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Term
-import ExpSubst.Polymorphic.CBV.Pipeline.ScopeCheck 
+import ExpSubst.Polymorphic.CBV.Pipeline.ScopeCheck
 import ExpSubst.Polymorphic.CBV.Pipeline.StructureCtx
 
 import System
@@ -27,7 +27,7 @@ data CompilerError
   | TypecheckingPhase String
   | ScopingPhase String
   | StructurePhase String
-  | EvaluationPhase String 
+  | EvaluationPhase String
 
 Show CompilerError where
   show (ParsingPhase str) = "parsing error: " ++ str
@@ -49,6 +49,7 @@ CompilerPipeline = ( _ : String) .-
                    ( _ : Cmd s.ctxg s.ctxd) .-
                    ( _ : Cmd s.ctxg s.ctxd) .-
                    []
+
 [TOKENS] Show (List (Bounded Token)) where
   show x = unwords (map (show . val) x)
 
@@ -71,7 +72,13 @@ parse : String -> String
 parse line =
   let ln = TOKENS
       Right (_ ** _ ** tree ** _)
-     = ToTrace' CompilerM CompilerPipeline runCompiler line
+     = RunTraceDepM CompilerM CompilerPipeline runCompiler line
      | Left err => "compiler failed with error: \{show err}"
   in show tree
 
+covering
+main : IO ()
+main = do
+  [fileName] <- getArgs
+    | _ => putStrLn "could not read argument"
+  putStrLn fileName
