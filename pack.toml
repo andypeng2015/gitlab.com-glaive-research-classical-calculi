@@ -12,6 +12,6 @@ ipkg = "test.ipkg"
 [custom.all.pipelines]
 type   = "git"
 url    = "https://gitlab.com/glaive-research/pipelines.git"
-commit = "main"
+commit = "da4f1cc9eb6651e24fe669308db705ae09f26bc1"
 ipkg   = "pipelines.ipkg"
 
