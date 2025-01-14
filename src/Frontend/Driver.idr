@@ -1,7 +1,7 @@
 module Frontend.Driver
 
 import Data.String
-import Data.Dependent.Pipeline
+import Pipeline.Dependent
 import Data.List.Quantifiers
 import Text.Bounds
 import Text.Parse.Manual
