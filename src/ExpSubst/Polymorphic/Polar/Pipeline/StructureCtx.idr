@@ -23,46 +23,45 @@ record StructSig where
   kind : Kind 
   cmd : Cmd kind 
 
-inferKind : Ty -> Kind 
-inferKind (TVar (s, k)) = k 
-inferKind (TCoVar (s, k)) = k 
-inferKind Zero = ?k1_2 
-inferKind One = ?k1_3 
-inferKind True = ?k1_4 
-inferKind False = ?k1_5 
-inferKind (Variant xs) = ?k1_6 
-inferKind (Record xs) = ?k1_7 
-inferKind (NTen xs) = ?k1_8 
-inferKind (NPar xs) = ?k1_9 
-inferKind (Mu str x) = ?k1_10 
-inferKind (Nu str x) = ?k1_11 
-inferKind (Exists str x) = ?k1_12 
-inferKind (Forall str x) = ?k1_13 
-inferKind (NotL x) = ?k1_14 
-inferKind (NotR x) = ?k1_15 
-inferKind (ShiftL x) = ?k1_16 
-inferKind (ShiftR x) = ?k1_17 
+--inferKind : Ty k -> Kind 
+--inferKind (TVar (s, k)) = k 
+--inferKind (TCoVar (s, k)) = k 
+--inferKind Zero = ?k1_2 
+--inferKind One = ?k1_3 
+--inferKind True = ?k1_4 
+--inferKind False = ?k1_5 
+--inferKind (Variant xs) = ?k1_6 
+--inferKind (Record xs) = ?k1_7 
+--inferKind (NTen xs) = ?k1_8 
+--inferKind (NPar xs) = ?k1_9 
+--inferKind (Mu str x) = ?k1_10 
+--inferKind (Nu str x) = ?k1_11 
+--inferKind (Exists str x) = ?k1_12 
+--inferKind (Forall str x) = ?k1_13 
+--inferKind (NotL x) = ?k1_14 
+--inferKind (NotR x) = ?k1_15 
+--inferKind (ShiftL x) = ?k1_16 
+--inferKind (ShiftR x) = ?k1_17 
 
 
-inferCtx : Ty -> Ctx  
-inferCtx (TVar str) = [str]
-inferCtx (TCoVar str) = [str]
+inferCtx : Ty k -> Ctx  
+inferCtx (TVar str k) = [(str, k)]
+inferCtx (TCoVar str k) = [(str, k)]
 inferCtx Zero = []
 inferCtx One = []
-inferCtx (Variant v) = ?vs --nub $ inferCtx x ++ inferCtx y
-inferCtx (NTen ns) = ?xxx --nub $ inferCtx x ++ inferCtx y
+inferCtx (NAdd v) = ?vs --nub $ inferCtx x ++ inferCtx y
+inferCtx (NMult v) = ?vsx --nub $ inferCtx x ++ inferCtx y
+--inferCtx (NTen ns) = ?xxx --nub $ inferCtx x ++ inferCtx y
 inferCtx (Mu str x) = ?ax --delete str $ nub $ inferCtx x
-inferCtx (Nu str x) = ?bx --delete str $ nub $ inferCtx x
+--inferCtx (Nu str x) = ?bx --delete str $ nub $ inferCtx x
 inferCtx (Exists str x) = ?cx -- delete str $ nub $ inferCtx x
-inferCtx (Forall str x) = ?cxx -- delete str $ nub $ inferCtx x
-inferCtx True = ?inferCtx_missing_case_1
-inferCtx False = ?inferCtx_missing_case_2
-inferCtx (Record _) = ?inferCtx_missing_case_3
-inferCtx (NPar _) = ?inferCtx_missing_case_4
-inferCtx (NotL _) = ?inferCtx_missing_case_5
-inferCtx (NotR _) = ?inferCtx_missing_case_6
-inferCtx (ShiftL _) = ?inferCtx_missing_case_7
-inferCtx (ShiftR _) = ?inferCtx_missing_case_8
+--inferCtx (Forall str x) = ?cxx -- delete str $ nub $ inferCtx x
+--inferCtx True = ?inferCtx_missing_case_1
+--inferCtx False = ?inferCtx_missing_case_2
+--inferCtx (NotL _) = ?inferCtx_missing_case_5
+--inferCtx (NotR _) = ?inferCtx_missing_case_6
+--inferCtx (ShiftL _) = ?inferCtx_missing_case_7
+--inferCtx (ShiftR _) = ?inferCtx_missing_case_8
 
 fromKinds : (ks : List a) -> (ctx ** Ctx1 {b=a} a ctx) 
 fromKinds [] = ([] ** [])
@@ -74,11 +73,10 @@ export infixr 9 +++
 (+++) [] ctx1 = ctx1 
 (+++) (x :: xs) ctx1 = x ::: (xs +++ ctx1) 
 
-fromListX : List (Name, Ty) -> (g ** Ctx1 {b=(Name, Kind)} (Name, Kind) g) 
+fromListX : {k : Kind} -> List (Name, Ty k) -> (g ** Ctx1 {b=(Name, Kind)} (Name, Kind) g) 
 fromListX [] = ([] ** []) 
 fromListX ((s, ty) :: xs) = let 
   (ctx ** ctx1) = fromListX xs 
-  k = inferKind ty 
   ctx' = inferCtx ty in
   (ctx' ++ ctx ** (s, k) :: ctx' +++ ctx1)
 

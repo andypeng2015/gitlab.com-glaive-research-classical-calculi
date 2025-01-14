@@ -56,7 +56,7 @@ mutual
   public export
   data Cmd : Kind -> Type where 
     C : Term k -> CoTerm k -> Cmd k
-    Let : (Name, Ty k) -> Value Set -> Cmd Set -> Cmd Set 
+    Let : (Name, Ty Set) -> Value Set -> Cmd Set -> Cmd Set 
     Let2 : (x, y : (Name, Ty k)) -> Value Set -> Value Set -> Cmd Set -> Cmd Set
 --    LetRec : (Name, Ty) -> Value -> Cmd -> Cmd 
 

@@ -142,22 +142,22 @@ ctx : Bool -> (k : Kind) -> Rule False (CtxTy k)
 ctx b k = sepBy (is TComma) (parensExpr (namedTy b k))
 
 public export
-signatureSet : Rule True (CtxTy Set, CtxTy Set, Kind)
+signatureSet : Rule True (k : Kind ** (CtxTy k, CtxTy k))
 signatureSet = do
   lhs <- ctx True Set
   is TTurnstile
   rhs <- ctx False Set
-  pure (lhs, rhs, Set)
+  pure (Set ** (lhs, rhs))
 
 public export
-signatureOp : Rule True (CtxTy Op, CtxTy Op, Kind)
+signatureOp : Rule True (k : Kind ** (CtxTy k, CtxTy k))
 signatureOp = do
   lhs <- ctx True Op
   is TTurnstileOp
   rhs <- ctx False Op
-  pure (lhs, rhs, Op)
+  pure (Op ** (lhs, rhs))
 
 public export
 -- TODO: this needs to be signatureSet <|> signatureOp
-signature : Rule True (CtxTy Set, CtxTy Set, Kind)
-signature = signatureSet 
+signature : Rule True (k : Kind ** (CtxTy k, CtxTy k))
+signature = signatureSet <|> signatureOp

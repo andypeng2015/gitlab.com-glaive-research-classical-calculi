@@ -20,13 +20,13 @@ import Ctxs.Ctx1
 
 public export
 SigCmd : Type
-SigCmd = (k ** (Name, CtxTy, CtxTy, Cmd k))
+SigCmd = (k ** (Name, CtxTy k, CtxTy k, Cmd k))
 
 signatureCmd : Rule True SigCmd
 signatureCmd = do
   name <- variable 
   is TColon
-  (lhs, rhs, k) <- signature 
+  (k ** (lhs, rhs)) <- signature 
   cmd <- cmd k
   pure (k ** (name, lhs, rhs, cmd))
 

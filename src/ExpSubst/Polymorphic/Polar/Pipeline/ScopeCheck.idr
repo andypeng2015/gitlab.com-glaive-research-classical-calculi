@@ -14,20 +14,20 @@ import Data.Vect.Quantifiers
 %hide Data.List1.infixr.(:::)
 
 -- by now we've checked k, so we don't need the inner one from TVar
-checkTy : (k : Kind) -> Raw.Ty -> (a, b : Ctx) -> Either String (Ty a k b)
-checkTy k (TVar (str, k1)) a b = case isElem (str, k) a of 
+checkTy : (k : Kind) -> Raw.Ty k -> (a, b : Ctx) -> Either String (Ty a k b)
+checkTy k (TVar str k) a b = case isElem (str, k) a of 
   (Yes prf) => Right $ (TVar prf) 
   (No contra) => Left $ "Type Variable " ++ str ++ " not found"
-checkTy k (TCoVar (str, k1)) a b = case isElem (str, k) b of 
+checkTy k (TCoVar str k) a b = case isElem (str, k) b of 
   (Yes prf) => Right $ TCoVar prf 
   (No contra) => Left $ "Type CoVariable " ++ str ++ " not found"
 checkTy k Zero a b = Right Zero
 checkTy k One a b = Right One
-checkTy k (Variant xs) a b = do 
+checkTy k (NAdd xs) a b = do 
 --  x' <- checkTy x a b 
 --  y' <- checkTy y a b 
   pure (Variant ?xs')
-checkTy k (NTen xs) a b = do 
+checkTy k (NMult xs) a b = do 
 --  x' <- checkTy x a b 
 --  y' <- checkTy y a b 
   pure (NTen ?xss')
@@ -37,28 +37,8 @@ checkTy Set (Mu s x) a b = do
 checkTy Set (Exists s x) a b = do 
   x' <- checkTy Set x ((s, Set)::a) b 
   pure (Exists s x')
-checkTy Set True _ _ = ?checkTy_missing_case_1
-checkTy Op True _ _ = ?checkTy_missing_case_2
-checkTy Set False _ _ = ?checkTy_missing_case_3
-checkTy Op False _ _ = ?checkTy_missing_case_4
-checkTy Set (Record _) _ _ = ?checkTy_missing_case_5
-checkTy Op (Record _) _ _ = ?checkTy_missing_case_6
-checkTy Set (NPar _) _ _ = ?checkTy_missing_case_7
-checkTy Op (NPar _) _ _ = ?checkTy_missing_case_8
-checkTy Op (Mu _ _) _ _ = ?checkTy_missing_case_9
-checkTy Set (Nu _ _) _ _ = ?checkTy_missing_case_10
-checkTy Op (Nu _ _) _ _ = ?checkTy_missing_case_11
-checkTy Op (Exists _ _) _ _ = ?checkTy_missing_case_12
-checkTy Set (Forall _ _) _ _ = ?checkTy_missing_case_13
-checkTy Op (Forall _ _) _ _ = ?checkTy_missing_case_14
-checkTy Set (NotL _) _ _ = ?checkTy_missing_case_15
-checkTy Op (NotL _) _ _ = ?checkTy_missing_case_16
-checkTy Set (NotR _) _ _ = ?checkTy_missing_case_17
-checkTy Op (NotR _) _ _ = ?checkTy_missing_case_18
-checkTy Set (ShiftL _) _ _ = ?checkTy_missing_case_19
-checkTy Op (ShiftL _) _ _ = ?checkTy_missing_case_20
-checkTy Set (ShiftR _) _ _ = ?checkTy_missing_case_21
-checkTy Op (ShiftR _) _ _ = ?checkTy_missing_case_22
+checkTy Op (Mu _ _) _ _ = ?checkTy_missing_case_1
+checkTy Op (Exists _ _) _ _ = ?checkTy_missing_case_2
 
 mutual
   public export
@@ -69,7 +49,7 @@ mutual
     pure (C x' y') 
  
   checkCmd (Let (s, ty) v c) a b g d = do 
-    ty' <- checkTy k ty a b 
+    ty' <- checkTy Set ty a b 
     v' <- checkValue v a b g d 
     c' <- checkCmd c a b ((s, k)::g) d
     pure (Let c' (env1 v'))

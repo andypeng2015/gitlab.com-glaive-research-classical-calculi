@@ -33,9 +33,9 @@ withE : Rule True (Cmd Op)
 
 --letRec : Rule True Cmd
 
-bindCmd : (k : Kind) -> Rule True (String, Ty, Cmd k)
+bindCmd : (k : Kind) -> Rule True (String, Ty k, Cmd k)
 bindCmd k = do 
-  s <- parensExpr (namedTy (True, k)) 
+  s <- parensExpr (namedTy True k) 
   cmd <- cmd k 
   pure (fst s, snd s, cmd)
 
@@ -48,7 +48,7 @@ val k = do
 mu : (k : Kind) -> Rule True (Term k)
 mu k = do 
   is TMu
-  annot <- parensExpr (namedTy (True, k))
+  annot <- parensExpr (namedTy True k)
   is TDot
   cmd <- parensExpr (cmd k) 
   pure (Mu' annot cmd)
@@ -91,7 +91,7 @@ inMu k = do
 
 pack : (k : Kind) -> Rule True (Value k) 
 pack k = do 
-  t <- topExpr (True, k) 
+  t <- topExpr True k 
   v <- value k
   pure (Pack t v)
 
@@ -106,7 +106,7 @@ covar k = do
 mut : (k : Kind) -> Rule True (CoTerm k)
 mut k = do 
   is TMuBar
-  annot <- parensExpr (namedTy (True, k))
+  annot <- parensExpr (namedTy True k)
   is TDot
   cmd <- parensExpr (cmd k) 
   pure (Mut annot cmd)
@@ -121,7 +121,7 @@ matchSum k = do
 matchTen : (k : Kind) -> Rule True (CoTerm k)
 matchTen k = do 
   is TSplit
-  annot <- parensExpr (sepBy1 (is TComma) (namedTy (True, k)))
+  annot <- parensExpr (sepBy1 (is TComma) (namedTy True k))
   cmd <- cmd k 
   pure (Split (forget annot) cmd)
 
@@ -171,7 +171,7 @@ cut k = do
 
 letE = do
   is TLet
-  arg <- parensExpr (namedTy (True, Set))
+  arg <- parensExpr (namedTy True Set)
   is LTEqual
   v <- value Set
   is LTIn
