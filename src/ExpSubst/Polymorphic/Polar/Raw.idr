@@ -6,64 +6,64 @@ import ExpSubst.Polymorphic.Polar.Ty
 %default total 
 
 public export 
-data Ty : Type where 
-  TVar : (Name, Kind) -> Ty
-  TCoVar : (Name, Kind) -> Ty
-  Zero : Ty
-  One  : Ty
-  True : Ty 
-  False : Ty 
-  Variant : List (Name, Ty) -> Ty
-  Record : List (Name, Ty) -> Ty
-  NTen  : List Ty -> Ty
-  NPar  : List Ty -> Ty
-  Mu : Name -> Ty -> Ty
-  Nu : Name -> Ty -> Ty
-  Exists : Name -> Ty -> Ty
-  Forall : Name -> Ty -> Ty
-  NotL : Ty -> Ty 
-  NotR : Ty -> Ty 
-  ShiftL : Ty -> Ty 
-  ShiftR : Ty -> Ty
+data Ty : Kind -> Type where 
+  TVar : Name -> (k : Kind) -> Ty k
+  TCoVar : Name -> (k : Kind) -> Ty k
+--  TCoVar : (Name, Kind) -> Ty
+  Zero : Ty k
+  One  : Ty k 
+--  True : Ty 
+--  False : Ty 
+  NAdd : List (Name, Ty k) -> Ty k
+--  Record : List (Name, Ty) -> Ty
+  NMult  : List (Ty k) -> Ty k
+--  NPar  : List Ty -> Ty
+  Mu : Name -> Ty k -> Ty k
+--  Nu : Name -> Ty k -> Ty k
+  Exists : Name -> Ty k -> Ty k
+--  Forall : Name -> Ty -> Ty
+--  NotL : Ty -> Ty 
+--  NotR : Ty -> Ty 
+--  ShiftL : Ty -> Ty 
+--  ShiftR : Ty -> Ty
 
 public export
-Show Ty where 
+Show (Ty k) where 
 --  showPrec d (TVar (s, k)) = s 
 --  showPrec d (TCoVar (s, k)) = s 
-  showPrec d (TVar (s, k)) = s 
-  showPrec d (TCoVar (s, k)) = s 
+  showPrec d (TVar s k) = s 
+  showPrec d (TCoVar s k) = s 
 
   showPrec d Zero = "0" 
   showPrec d One = "1" 
-  showPrec d (NTen ns) = "nten"
-  showPrec d (Variant vs) = ?v
+  showPrec d (NMult ns) = "nten"
+  showPrec d (NAdd vs) = ?v
 --  showPrec d (x + y) = showPrec d x ++ " + " ++ showPrec d y  
 --  showPrec d (Ten x y) = showPrec d x ++ " * " ++ showPrec d y  
   showPrec d (Mu s x) = "Mu " ++ s ++ " . " ++ showPrec d x 
   showPrec d (Exists s x) = "∃ " ++ s ++ " . " ++ showPrec d x 
-  showPrec d (Nu s x) = "Mu " ++ s ++ " . " ++ showPrec d x 
-  showPrec d (Forall s x) = "∃ " ++ s ++ " . " ++ showPrec d x 
-  showPrec d True = "T"
-  showPrec d False = "F"
-  showPrec d (Record _) = "parse later"
-  showPrec d (NPar _)   = "parse later"
-  showPrec d (NotL _)   = "parse later"
-  showPrec d (NotR _)   = "parse later"
-  showPrec d (ShiftL _) = "parse later"
-  showPrec d (ShiftR _) = "parse later"
+--  showPrec d (Nu s x) = "Mu " ++ s ++ " . " ++ showPrec d x 
+--  showPrec d (Forall s x) = "∃ " ++ s ++ " . " ++ showPrec d x 
+--  showPrec d True = "T"
+--  showPrec d False = "F"
+--  showPrec d (NPar _)   = "parse later"
+--  showPrec d (NotL _)   = "parse later"
+--  showPrec d (NotR _)   = "parse later"
+--  showPrec d (ShiftL _) = "parse later"
+--  showPrec d (ShiftR _) = "parse later"
 
 mutual
   public export
   data Cmd : Kind -> Type where 
     C : Term k -> CoTerm k -> Cmd k
-    Let : (Name, Ty) -> Value Set -> Cmd Set -> Cmd Set 
-    Let2 : (x, y : (Name, Ty)) -> Value Set -> Value Set -> Cmd Set -> Cmd Set
+    Let : (Name, Ty k) -> Value Set -> Cmd Set -> Cmd Set 
+    Let2 : (x, y : (Name, Ty k)) -> Value Set -> Value Set -> Cmd Set -> Cmd Set
 --    LetRec : (Name, Ty) -> Value -> Cmd -> Cmd 
 
   public export
   data Term : Kind ->  Type where
     Val  : Value k -> Term k
-    Mu' : (Name, Ty) -> Cmd k -> Term k
+    Mu' : (Name, Ty k) -> Cmd k -> Term k
 
   public export
   data Value : Kind ->  Type where
@@ -74,19 +74,19 @@ mutual
     Inr  : Value k -> Value k
     Triv : Value k 
     In   : Value k -> Value k
-    Pack : Ty -> Value k -> Value k 
+    Pack : Ty k -> Value k -> Value k 
 --    FixV : (Name, Ty) -> Cmd -> Value
 
   public export
   data CoTerm : Kind -> Type where
     CoVar : Name -> CoTerm k
     Empty : CoTerm k
-    Mut   : (Name, Ty) -> Cmd k -> CoTerm k
-    Split : List (Name, Ty) -> Cmd k -> CoTerm k
-    Case  : List (Name, Ty, Cmd k) -> CoTerm k 
+    Mut   : (Name, Ty k) -> Cmd k -> CoTerm k
+    Split : List (Name, Ty k) -> Cmd k -> CoTerm k
+    Case  : List (Name, Ty k, Cmd k) -> CoTerm k 
     AppC  : Value k -> CoTerm k -> CoTerm k
-    Out : (Name, Ty) -> (s : Name) -> Cmd k -> CoTerm k 
-    Unpack : (Name, Ty) -> (s : Name) -> Cmd k -> CoTerm k
+    Out : (Name, Ty k) -> (s : Name) -> Cmd k -> CoTerm k 
+    Unpack : (Name, Ty k) -> (s : Name) -> Cmd k -> CoTerm k
 
 mutual
   public export
