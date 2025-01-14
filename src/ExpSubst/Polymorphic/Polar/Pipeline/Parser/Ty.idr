@@ -64,7 +64,7 @@ mutual
   public export
   -- Mu : Name -> Ty -> Ty
   -- Mu a . 1 + a * x
-  parseMu : Bool -> Rule True Ty
+  parseMu : (Bool, Kind) -> Rule True Ty
   parseMu vc = do
     is TMu
     v <- variable
@@ -75,7 +75,7 @@ mutual
   public export
   --  Exists : Name -> Ty -> Ty
   -- exists a . a ~> Bool
-  parseExists : Bool -> Rule True Ty
+  parseExists : (Bool, Kind) -> Rule True Ty
   parseExists vc = do
     is TExists
     v <- variable
@@ -83,29 +83,29 @@ mutual
     ty <- assert_total (term vc)
     pure (Exists v ty)
 
-  varOrCoVar : Bool -> Rule True Ty
-  varOrCoVar b = do
+  varOrCoVar : (Bool, Kind) -> Rule True Ty
+  varOrCoVar (b, k) = do
     v <- variable
-    k <- setOrOp TPlus TMinus
+--    k <- setOrOp TPlus TMinus
     pure (if b then TVar (v, k) else TCoVar (v, k))
 
-  tens : Bool -> Rule True Ty 
+  tens : (Bool, Kind) -> Rule True Ty 
   tens v = do 
     ts <- parensExpr $ sepBy1 (is TTen) (assert_total $ term v)
     pure (NTen (forget ts))
 
-  pars : Bool -> Rule True Ty 
+  pars : (Bool, Kind) -> Rule True Ty 
   pars v = do 
     ts <- parensExpr $ sepBy1 (is TPipe) (assert_total $ term v)
     pure (NPar (forget ts))
 
-  sums : Bool -> Rule True Ty 
+  sums : (Bool, Kind) -> Rule True Ty 
   sums v = do 
     ts <- parensExpr $ sepBy1 (is TPlus) (assert_total $ term v)
     pure (Variant (map (\a => ("t", a)) (forget ts)))
 
   public export
-  term : Bool -> Rule True Ty
+  term : (Bool, Kind) -> Rule True Ty
   term vs =
     oneTy
     <|> zeroTy
@@ -117,13 +117,13 @@ mutual
     <|> varOrCoVar vs
 
   public export
-  topExpr : Bool -> Rule True Ty
+  topExpr : (Bool, Kind) -> Rule True Ty
   topExpr vs = assert_total $ term vs
     <|> assert_total (parseMu vs)
     <|> assert_total (parseExists vs)
 
 public export
-namedTy : Bool -> Rule True (String, Ty)
+namedTy : (Bool, Kind) -> Rule True (String, Ty)
 namedTy vs = do
   name <- variable
   is TColon
@@ -139,16 +139,25 @@ CtxTy = List (Name, Ty)
 -- LHS has type variables, so we pass True to namedTy
 -- RHS has type covariables, so we pass False to namedTy
 public export
-ctx : Bool -> Rule False CtxTy
+ctx : (Bool, Kind) -> Rule False CtxTy
 ctx k = sepBy (is TComma) (parensExpr (namedTy k))
 
 public export
+signatureSet : Rule True (CtxTy, CtxTy, Kind)
+signatureSet = do
+  lhs <- ctx (True, Set)
+  is TTurnstile
+  rhs <- ctx (False, Set)
+  pure (lhs, rhs, Set)
+
+public export
+signatureOp : Rule True (CtxTy, CtxTy, Kind)
+signatureOp = do
+  lhs <- ctx (True, Op)
+  is TTurnstileOp
+  rhs <- ctx (False, Op)
+  pure (lhs, rhs, Op)
+
+public export
 signature : Rule True (CtxTy, CtxTy, Kind)
-signature = do
-  lhs <- ctx True
-  k <- setOrOp TTurnstile TTurnstileOp
-  rhs <- ctx False
-  pure (lhs, rhs, k)
-
-
-
+signature = signatureOp <|> signatureSet

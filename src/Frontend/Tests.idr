@@ -22,6 +22,7 @@ empty : :-
 empty' : Raw 
 empty' = """ 
 empty : -:
+  
 """
 
 oneZero : Raw 
@@ -31,13 +32,13 @@ f : :-
 
 id : Raw 
 id = """ 
-id : (i : x + ) :- (o : b + )
+id : (i : x) :- (o : b)
   i =: o
 """
 
 idOp : Raw 
 idOp = """ 
-id : (o : x - ) -: (i : y - )
+id : (o : x) -: (i : y)
   o := i
 """
 
