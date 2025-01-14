@@ -86,17 +86,14 @@ mutual
   varOrCoVar : Bool -> (k : Kind) -> Rule True (Ty k)
   varOrCoVar b k = do
     v <- variable
---    k <- setOrOp TPlus TMinus
     pure (if b then TVar v k else TCoVar v k)
 
-  tens : Bool -> (k : Kind) -> Rule True (Ty k) 
-  tens b k = do 
-    ts <- parensExpr $ sepBy1 (is TTen) (assert_total $ term b k)
+  mult : Bool -> (k : Kind) -> Rule True (Ty k) 
+  mult b Set = do 
+    ts <- parensExpr $ sepBy1 (is TTen) (assert_total $ term b Set)
     pure (NMult (forget ts))
-
-  pars : Bool -> (k : Kind) -> Rule True (Ty k) 
-  pars b k = do 
-    ts <- parensExpr $ sepBy1 (is TPipe) (assert_total $ term b k)
+  mult b Op = do 
+    ts <- parensExpr $ sepBy1 (is TPipe) (assert_total $ term b Op)
     pure (NMult (forget ts))
 
 --  sums : Bool -> (k : Kind) -> Rule True (Ty k) 
@@ -111,7 +108,7 @@ mutual
     <|> zeroTy k
 --    <|> falseTy 
 --    <|> trueTy
-    <|> tens b k
+    <|> mult b k
 --    <|> sums b k
     <|> varOrCoVar b k
 
@@ -158,6 +155,6 @@ signatureOp = do
   pure (Op ** (lhs, rhs))
 
 public export
--- TODO: this needs to be signatureSet <|> signatureOp
+-- TODO: signatureOp never parses since there is no backtracking
 signature : Rule True (k : Kind ** (CtxTy k, CtxTy k))
 signature = signatureSet <|> signatureOp
