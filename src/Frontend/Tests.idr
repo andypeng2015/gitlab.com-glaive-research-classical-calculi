@@ -1,6 +1,6 @@
 module Frontend.Tests
 
-import Frontend.DriverFull
+import Frontend.Driver
 import Data.String
 
 {-
@@ -19,9 +19,43 @@ empty = """
 empty : :-
 """
 
-ids : Raw 
-ids = """ 
+empty' : Raw 
+empty' = """ 
+empty : -:
+"""
+
+oneZero : Raw 
+oneZero = """
+f : :-
+"""
+
+id : Raw 
+id = """ 
+id : (i : x + ) :- (o : b + )
+  i =: o
+"""
+
+idOp : Raw 
+idOp = """ 
+id : (o : x - ) -: (i : y - )
+  o := i
+"""
+
+idK : Raw 
+idK = """ 
+id : (o : x) -*- (i : y)
+  o -=- i
+"""
+
+ps : Raw 
+ps = """ 
 id : (i : x), (a : y) :- (o : (x * o * n))
+"""
+
+fst : Raw
+fst = """
+fst : (o : a -) -: (i : (a & b))
+  Fst := i
 """
 
 pairt : Raw 
@@ -37,7 +71,7 @@ id : (i : x) :- (o : x)
 
 letId : Raw 
 letId = """
-id : :- (o : x)  
+id : :- (o : x + )  
   let (i : 1) = () in (i =: o)
 """  
 
@@ -99,8 +133,8 @@ testTen : :- (o : x)
         (r * l) =: o)
 """ 
 
-fst : Raw 
-fst = """
+fstTen : Raw 
+fstTen = """
 fst : (i : a * b) :- (o : a)
   i =: split 
     (l : a , r : b)

@@ -13,7 +13,14 @@ public export
 data Kind : Type where 
   Set : Kind 
   Op : Kind 
+--  Top : Kind
 --  Prod : Kind -> Kind -> Kind
+
+public export
+Show Kind where 
+  showPrec d Set = "Set"
+  showPrec d Op = "Op"
+--  showPrec d Top = "Top"
 
 public export
 Uninhabited (Set = Op) where
@@ -23,12 +30,29 @@ public export
 Uninhabited (Op = Set) where
   uninhabited Refl impossible
 
+--Uninhabited (Top = Set) where
+--  uninhabited Refl impossible
+--
+--Uninhabited (Set = Top) where
+--  uninhabited Refl impossible
+--
+--Uninhabited (Op = Top) where
+--  uninhabited Refl impossible
+--
+--Uninhabited (Top = Op) where
+--  uninhabited Refl impossible
+
 public export
 DecEq Kind where 
  decEq Set Set = Yes Refl 
  decEq Set Op = No absurd
  decEq Op Set = No absurd
  decEq Op Op = Yes Refl 
+-- decEq Top Top = Yes Refl 
+-- decEq Top Op = No absurd 
+-- decEq Top Set = No absurd 
+-- decEq Op Top = No absurd 
+-- decEq Set Top = No absurd 
  
 public export
 data Dual : Kind -> Kind -> Type where
@@ -40,11 +64,9 @@ Ctx : Type
 Ctx = List (Name, Kind) 
 
 public export
-data Map : a -> b -> List (a, b) -> Type where 
-  Here  : Map a b ((a, b) :: ls)
-  There : Map a b ls -> Map a b (x::ls)
+Map : a -> b -> List (a, b) -> Type 
+Map a b xs = Elem (a, b) xs
 
-export infixr 5 ~>
 mutual
   public export
   data Ty : Ctx -> Kind -> Ctx -> Type where 
@@ -73,6 +95,27 @@ mutual
   public export
   data BiEnv : (g, g', d, d' : Ctx) -> Type where
     Env : IsSubList gr g' -> IsSubList dl d' -> Sub g g' dl -> Stk gr d d' -> BiEnv g g' d d' 
+
+mutual
+  public export
+  Show (Ty g k d) where 
+    showPrec d (TVar {s} x) = s 
+    showPrec d (TCoVar {s} x) = s 
+    showPrec d Zero = "0" 
+    showPrec d One = "1" 
+    showPrec d (Variant vs) = ?showvar --showPrec d x ++ " + " ++ showPrec d y  
+    showPrec d (NTen ns) = ?showten --showPrec d x ++ " * " ++ showPrec d y  
+    showPrec d (Mu s x) = "Mu " ++ s ++ " . " ++ showPrec d x 
+    showPrec d (Nu s x) = "Nu " ++ s ++ " . " ++ showPrec d x 
+    showPrec d (Exists s x) = "∃ " ++ s ++ " . " ++ showPrec d x 
+    showPrec d (Bind c env) = "Let " ++ show env ++ " in " ++ showPrec d c  
+    showPrec d (NTen tens) = "n-ten " ++ (?mapV  tens)
+    showPrec d (Forall _ _) = ?showPrec_missing_case_1
+    showPrec d (Not _ _) = ?showPrec_missing_case_2
+    showPrec d (Shift _ _) = ?showPrec_missing_case_3
+
+  Show (BiEnv a a' b b') where 
+    showPrec d env = "Env"
 
 public export
 acts' : IsSubList dl d -> Map s k dl -> Map s k d

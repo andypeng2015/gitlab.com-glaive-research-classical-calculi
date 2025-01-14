@@ -1,6 +1,7 @@
 module ExpSubst.Polymorphic.Polar.Pipeline.Parser.Ty
 
 import ExpSubst.Polymorphic.Polar.Raw
+import ExpSubst.Polymorphic.Polar.Ty
 
 import Frontend.Tokenizer
 import Text.Parse.Core
@@ -12,9 +13,6 @@ import Data.List1
 
 %default total
 
---is : Eq a => a -> Grammar True () a e ()
---is x = terminal (\y => if x == y then Just () else Nothing)
-
 public export
 0 Rule : Bool -> Type -> Type
 Rule b t = Grammar b () Token String t
@@ -22,6 +20,11 @@ Rule b t = Grammar b () Token String t
 public export
 variable : Rule True String
 variable = terminal (\case (TStr p) => Just p ; _ => Nothing)
+
+setOrOp : Token -> Token -> Rule True Kind  
+setOrOp set op = 
+    (is set >> pure Set) <|>
+    (is op >> pure Op) 
 
 public export
 parensExpr : Rule True a -> Rule True a
@@ -40,11 +43,23 @@ mutual
     pure One
 
   public export
+  trueTy : Rule True Ty
+  trueTy = do
+    is (TStr "T")
+    pure True
+
+  public export
   -- 0 : Ty
   zeroTy : Rule True Ty
   zeroTy = do
     is (TInt 0)
     pure Zero
+
+  public export
+  falseTy : Rule True Ty
+  falseTy = do
+    is (TStr "F")
+    pure False
 
   public export
   -- Mu : Name -> Ty -> Ty
@@ -69,32 +84,37 @@ mutual
     pure (Exists v ty)
 
   varOrCoVar : Bool -> Rule True Ty
-  varOrCoVar True  = do
+  varOrCoVar b = do
     v <- variable
-    pure (TVar v)
-  varOrCoVar False = do
-    v <- variable
-    pure (TCoVar v)
+    k <- setOrOp TPlus TMinus
+    pure (if b then TVar (v, k) else TCoVar (v, k))
 
   tens : Bool -> Rule True Ty 
   tens v = do 
     ts <- parensExpr $ sepBy1 (is TTen) (assert_total $ term v)
     pure (NTen (forget ts))
 
+  pars : Bool -> Rule True Ty 
+  pars v = do 
+    ts <- parensExpr $ sepBy1 (is TPipe) (assert_total $ term v)
+    pure (NPar (forget ts))
+
   sums : Bool -> Rule True Ty 
   sums v = do 
     ts <- parensExpr $ sepBy1 (is TPlus) (assert_total $ term v)
     pure (Variant (map (\a => ("t", a)) (forget ts)))
 
+  public export
   term : Bool -> Rule True Ty
   term vs =
-        varOrCoVar vs
-    <|> oneTy
+    oneTy
     <|> zeroTy
+    <|> oneTy
+    <|> falseTy 
+    <|> trueTy
     <|> tens vs
     <|> sums vs
---    <|> parensExpr (expr vs)
-
+    <|> varOrCoVar vs
 
   public export
   topExpr : Bool -> Rule True Ty
@@ -112,29 +132,23 @@ namedTy vs = do
 
 -- Parsing Signatures
 public export
-Sig : Type
-Sig = (List (Name, Ty), List (Name, Ty))
+CtxTy : Type
+CtxTy = List (Name, Ty)
 
 -- Parsing one side of a context
 -- LHS has type variables, so we pass True to namedTy
-public export
-lhs : Rule False (List (String, Ty))
-lhs = sepBy (is TComma) (parensExpr (namedTy True))
-
 -- RHS has type covariables, so we pass False to namedTy
 public export
-rhs : Rule False (List (String, Ty))
-rhs = sepBy (is TComma) (parensExpr (namedTy False))
+ctx : Bool -> Rule False CtxTy
+ctx k = sepBy (is TComma) (parensExpr (namedTy k))
 
 public export
-signature : Rule True Sig
+signature : Rule True (CtxTy, CtxTy, Kind)
 signature = do
-  name <- variable 
-  is TColon
-  lhs <- lhs
-  is TTurnstile
-  rhs <- rhs
-  pure (lhs, rhs)
+  lhs <- ctx True
+  k <- setOrOp TTurnstile TTurnstileOp
+  rhs <- ctx False
+  pure (lhs, rhs, k)
 
 
 

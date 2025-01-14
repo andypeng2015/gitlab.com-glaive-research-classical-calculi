@@ -11,14 +11,17 @@ import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Parser
 import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Ty
 --import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Term
 import ExpSubst.Polymorphic.Polar.Raw
+import ExpSubst.Polymorphic.Polar.Ty
 
 import ExpSubst.Polymorphic.Polar.Term
---import ExpSubst.Polymorphic.Polar.Pipeline.ScopeCheck 
---import ExpSubst.Polymorphic.Polar.Pipeline.StructureCtx
+import ExpSubst.Polymorphic.Polar.Pipeline.StructureCtx
+import ExpSubst.Polymorphic.Polar.Pipeline.ScopeCheck 
 
 import System
 
 %hide Data.Telescope.Telescope.infixr.(.-)
+
+%default total
 
 public export
 data CompilerError
@@ -44,10 +47,10 @@ CompilerPipeline : Right.Telescope ?
 CompilerPipeline = ( _ : String) .-
                    ( _ : List Char) .-
                    ( _ : List (Bounded Token)) .-
-                   ( _ : Sig) .-
---                   ( s : StructSig) .-
---                   ( _ : Cmd s.ctxg s.ctxd) .-
---                   ( _ : Cmd s.ctxg s.ctxd) .-
+                   ( _ : SigCmd) .-
+                   ( s : StructSig) .-
+                   ( _ : Cmd s.kind s.ctxg s.ctxd) .-
+                   ( _ : (k' ** Cmd k' s.ctxg s.ctxd)) .-
                    []
 [TOKENS] Show (List (Bounded Token)) where
   show x = unwords (map (show . val) x)
@@ -55,24 +58,24 @@ CompilerPipeline = ( _ : String) .-
 CompilerM : Type -> Type
 CompilerM = Either CompilerError
 
-public export
+partial public export
 runCompiler : ToImplM CompilerM CompilerPipeline
 runCompiler input
   = (chars    := Right (unpack input)) |>>>
     (tokens   := mapFst TokenizingPhase   (tokenise chars)) |>>>
     (tree     := mapFst ParsingPhase      (parseLambda tokens)) |>>>
---    (struct   := mapFst StructurePhase    (pure $ toStruct tree )) |>>>
---    (scoped   := mapFst ScopingPhase      (checkCmdStruct struct)) |>>>
---    (normal   := mapFst EvaluationPhase   (stepIter scoped)) |>>>
+    (struct   := mapFst StructurePhase    (pure $ toStruct tree )) |>>>
+    (scoped   := mapFst ScopingPhase      (checkCmdStruct struct)) |>>>
+    (normal   := mapFst EvaluationPhase   (stepIter scoped)) |>>>
     -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
     ()
 
-public export
-parse : String -> String
-parse line =
+partial public export
+main : String -> String
+main line =
   let ln = TOKENS
-      Right (_ ** _ ** tree ** _)
+      Right (_ ** _ ** _ ** _)
      = ToTrace' CompilerM CompilerPipeline runCompiler line
      | Left err => "compiler failed with error: \{show err}"
-  in show tree
+  in ""
 

@@ -20,6 +20,7 @@ data Token
   | TDot
   | TPipe
   | TTurnstile
+  | TTurnstileOp
   | TComma
   | TLet
   | LTEqual
@@ -28,15 +29,16 @@ data Token
   | TPlus
   | TTen
   | TAssign
+  | TAssignOp
   | TMu
   | TMuBar
   | TExists
   | TDash
   | TSwirl
   | TLessThan
+  | TWith
   | TGreaterThan
   -- Commands
-
   -- Terms
   | TVal
   | TMuTerm
@@ -46,7 +48,8 @@ data Token
   | TPair
   | TTriv
   | TIn
-  | TFun -- TODO: rename to TLam
+  | TFun
+  | TMinus
   | TPack
 --| TFixV
   -- Coterms 
@@ -67,6 +70,7 @@ Interpolation Token where
   interpolate RParen = ")"
   interpolate TLam = "λ"
   interpolate TTurnstile = ":-"
+  interpolate TTurnstileOp = "-:"
   interpolate TColon = ":"
   interpolate TDot = "."
   interpolate TPipe = "|"
@@ -76,7 +80,9 @@ Interpolation Token where
   interpolate LTEqual = "="
   interpolate LTIn = "in"
   interpolate TAssign = "=:"
+  interpolate TAssignOp = ":="
   interpolate TPlus = "+"
+  interpolate TMinus = "-"
   interpolate TTen = "*"
   interpolate TFun = "~>"
   interpolate TMu = "Mu"
@@ -100,6 +106,7 @@ Interpolation Token where
   interpolate TCase = ?interpolate_missing_case_12
   interpolate TApp = ?interpolate_missing_case_13
   interpolate TUnpack = ?interpolate_missing_case_14
+  interpolate TWith = ?interpolate_mississng_case_1
 
 export
 tokFromChar : Char -> Maybe Token
@@ -108,9 +115,9 @@ tokFromChar ')'   = Just RParen
 tokFromChar '|'   = Just TPipe
 tokFromChar ':'   = Just TColon
 tokFromChar ','   = Just TComma
-tokFromChar '?'   = Just TTurnstile
 tokFromChar '.'   = Just TDot
 tokFromChar '+'   = Just TPlus
+tokFromChar '-'   = Just TMinus
 tokFromChar '*'   = Just TTen
 tokFromChar '*'   = Just TPair
 tokFromChar '∃'   = Just TExists
@@ -120,19 +127,6 @@ tokFromChar 'λ'   = Just TLam
 tokFromChar '-'   = Just TDash
 tokFromChar '='   = Just LTEqual
 tokFromChar n     = Nothing
-
-export
-fromString : String -> Token
-fromString "("   = LParen
-fromString ")"   = RParen
-fromString "lam" = TLam
-fromString "|"   = TPipe
-fromString ":-"  = TTurnstile
-fromString ":"   = TColon
-fromString "."  = TDot
-fromString n = case parseInteger n of
-                    Just i => TInt i
-                    Nothing => TStr n
 
 public export
 0 Err' : Type -> Type
@@ -187,15 +181,20 @@ tok st c ('~' :: '>' :: xs)
   = tok (st :< bounded TFun c (addCol 2 c)) (addCol 2 c) xs
 tok st c ('=' :: ':' :: xs)
   = tok (st :< bounded TAssign c (addCol 2 c)) (addCol 2 c) xs
+tok st c (':' :: '=' :: xs)
+  = tok (st :< bounded TAssignOp c (addCol 2 c)) (addCol 2 c) xs
 tok st c (':' :: '-' :: xs)
   = tok (st :< bounded TTurnstile c (addCol 2 c)) (addCol 2 c) xs
+tok st c ('-' :: ':' :: xs)
+  = tok (st :< bounded TTurnstileOp c (addCol 2 c)) (addCol 2 c) xs
 tok st c ('.' :: xs) = tok (st :< bounded TDot c (incCol c)) (incCol c) xs
 -- Reserved
 tok st c ('i' :: 'n' :: xs)
   = tok (st :< bounded LTIn c (addCol 2 c)) (addCol 2 c) xs
--- Reserved
 tok st c ('l' :: 'e' :: 't' :: xs)
   = tok (st :< bounded TLet c (addCol 3 c)) (addCol 3 c) xs
+tok st c ('w' :: 'i' :: 't' :: 'h' :: xs)
+  = tok (st :< bounded TLet c (addCol 4 c)) (addCol 4 c) xs
 -- Values 
 tok st c ('L' :: 'e' :: 'f' :: 't' :: xs) = tok (st :< bounded TLeft c (addCol 4 c)) (addCol 4 c) xs
 tok st c ('R' :: 'i' :: 'g' :: 'h' :: 't' :: xs) = tok (st :< bounded TRight c (addCol 5 c)) (addCol 5 c) xs

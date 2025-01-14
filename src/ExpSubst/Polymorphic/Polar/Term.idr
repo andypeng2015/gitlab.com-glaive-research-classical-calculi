@@ -6,6 +6,7 @@ import Ctxs.Ctx1
 import Ctxs.SubList 
 import Ctxs.Run 
 import Decidable.Equality
+import Data.List.Elem 
 
 %hide Data.List1.infixr.(:::)
 
@@ -13,11 +14,10 @@ public export
 Ctx : List (Name, Kind) -> Type 
 Ctx = Ctx1 (Name, Kind) 
 
-data Map1 : {ks : List (a, b)} -> a -> b -> Ctx1 (a, b) ks -> Type where 
-  Here   : Map1 a b ((a, b) :: ks)
-  There  : Map1 a b ks -> Map1 a b (k :: ks)
-  ThereK : Map1 a b ks -> Map1 a b (k::: ks)
-
+public export
+Map1 : {ks : List (a, b)} -> a -> b -> Ctx1 (a, b) ks -> Type
+Map1 {ks} a b ctx1 = Elem1 {ks} (a, b) ctx1 
+ 
 mutual
   public export
   data Cmd : (k : Kind) -> Ctx ls -> Ctx rs -> Type where
@@ -64,6 +64,50 @@ mutual
       -> {stk : Stk al b b'} 
       -> IsSubCtx1 suba gr g' -> IsSubCtx1 subb dl d' -> Sub2 env g g' dl -> Stk2 stk gr d d' 
       -> BiEnv2 (Env suba subb env stk) g g' d d' 
+
+
+mutual
+  public export 
+  Show (Cmd k g d) where 
+    showPrec d (C t c)     = assert_total $ show t ++ " =: " ++ show c
+    showPrec d (Let c env) = assert_total $ "Let " ++ show env ++ " in " ++ show c 
+
+  public export
+  Show (Term g k d) where 
+    showPrec d (Val x) = show x 
+    showPrec d (Mu s a x) = "Mu " ++ s ++ " : " ++ show a ++ " " ++ show x 
+
+  public export
+  Show (Value g k d) where 
+    showPrec d (Var {s} x) = s 
+    showPrec d (Inl x) = "Left "  ++ show x  
+    showPrec d (Inr x) = "Right " ++ show x 
+    showPrec d (In x) = show x  
+    showPrec d (Pack a x) = "pack" 
+    showPrec d Triv = "()"
+    showPrec d (Pair a b) = ?ten -- assert_total $ showVect ps
+--    showPrec d (Pairs ps) = assert_total $ showVect ps
+--    showPrec d (Rec _) = "rec"
+    showPrec d (Neg _ _) = ?showPrec_missing_case_1
+    showPrec d (Down _ _) = ?showPrec_missing_case_2
+
+  public export
+  Show (Match g k d) where 
+    showPrec d (CoVar {s} x) = s 
+    showPrec d (MatS s ty s1 ty1 a b) = ?cases 
+    showPrec d (MatP s ty s1 ty1 b) = ?pairs 
+--    showPrec d (Case sx sy x y z w) = assert_total $  "case " ++ show x ++ " " ++ show y ++ " " ++ show z ++ " " ++ show w
+    showPrec d (Out sf k f x) = "out "
+    showPrec d (Unpack sf k f x) = "Unpack "
+    showPrec d (Mut sa a x) = "Mut "
+    showPrec d (MatNeg prf name ty cmd) = ?showPrec_smissing_case_1
+    showPrec d (MatDown prf name ty cmd) = ?showPrec_smissing_case_2
+--    showPrec d (Iter _ _ _) = "show for iteration not implemented"
+--    showPrec d (MatchNPair ms c) = show "show for match pair not implemented"
+
+  public export
+  Show (BiEnv2 env a a' b b') where 
+    showPrec d e = "Env"
 
 actsK' : IsSubCtx1 subb dl d -> Map1 s k dl -> Map1 s k d
 actsK' Id y = y
@@ -145,6 +189,7 @@ coenv1 c = Env2 Id Id Var (\case
   Here => c
   There t => CoVar t) 
 
+public export
 env1 : Value g k d -> BiEnv2 IdEnv ((s, k) :: g) g d d
 env1 c = Env2 Id Id (\case 
   Here => c
@@ -161,15 +206,32 @@ envTy t v = Env2 Id Id (\case
   Here => v 
   There (ThereK t) => Var t) CoVar 
 
-reduce : Cmd k g d -> Run (k ** Cmd k g d)
-reduce (Let {k} c env2)                      = Ok $ (k ** bind2 env2 c)  
-reduce (C {k} (Mu _ _ c) e)                           = Ok $ (k ** Let c (coenv1 e))  
-reduce (C {k} (Val v) (Mut _ _ c))                    = Ok $ (k ** Let c (env1 v))
-reduce (C {k} (Val (In v)) (Out _ _ f c))             = Ok $ (k ** Let c (env1 v))
-reduce (C {k} (Val (Pack a v)) (Unpack sf ks f c))    = Ok $ (k ** Let c (envTy a v)) 
-reduce (C {k} (Val (Inl v)) (MatS _ _ _ _ l _))       = Ok $ (k ** Let l (env1 v))
-reduce (C {k} (Val (Inr v)) (MatS _ _ _ _ _ r))       = Ok $ (k ** Let r (env1 v))
-reduce (C {k} (Val (Pair t u)) (MatP _ _ _ _ c))      = Ok $ (k ** Let c (env2 t u))
-reduce (C {k = Op} (Val (Neg L n)) (MatNeg L _ _ c))  = Ok $ (Set ** Let c (env1 n)) 
-reduce (C {k = Set} (Val (Neg R n)) (MatNeg R _ _ c)) = Ok $ (Op ** Let c (env1 n)) 
-reduce _ = Stop
+reduce : Cmd k g d -> Run2 String (k' ** Cmd k' g d)
+reduce (Let {k} c env2)                      = Ok2 $ (k ** bind2 env2 c)  
+reduce (C {k} (Mu _ _ c) e)                           = Ok2 $ (k ** Let c (coenv1 e))  
+reduce (C {k} (Val v) (Mut _ _ c))                    = Ok2 $ (k ** Let c (env1 v))
+reduce (C {k} (Val (In v)) (Out _ _ f c))             = Ok2 $ (k ** Let c (env1 v))
+reduce (C {k} (Val (Pack a v)) (Unpack sf ks f c))    = Ok2 $ (k ** Let c (envTy a v)) 
+reduce (C {k} (Val (Inl v)) (MatS _ _ _ _ l _))       = Ok2 $ (k ** Let l (env1 v))
+reduce (C {k} (Val (Inr v)) (MatS _ _ _ _ _ r))       = Ok2 $ (k ** Let r (env1 v))
+reduce (C {k} (Val (Pair t u)) (MatP _ _ _ _ c))      = Ok2 $ (k ** Let c (env2 t u))
+reduce (C {k = Op} (Val (Neg L n)) (MatNeg L _ _ c))  = Ok2 $ (Set ** Let c (env1 n)) 
+reduce (C {k = Set} (Val (Neg R n)) (MatNeg R _ _ c)) = Ok2 $ (Op ** Let c (env1 n)) 
+reduce _ = Stop2
+
+iter4 : (b -> Run2 a b) -> b -> Either a b 
+iter4 f x = case f x of 
+  Err a => Left a
+  Stop2 => Right x
+  Ok2 a => iter4 f a
+
+iterx : {k : Kind} -> (forall k . Cmd k g d -> Run2 String (k' : Kind ** Cmd k' g d)) 
+    -> Cmd k g d -> Either String (k' : Kind ** Cmd k' g d)
+iterx f x = case f x of 
+  (Err a) => Left a 
+  Stop2 => Right (k ** x) 
+  (Ok2 (fst ** snd)) => assert_total $ iterx f snd 
+
+public export
+stepIter : {a, b : Ctx} -> {g : Ctx a} -> {d : Ctx b} -> {k : Kind} -> Cmd k g d -> Either String (k' ** Cmd k' g d)
+stepIter = iterx reduce
