@@ -64,27 +64,11 @@ mutual
 
 mutual
   public export
--- TODO: refactor in a nicer way
---  kl : BiEnv x g y d -> BiEnv g g' d d' -> BiEnv x g' y d'
---  kl (Env subg subd f f1) (Env subg' subd' g g1) = 
---    Env Id Id 
---      (bind (Env subg' subd' g (g1 . acts subd)) . f) 
---      (bind (Env subg' subd' (g . acts subg) g1) . f1)
-
   kl : BiEnv x g y d -> BiEnv g g' d d' -> BiEnv x g' y d'
   kl (Env subg subd f f1) (Env subg' subd' g g1) = 
     Env Id Id 
-    (kle subg' subd' (g1 . acts subd) f g) 
-    (klc subg' subd' (g . acts subg) f1 g1)
-
-  public export
-  kle : IsSubList gr g' -> IsSubList dl d' 
-    -> Stk gr suby d' -> Sub x g suby -> Sub g g' dl -> Sub x g' d'
-  kle subg subd g1 f1 f2 = \a => bind (Env subg subd f2 g1) (f1 a)
-  
-  public export
-  klc : IsSubList gr g' -> IsSubList dl d' -> Sub grx g' dl -> Stk grx y d -> Stk gr d d' -> Stk g' y d' 
-  klc subg' subd' g f1 f2 = \a => bind (Env subg' subd' g f2) (f1 a)
+      (bind (Env subg' subd' g (g1 . acts subd)) . f) 
+      (bind (Env subg' subd' (g . acts subg) g1) . f1)
 
   public export
   liftS : {n : String} -> Sub ctx ctx' dl -> Sub (n :: ctx) (n :: ctx') dl 

@@ -32,7 +32,7 @@ inferCtx (Ten x y) = nub $ inferCtx x ++ inferCtx y
 inferCtx (Fix str x) = delete str $ nub $ inferCtx x
 inferCtx (Exists str x) = delete str $ nub $ inferCtx x
 
-fromKinds : (ks : List a) -> (ctx ** Ctx1 {b=a} a ctx) 
+fromKinds : (ks : List a) -> (ctx ** Ctx1 a ctx) 
 fromKinds [] = ([] ** [])
 fromKinds (x :: xs) = let (ctx ** ctx1) = fromKinds xs in 
   (x :: ctx ** x ::: ctx1)
@@ -42,7 +42,7 @@ export infixr 9 +++
 (+++) [] ctx1 = ctx1 
 (+++) (x :: xs) ctx1 = x ::: (xs +++ ctx1) 
 
-fromListX : List (Name, Ty) -> (ctx ** Ctx1 {b=Name} Name ctx) 
+fromListX : List (Name, Ty) -> (ctx ** Ctx1 Name ctx) 
 fromListX [] = ([] ** []) 
 fromListX ((s, ty) :: xs) = let 
   (ctx ** ctx1) = fromListX xs  

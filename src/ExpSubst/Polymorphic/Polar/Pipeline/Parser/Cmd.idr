@@ -1,4 +1,4 @@
-module ExpSubst.Polymorphic.Polar.Pipeline.Parser.Cmd 
+module ExpSubst.Polymorphic.Polar.Pipeline.Parser.Cmd
 
 import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Common
 import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Ty
@@ -11,13 +11,11 @@ import Text.Parse.Core
 import Text.Parse
 import Text.Bounds
 import Frontend.Tokenizer
-import Data.List1 
+import Data.List1
+import ExpSubst.Polymorphic.Polar.Kind
 
 --%default total
 
-kindTok : Eq t => Kind -> t -> t -> Grammar True s t e ()
-kindTok Set x y = readHead $ \h => if x == h then Right () else Left (Expected $ Right x)
-kindTok Op x y  = readHead $ \h => if y == h then Right () else Left (Expected $ Right y)
 
 -- Judgements
 public export
@@ -28,101 +26,111 @@ match : (k : Kind) -> Rule True (CoTerm k)
 
 -- Commands
 cut : (k : Kind) -> Rule True (Cmd k)
-letE : Rule True (Cmd Set)
-withE : Rule True (Cmd Op)
+letE : (k : Kind) -> Rule True (Cmd k)
+withE : (k : Kind) -> Rule True (Cmd k)
 
 --letRec : Rule True Cmd
 
 bindCmd : (k : Kind) -> Rule True (String, Ty k, Cmd k)
-bindCmd k = do 
-  s <- parensExpr (namedTy True k) 
-  cmd <- cmd k 
+bindCmd k = do
+  s <- parensExpr (namedTy True k)
+  cmd <- cmd k
   pure (fst s, snd s, cmd)
 
 -- Terms
-val : (k : Kind) -> Rule True (Term k) 
-val k = do 
-  v <- value k 
+val : (k : Kind) -> Rule True (Term k)
+val k = do
+  v <- value k
   pure (Val v)
-  
+
 mu : (k : Kind) -> Rule True (Term k)
-mu k = do 
+mu k = do
   is TMu
   annot <- parensExpr (namedTy True k)
   is TDot
-  cmd <- parensExpr (cmd k) 
+  cmd <- parensExpr (cmd k)
   pure (Mu' annot cmd)
 
 -- Values
-var : (k : Kind) -> Rule True (Value k) 
-var k = do 
-  v <- variable 
+var : (k : Kind) -> Rule True (Value k)
+var k = do
+  v <- variable
   pure (Var v)
-  
-inl : (k : Kind) -> Rule True (Value k) 
-inl k = do 
-  is TLeft 
-  v <- value k 
+
+inl : (k : Kind) -> Rule True (Value k)
+inl k = do
+  is TLeft
+  v <- value k
   pure (Inl v)
 
-inr : (k : Kind) -> Rule True (Value k) 
-inr k = do 
-  is TRight 
-  v <- value k 
+inr : (k : Kind) -> Rule True (Value k)
+inr k = do
+  is TRight
+  v <- value k
   pure (Inr v)
 
-pairs : (k : Kind) -> Rule True (Value k) 
-pairs k = do 
-  x <- parensExpr $ sepBy1 (is TTen) (value k)
+pairs : (k : Kind) -> Rule True (Value k)
+pairs Set = do
+  x <- parensExpr $ sepBy1 (is TTen) (value Set)
+  pure (Pairs $ forget x)
+pairs Op = do
+  x <- parensExpr $ sepBy1 (is TPipe) (value Op)
   pure (Pairs $ forget x)
 
-triv : (k : Kind) -> Rule True (Value k) 
-triv k = do 
-  is TTriv
-  pure Triv 
+one : (k : Kind) -> Rule True (Value k)
+one k = do
+  kindTok k TTriv (TStr "T")
+  pure Triv
 
-inMu : (k : Kind) -> Rule True (Value k) 
-inMu k = do 
-  is TIn 
+neg : (k : Kind) -> Rule True (Value k)
+neg k = let (op ** prf) = dual k in
+  do
+    is TNeg
+    v <- value op
+    pure (Neg prf v)
+
+inMu : (k : Kind) -> Rule True (Value k)
+inMu k = do
+  is TIn
   v <- value k
   pure (In v)
 
---fixv : Rule True Value 
+--fixv : Rule True Value
 
-pack : (k : Kind) -> Rule True (Value k) 
-pack k = do 
-  t <- topExpr True k 
+pack : (k : Kind) -> Rule True (Value k)
+pack k = do
+  t <- topExpr True k
   v <- value k
   pure (Pack t v)
 
 -- CoTerms
-covar : (k : Kind) -> Rule True (CoTerm k) 
-covar k = do 
-  v <- variable 
+covar : (k : Kind) -> Rule True (CoTerm k)
+covar k = do
+  v <- variable
   pure (CoVar v)
 
 -- empty : Rule True CoTerm
 
 mut : (k : Kind) -> Rule True (CoTerm k)
-mut k = do 
+mut k = do
   is TMuBar
   annot <- parensExpr (namedTy True k)
   is TDot
-  cmd <- parensExpr (cmd k) 
+  cmd <- parensExpr (cmd k)
   pure (Mut annot cmd)
 
 matchSum : (k : Kind) -> Rule True (CoTerm k)
-matchSum k = do 
+matchSum k = do
   is TCase
   cmds <- many (bindCmd k)
   pure (Case cmds)
 
 -- TODO: allow for 0 tensor inputs
 matchTen : (k : Kind) -> Rule True (CoTerm k)
-matchTen k = do 
+matchTen k = do
   is TSplit
   annot <- parensExpr (sepBy1 (is TComma) (namedTy True k))
-  cmd <- cmd k 
+  cmd <- cmd k
   pure (Split (forget annot) cmd)
 
 out : (k : Kind) -> Rule True (CoTerm k)
@@ -136,20 +144,22 @@ unpack k = do
   pure (Unpack ?ns ?ks c)
 
 -- Judgements
-cmd Set = cut Set
-  <|> letE
 cmd k = cut k
+  <|> letE k
+  <|> withE k
 --  <|> letRec
 
-value k = 
-        var k
-    <|> inl k 
-    <|> inr k 
-    <|> pairs k 
-    <|> triv k 
+value k
+      = one k
+    <|> var k
+    <|> inl k
+    <|> inr k
+    <|> pairs k
     <|> inMu k
---    <|> pack 
---    <|> fixv 
+    <|> neg k
+
+--    <|> pack
+--    <|> fixv
 
 term k = val k
    <|> mu k
@@ -169,16 +179,19 @@ cut k = do
   m <- match k
   pure (C t m)
 
-letE = do
+letE k = do
   is TLet
-  arg <- parensExpr (namedTy True Set)
+  arg <- parensExpr (namedTy True k)
   is LTEqual
-  v <- value Set
+  v <- value k
   is LTIn
-  c <- parensExpr (cmd Set)
+  c <- parensExpr (cmd k)
   pure $ Let arg v c
 
---withE = do 
---  is TWith
-
-
+withE k = do
+  c <- cmd k
+  is TWith
+  arg <- parensExpr (namedTy True k)
+  is LTEqual
+  v <- match k
+  pure $ With1 c arg v

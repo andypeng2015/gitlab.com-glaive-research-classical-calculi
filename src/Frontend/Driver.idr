@@ -12,6 +12,7 @@ import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Ty
 --import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Term
 import ExpSubst.Polymorphic.Polar.Raw
 import ExpSubst.Polymorphic.Polar.Ty
+import ExpSubst.Polymorphic.Polar.Kind
 
 import ExpSubst.Polymorphic.Polar.Term
 import ExpSubst.Polymorphic.Polar.Pipeline.StructureCtx
@@ -74,7 +75,7 @@ partial public export
 main : String -> String
 main line =
   let ln = TOKENS
-      Right (_ ** _ ** _ ** _)
+      Right (_ ** _ ** _ ** _ ** _ )
      = ToTrace' CompilerM CompilerPipeline runCompiler line
      | Left err => "compiler failed with error: \{show err}"
   in ""

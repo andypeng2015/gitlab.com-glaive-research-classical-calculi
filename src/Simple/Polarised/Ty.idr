@@ -10,6 +10,7 @@ data Kind : Type where
   (*) : Kind -> Kind -> Kind 
   (~>) : Kind -> Kind -> Kind
 
+public export
 data Dual : Kind -> Kind -> Type where
   L : Dual Set Op
   R : Dual Op Set

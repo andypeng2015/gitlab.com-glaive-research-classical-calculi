@@ -1,7 +1,9 @@
 module ExpSubst.Polymorphic.Polar.Pipeline.Parser.Ty
 
+import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Common
 import ExpSubst.Polymorphic.Polar.Raw
 import ExpSubst.Polymorphic.Polar.Ty
+import ExpSubst.Polymorphic.Polar.Kind
 
 import Frontend.Tokenizer
 import Text.Parse.Core
@@ -21,10 +23,10 @@ public export
 variable : Rule True String
 variable = terminal (\case (TStr p) => Just p ; _ => Nothing)
 
-setOrOp : Token -> Token -> Rule True Kind  
-setOrOp set op = 
+setOrOp : Token -> Token -> Rule True Kind
+setOrOp set op =
     (is set >> pure Set) <|>
-    (is op >> pure Op) 
+    (is op >> pure Op)
 
 public export
 parensExpr : Rule True a -> Rule True a
@@ -39,7 +41,7 @@ mutual
   -- 1 : Ty
   oneTy : (k : Kind) -> Rule True (Ty k)
   oneTy k = do
-    is (TInt 1) -- or is Tstr T
+    kindTok k (TInt 1) (TStr "T")
     pure One
 
 --  public export
@@ -53,13 +55,16 @@ mutual
   zeroTy : (k : Kind) -> Rule True (Ty k)
   zeroTy k = do
     is (TInt 0)
+    --    is (TStr "F")
     pure Zero
 
---  public export
---  falseTy : Rule True Ty
---  falseTy = do
---    is (TStr "F")
---    pure False
+  public export
+  not : Bool -> (k : Kind) -> Rule True (Ty k)
+  not b k = let (op ** prf) = dual k in
+    do
+      is TNot
+      v <- term b op
+      pure (Not prf v)
 
   public export
   -- Mu : Name -> Ty -> Ty
@@ -88,26 +93,24 @@ mutual
     v <- variable
     pure (if b then TVar v k else TCoVar v k)
 
-  mult : Bool -> (k : Kind) -> Rule True (Ty k) 
-  mult b Set = do 
+  mult : Bool -> (k : Kind) -> Rule True (Ty k)
+  mult b Set = do
     ts <- parensExpr $ sepBy1 (is TTen) (assert_total $ term b Set)
     pure (NMult (forget ts))
-  mult b Op = do 
+  mult b Op = do
     ts <- parensExpr $ sepBy1 (is TPipe) (assert_total $ term b Op)
     pure (NMult (forget ts))
 
---  sums : Bool -> (k : Kind) -> Rule True (Ty k) 
---  sums v = do 
+--  sums : Bool -> (k : Kind) -> Rule True (Ty k)
+--  sums v = do
 --    ts <- parensExpr $ sepBy1 (is TPlus) (assert_total $ term v)
 --    pure (Variant (map (\a => ("t", a)) (forget ts)))
 
   public export
   term : Bool -> (k : Kind) -> Rule True (Ty k)
-  term b k 
+  term b k
       = oneTy k
     <|> zeroTy k
---    <|> falseTy 
---    <|> trueTy
     <|> mult b k
 --    <|> sums b k
     <|> varOrCoVar b k
@@ -157,4 +160,4 @@ signatureOp = do
 public export
 -- TODO: signatureOp never parses since there is no backtracking
 signature : Rule True (k : Kind ** (CtxTy k, CtxTy k))
-signature = signatureSet <|> signatureOp
+signature = Try signatureSet <|> signatureOp

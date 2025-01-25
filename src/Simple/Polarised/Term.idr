@@ -10,16 +10,16 @@ data IsSubList : Ctx -> Ctx -> Type where
 
 mutual 
   public export
-  data Cmd : Ctx -> Ctx -> Type where 
-    C   : {a : Ty Set} -> TermP g a d -> CoTermP g a d -> Cmd g d
-    OpC : {a : Ty Op}  -> CoTermN g a d -> TermN g a d -> Cmd g d
+  data Cmd : Ctx -> Kind -> Ctx -> Type where 
+    C   : {a : Ty Set} -> TermP g a d -> CoTermP g a d -> Cmd g Set d
+    OpC : {a : Ty Op}  -> CoTermN g a d -> TermN g a d -> Cmd g Op d
 
     OpC' : {auto prfd : IsSubList dl d} ->  {auto prfg : IsSubList gr g} 
-      -> CoTermN gr a d -> TermN g a dl -> Cmd g d
+      -> CoTermN gr a d -> TermN g a dl -> Cmd g Op d
 
   public export
   data TermP : Ctx -> Ty Set -> Ctx -> Type where
-    Mu   : Cmd g (a::d) -> TermP g a d
+    Mu   : Cmd g Set (a::d) -> TermP g a d
     Val  : Value g a d  -> TermP g a d
 
   public export
@@ -36,15 +36,15 @@ mutual
   data CoTermP : Ctx -> Ty Set -> Ctx -> Type where
     CoVarP : Elem Set a d -> CoTermP g a d
     EmptyP : CoTermP g a d
-    MutP   : Cmd (a::g) d -> CoTermP g a d
-    MatP  : {x, y : Ty Set} -> Cmd (x::y::g) d -> CoTermP g (Ten x y) d
-    MatS  : {x, y : Ty Set} -> Cmd (x::g) d -> Cmd (y::g) d -> CoTermP g (Sum x y) d 
-    MatNegL : {a : Ty Op} -> Cmd g (a::d) -> CoTermP g (NotN a) d 
-    MatDown : {a : Ty Op} -> Cmd (a::g) d -> CoTermP g (Down a) d
+    MutP   : Cmd (a::g) Set d -> CoTermP g a d
+    MatP  : {x, y : Ty Set} -> Cmd (x::y::g) Set d -> CoTermP g (Ten x y) d
+    MatS  : {x, y : Ty Set} -> Cmd (x::g) Set d -> Cmd (y::g) Set d -> CoTermP g (Sum x y) d 
+    MatNegL : {a : Ty Op} -> Cmd g Set (a::d) -> CoTermP g (NotN a) d 
+    MatDown : {a : Ty Op} -> Cmd (a::g) Set d -> CoTermP g (Down a) d
 
   public export
   data CoTermN : Ctx -> Ty Op -> Ctx -> Type where
-    MutN   : Cmd (a::g) d                 -> CoTermN g a d
+    MutN   : Cmd (a::g) Op d              -> CoTermN g a d
     CoVal  : Stack g a d                  -> CoTermN g a d
 
   public export
@@ -54,23 +54,55 @@ mutual
     Fst    : {a : Ty Op} -> Stack g a d                -> Stack g (With a b) d 
     Snd    : {b : Ty Op} -> Stack g b d                -> Stack g (With a b) d 
     Para   : {a, b : Ty Op} -> Stack g a d -> Stack g b d -> Stack g (Par a b) d
+    True  : Stack g One d
 
     NotPL : {e : Ty Set} -> Value g e d -> Stack g (NotP e) d
     UpL   : {e : Ty Set} -> CoTermP g e d -> Stack g (Up e) d
 
   data TermN : Ctx -> Ty Op -> Ctx -> Type where
     CoVarN  : {a : Ty Op}     -> Elem Op a g -> TermN g a d
-    MuN     : {a : Ty Op}     -> Cmd g (a::d) -> TermN g a d
-    MatR    : {a, b : Ty Op}  -> Cmd g (a::d) 
-           -> Cmd g (b::d)    -> TermN g (With a b) d
-    MatPar  :  {a, b : Ty Op} -> Cmd g (a::b::d) -> TermN g (Par a b) d
+    MuN     : {a : Ty Op}     -> Cmd g Op (a::d) -> TermN g a d
+    MatR    : {a, b : Ty Op}  -> Cmd g Op (a::d) 
+           -> Cmd g Op (b::d)    -> TermN g (With a b) d
+    MatPar  :  {a, b : Ty Op} -> Cmd g Op (a::b::d) -> TermN g (Par a b) d
  
-    MatNegR : {a : Ty Set} -> Cmd (a::g) d -> TermN g (NotP a) d 
-    MatUp : {a : Ty Set}   -> Cmd g (a::d) -> TermN g (Up a) d
+    MatNegR : {a : Ty Set} -> Cmd (a::g) Set d -> TermN g (NotP a) d 
+    MatUp : {a : Ty Set}   -> Cmd g Set (a::d) -> TermN g (Up a) d
 
-Lam : {a : Ty Set} -> {b : Ty Op} -> Cmd [a] [b] -> TermN [] (Imp a b) []
-Lam c = 
-  MatPar (OpC' {prfg=Id} (CoVal $ VarN Here) (MatNegR c))
+Lam : {a : Ty Set} -> {b : Ty Op} -> Cmd [a] Op [b] -> TermN [] (Imp a b) []
+Lam c = ?hmm
+--  MatPar (OpC' {prfg=Id} (CoVal $ VarN Here) (MatNegR c))
+
+-- Positive identity 
+posId : {a : Ty Set} -> Cmd [a] Set [a]
+posId = C (Val $ VarP Here) (CoVarP Here)
+
+-- Negative identity
+negLet : Cmd [Not L One] Op []
+negLet = OpC' {prfg= ConsR Id, prfd = Id} (CoVal $ NotPL $ Init) (CoVarN Here) 
+
+-- Injection into a strict sum
+posInL : {a, b : Ty Set} -> Cmd [a] Set [Sum a b]
+posInL = C (Val $ Inl $ VarP Here) (CoVarP Here)
+
+negFst' :  {a, b : Ty Op} -> Cmd [With a b] Set [a]
+negFst' = C (Val $ NotNR $ Fst $ VarN Here) (MatNegL ?x)
+
+-- Projection from a lazy product
+negFst :  {a, b : Ty Op} -> Cmd [With a b] Op [a]
+negFst = OpC (CoVal $ Fst $ VarN Here) (CoVarN Here) 
+
+-- Intro for positive pair
+posPair : {a, b : Ty Set} -> Cmd [a, b] Set [Ten a b]
+posPair = C (Val $ Pair (VarP Here) (VarP $ There Here)) (CoVarP Here)
+
+-- Elimination for a negative sum
+negPar : {a, b : Ty Op} -> Cmd [Par a b] Op [a, b]  
+negPar = OpC (CoVal $ Para (VarN Here) (VarN $ There Here)) (CoVarN Here) 
+
+usePar : {a, b : Ty Op} -> Cmd [Par a b] Op [a, b]  
+usePar = OpC (CoVal $ Para (VarN Here) (VarN $ There Here)) (CoVarN Here) 
+
 
 {-
 data Env : Ctx -> Ctx -> Ctx -> Type where 
@@ -306,29 +338,4 @@ reduce (OpC (CoVal (Para l r)) (MatPar c)) = Ok $ subst2N c l r
 reduce (OpC (CoVal (NotPL s)) (MatNegR c)) = Ok $ subst1P c s
 reduce (OpC (CoVal (UpL s)) (MatUp c))  = Ok $ cosubst1P c s
 reduce _ = Stop 
-
--- Positive identity 
-posId : {a : Ty Set} -> Cmd [a] [a]
-posId = C (Val $ VarP Here) (CoVarP Here)
-
--- Negative identity
-negId : {a : Ty Op} -> Cmd [a] [a]
-negId = OpC (CoVal $ VarN Here) (CoVarN Here)
-
--- Injection into a strict sum
-posInL : {a, b : Ty Set} -> Cmd [a] [Sum a b]
-posInL = C (Val $ Inl $ VarP Here) (CoVarP Here)
-
--- Projection from a lazy product
-negFst :  {a, b : Ty Op} -> Cmd [With a b] [a]
-negFst = OpC (CoVal $ Fst $ VarN Here) (CoVarN Here) 
-
--- Intro for positive pair
-posPair : {a, b : Ty Set} -> Cmd [a, b] [Ten a b]
-posPair = C (Val $ Pair (VarP Here) (VarP $ There Here)) (CoVarP Here)
-
--- Elimination for a negative sum
-negPar : {a, b : Ty Op} -> Cmd [Par a b] [a, b]  
-negPar = OpC (CoVal $ Para (VarN Here) (VarN $ There Here)) (CoVarN Here) 
-
 

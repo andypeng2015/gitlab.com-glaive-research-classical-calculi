@@ -138,53 +138,56 @@ mutual
     showPrec d e = "Env"
 
 mutual 
-  kl2 : {a'' : Ctx} -> {g' : Ctx a''} -> {e1 : BiEnv a a' b b'} -> {e2 : BiEnv a' a'' b' b''} -> BiEnv2 e1 x g y d -> BiEnv2 e2 g g' d d' -> BiEnv2 (kl e1 e2) x g' y d'
+  kl2 : {a'' : Ctx} -> {g' : Ctx a''} -> {e1 : BiEnv a a' b b'} -> {e2 : BiEnv a' a'' b' b''} 
+     -> BiEnv2 e1 x g y d -> BiEnv2 e2 g g' d d' -> BiEnv2 (kl e1 e2) x g' y d'
   kl2 (Env2 {env=sub1, suba, subb, stk=stk1} subg subd f f1) (Env2 {env=sub2, stk} subg' subd' g g1) = 
     Env2 {suba=Id, subb=Id} Id Id 
-      (kl2v {sub1, sub2, stk = stk . acts subb} subg' subd' (g1 . actsK subd) f g) 
-      (kl2c {sub = sub2 . acts suba, stk1, stk2=stk} subg' subd' (g . actsK subg) f1 g1)
+      (bindValue (Env2 {stk = stk . acts subb, env=sub2} subg' subd' g (g1 . actsK subd)) . f)
+      (bindCoTerm (Env2 {stk, env= sub2 . acts suba} subg' subd' (g . actsK subg) g1) . f1)
 
-  kl2v : {a' : Ctx} -> {g' : Ctx a'} -> {ar : Ctx} -> {gr : Ctx ar} -> {s1 : IsSubList ar a'} -> {s2 : IsSubList bl b'} -> {sub1 : Sub _ _ _} -> {sub2 : Sub _ _ _} -> {stk: Stk _ _ _} -> IsSubCtx1 s1 gr g' -> IsSubCtx1 s2 dl d' 
-    -> Stk2 stk gr suby d' -> Sub2 sub1 x g suby -> Sub2 sub2 g g' dl -> Sub2 (kle s1 s2 stk sub1 sub2) x g' d'
-  kl2v subg subd g1 f1 f2 = \a => bindValue (Env2 {env = sub2, stk = stk} subg subd f2 g1) (f1 a)
-
-  kl2c :  {a' : Ctx} -> {g' : Ctx a'} -> {ar : Ctx} -> {gr : Ctx ar} -> {s1 : IsSubList ar a'} -> {s2 : IsSubList bl b'} -> {sub : Sub _ _ _} -> {stk1 : Stk _ _ _} -> {stk2 : Stk _ _ _} -> IsSubCtx1 s1 gr g' -> IsSubCtx1 s2 dl d' 
-    -> Sub2 sub grx g' dl -> Stk2 stk1 grx y d -> Stk2 stk2 gr d d' -> Stk2 (klc s1 s2 sub stk1 stk2) g' y d' 
-  kl2c subg' subd' g f1 f2 = \a => bindCoTerm (Env2 {env = sub, stk = stk2} subg' subd' g f2) (f1 a)
-
-  liftS :  {a' : Ctx} -> {ctx' : Ctx a'} -> {n : String} -> {env : Sub a a' d} -> Sub2 env ctx ctx' dl -> Sub2 env (n :: ctx) (n :: ctx') dl 
+  liftS :  {a' : Ctx} -> {ctx' : Ctx a'} -> {n : String} -> {env : Sub a a' d} 
+       -> Sub2 env ctx ctx' dl -> Sub2 env (n :: ctx) (n :: ctx') dl 
   liftS f Here = Var Here 
   liftS f (There y) = bindValue (Env2 {env = TVar, stk = TCoVar} Id Id (Var . There) CoVar) (f y)
 
-  liftSK  : {a' : Ctx} -> {g' : Ctx a'} -> {k : String} -> {env : Sub a a' d} -> Sub2 env g g' dl -> Sub2 (liftS env) (k ::: g) (k ::: g') dl
+  liftSK : {a' : Ctx} -> {g' : Ctx a'} -> {k : String} -> {env : Sub a a' d} 
+        -> Sub2 env g g' dl -> Sub2 (liftS env) (k ::: g) (k ::: g') dl
   liftSK f (ThereK x) = bindValue (Env2 {env = TVar . There, stk = TCoVar} (ConsK Id) Id (Var . ThereK) CoVar) (f x)
 
-  liftC : {a : Ctx} -> {g : Ctx a} -> {n : String} -> {stk : Stk a b b'} -> Stk2 stk g ctx ctx' -> Stk2 stk g (n :: ctx) (n :: ctx')
+  liftC : {a : Ctx} -> {g : Ctx a} -> {n : String} -> {stk : Stk a b b'} 
+       -> Stk2 stk g ctx ctx' -> Stk2 stk g (n :: ctx) (n :: ctx')
   liftC f Here = CoVar Here  
   liftC f (There y) = bindCoTerm (Env2 {env = TVar, stk = TCoVar} Id Id Var (CoVar . There)) (f y) 
 
-  extl2 : {a' : Ctx} -> {g' : Ctx a'} -> {n : String} -> {bienv : BiEnv a a' b b'} -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv (n :: g) (n :: g') d d'
+  extl2 : {a' : Ctx} -> {g' : Ctx a'} -> {n : String} -> {bienv : BiEnv a a' b b'} 
+       -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv (n :: g) (n :: g') d d'
   extl2 (Env2 {env} x y g f1) = Env2 (Cons x) y (liftS {env} g) f1 
 
-  extr2 : {a' : Ctx} -> {g' : Ctx a'} -> {n : String} -> {bienv : BiEnv a a' b b'} -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv g g' (n :: d) (n :: d')
+  extr2 : {a' : Ctx} -> {g' : Ctx a'} -> {n : String} -> {bienv : BiEnv a a' b b'} 
+       -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv g g' (n :: d) (n :: d')
   extr2 (Env2 {stk, al} x y g f1) = Env2 x (Cons y) g (liftC {stk} f1)  
 
-  extlk : {a' : Ctx} -> {g' : Ctx a'} -> {n : String} -> {bienv : BiEnv a a' b b'} -> BiEnv2 bienv g g' d d' -> BiEnv2 (extl bienv) (n ::: g) (n ::: g') d d'
+  extlk : {a' : Ctx} -> {g' : Ctx a'} -> {n : String} -> {bienv : BiEnv a a' b b'} 
+       -> BiEnv2 bienv g g' d d' -> BiEnv2 (extl bienv) (n ::: g) (n ::: g') d d'
   extlk (Env2 {env} x y f f1) = Env2 (ConsK x) y (liftSK {env} f) f1
 
-  extN : {tys : Vect ns Name} -> {a' : Ctx} -> {g' : Ctx a'} -> {bienv : BiEnv a a' b b'} -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv (addV tys g) (addV tys g') d d'
+  extN : {tys : Vect ns Name} -> {a' : Ctx} -> {g' : Ctx a'} -> {bienv : BiEnv a a' b b'} 
+      -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv (addV tys g) (addV tys g') d d'
   extN {tys = []} env = env 
   extN {tys = (x :: xs)} env = extl2 $ extN {tys=xs} env   
 
-  bind2 : {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Cmd g d -> Cmd g' d'
+  bind2 : {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} 
+       -> BiEnv2 env g g' d d' -> Cmd g d -> Cmd g' d'
   bind2 {env} env2 (C x y) = C (bindTerm env2 x) (bindCoTerm env2 y)
   bind2 {env} env2 (Let c f) = bind2 (kl2 f env2) c
 
-  bindTerm :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Term g d -> Term g' d'
+  bindTerm :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} 
+          -> BiEnv2 env g g' d d' -> Term g d -> Term g' d'
   bindTerm {env} env2 (Val x) = Val $ bindValue env2 x
   bindTerm {env} env2 (Mu s a x) = Mu s (bind env a) (bind2 (extr2 env2) x)
 
-  bindValue :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Value g d -> Value g' d'
+  bindValue :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} 
+           -> BiEnv2 env g g' d d' -> Value g d -> Value g' d'
   bindValue (Env2 subg subd f f1) (Var x) = believe_me $ f x -- TODO: terrible hack
   bindValue {env} env2 (Inl x)    = Inl $ bindValue env2 x 
   bindValue {env} env2 (Inr x)    = Inr $ bindValue env2 x 
@@ -195,7 +198,8 @@ mutual
   bindValue {env} env2 (Pairs p) = Pairs $ map (bindValue env2) p
   bindValue {env} env2 (Rec r) = ?bindValue_missing_case_2
 
-  bindCoTerm :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> CoTerm g d -> CoTerm g' d'
+  bindCoTerm :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} 
+            -> BiEnv2 env g g' d d' -> CoTerm g d -> CoTerm g' d'
   bindCoTerm (Env2 subg subd f f1) (CoVar x) = believe_me $ f1 x -- TODO: terrible hack
   bindCoTerm {env} env2 (Case sx sy x y z w) = Case sx sy (bind env x) (bind env y) (bind2 (extl2 env2) z) (bind2 (extl2 env2) w)
   bindCoTerm {env} env2 (Out sf f x) = Out sf (bind (extl env) f) (bind2 (extl2 env2) x) 

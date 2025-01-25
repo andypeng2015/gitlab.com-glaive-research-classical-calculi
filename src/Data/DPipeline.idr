@@ -8,6 +8,8 @@ import Debug.Trace
 export typebind infixr 0 .-
 %hide Data.Telescope.Telescope.infixr.(.-)
 
+%default total 
+
 public export
 record Interface where
   constructor I

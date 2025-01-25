@@ -43,22 +43,25 @@ data Token
   | TVal
   | TMuTerm
   -- Values
-  | TLeft 
-  | TRight 
+  | TLeft
+  | TRight
   | TPair
   | TTriv
+--  | TTrue
   | TIn
   | TFun
   | TMinus
   | TPack
 --| TFixV
-  -- Coterms 
-  | TEmpty 
+  -- Coterms
+  | TEmpty
   | TMuTilda
-  | TSplit 
-  | TCase 
-  | TApp 
+  | TSplit
+  | TCase
+  | TApp
   | TUnpack
+  | TNot
+  | TNeg
 
 %runElab derive "Token" [Show,Eq,Ord]
 
@@ -103,10 +106,12 @@ Interpolation Token where
   interpolate TEmpty = ?interpolate_missing_case_9
   interpolate TMuTilda = ?interpolate_missing_case_10
   interpolate TSplit = "split"
+  interpolate TNot = "not"
   interpolate TCase = ?interpolate_missing_case_12
   interpolate TApp = ?interpolate_missing_case_13
   interpolate TUnpack = ?interpolate_missing_case_14
   interpolate TWith = ?interpolate_mississng_case_1
+  interpolate TNeg = ?intesrpolate_missing_case_1
 
 export
 tokFromChar : Char -> Maybe Token
@@ -126,6 +131,7 @@ tokFromChar 'η'   = Just TMuBar
 tokFromChar 'λ'   = Just TLam
 tokFromChar '-'   = Just TDash
 tokFromChar '='   = Just LTEqual
+tokFromChar '¬'   = Just TNot
 tokFromChar n     = Nothing
 
 public export
@@ -195,12 +201,14 @@ tok st c ('l' :: 'e' :: 't' :: xs)
   = tok (st :< bounded TLet c (addCol 3 c)) (addCol 3 c) xs
 tok st c ('w' :: 'i' :: 't' :: 'h' :: xs)
   = tok (st :< bounded TLet c (addCol 4 c)) (addCol 4 c) xs
--- Values 
+-- Values
 tok st c ('L' :: 'e' :: 'f' :: 't' :: xs) = tok (st :< bounded TLeft c (addCol 4 c)) (addCol 4 c) xs
 tok st c ('R' :: 'i' :: 'g' :: 'h' :: 't' :: xs) = tok (st :< bounded TRight c (addCol 5 c)) (addCol 5 c) xs
 tok st c ('l' :: 'a' :: 'm' :: xs) = tok (st :< bounded TLam c (addCol 3 c)) (addCol 3 c) xs
 tok st c ('(' :: ')' :: xs)
   = tok (st :< bounded TTriv c (addCol 2 c)) (addCol 2 c) xs
+tok st c ('n' :: 'e' :: 'g' :: xs)
+  = tok (st :< bounded TNeg c (addCol 3 c)) (addCol 3 c) xs
 tok st c ('I' :: 'n' :: xs)
   = tok (st :< bounded TIn c (addCol 2 c)) (addCol 2 c) xs
 -- CoTerms
@@ -213,24 +221,6 @@ tok st c (x :: xs) =
             Nothing => ident st c (incCol c) [x] xs
             Just t => tok (st :< oneChar t c) (incCol c) xs
 tok st c []        = Right $ st <>> []
-
--- Left
--- Right
--- *
--- Triv
--- In
--- lam
--- pack
--- fixv
--- val
--- mu
--- empty
--- mut
--- matchTen
--- matchSum
--- appC
--- out
--- unpack
 
 export
 tokenise : List Char -> Either (Bounded Err) (List (Bounded Token))
@@ -245,4 +235,3 @@ printRes s (Left b) =
 export
 lexAndPrint : String -> IO ()
 lexAndPrint s = putStrLn $ printRes s (tok [<] begin $ unpack s)
-
