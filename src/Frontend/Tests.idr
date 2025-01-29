@@ -42,6 +42,19 @@ id : :- (o : x)
   let (i : 1) = () in (i =: o)
 """
 
+letImport : Raw
+letImport = """
+
+id : (i : x) :- (o : b)
+  i =: o
+
+|
+
+leId :  :- (o : x)
+  let (i : 1) = () in (id)
+
+"""
+
 idOp : Raw
 idOp = """
 id : (o : x) -: (i : y)

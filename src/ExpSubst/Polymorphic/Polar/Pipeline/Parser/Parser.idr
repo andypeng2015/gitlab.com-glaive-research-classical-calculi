@@ -17,11 +17,19 @@ import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Cmd
 
 import Ctxs.Ctx1
 
---%default total
 
 public export
-SigCmd : Type
-SigCmd = (k ** (Name, CtxTy k, CtxTy k, Cmd k))
+record SigCmd where
+  constructor Sig
+  name : Name
+  kind : Kind
+  ctxg : CtxTy kind
+  ctxd : CtxTy kind
+  cmdRaw : Cmd kind
+
+public export
+Show SigCmd where
+  show (Sig name kind ctxg ctxd cmdRaw) = show name ++ " : " ++ show cmdRaw
 
 signatureCmd : Rule True SigCmd
 signatureCmd = do
@@ -29,12 +37,18 @@ signatureCmd = do
   is TColon
   (k ** (lhs, rhs)) <- signature
   cmd <- cmd k
-  pure (k ** (name, lhs, rhs, cmd))
+  pure (Sig name k lhs rhs cmd)
 
 public export
-parseLambda : List (Bounded Token) -> Either String SigCmd
+topLevel : Rule True (List1 SigCmd)
+topLevel = do
+  cmds <- sepBy1 (is TPipe) signatureCmd
+  pure (reverse cmds)
+
+public export
+parseLambda : List (Bounded Token) -> Either String (List1 SigCmd)
 parseLambda toks =
-  case Core.parse (signatureCmd) () toks of
+  case Core.parse topLevel () toks of
        (Left x) => Left (show x)
        (Right (x, y, [])) => pure y
        (Right (x, y, z)) => Left ("unconsumed input: " ++ show z)

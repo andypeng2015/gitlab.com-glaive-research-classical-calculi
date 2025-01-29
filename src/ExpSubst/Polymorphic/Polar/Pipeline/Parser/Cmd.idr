@@ -37,6 +37,11 @@ bindCmd k = do
   cmd <- cmd k
   pure (fst s, snd s, cmd)
 
+varCmd : (k : Kind) -> Rule True (Cmd k)
+varCmd k = do
+  v <- variable
+  pure (VarC v)
+
 -- Terms
 val : (k : Kind) -> Rule True (Term k)
 val k = do
@@ -136,17 +141,19 @@ matchTen k = do
 out : (k : Kind) -> Rule True (CoTerm k)
 out k = do
   c <- cmd k
-  pure (Out ?n ?k c)
+  pure (Out ?outHole ?outHole2 c)
 
 unpack : (k : Kind) -> Rule True (CoTerm k)
 unpack k = do
   c <- cmd k
-  pure (Unpack ?ns ?ks c)
+  pure (Unpack ?unpackHole ?unpackHole2 c)
 
 -- Judgements
-cmd k = cut k
-  <|> letE k
-  <|> withE k
+cmd k = Try (cut k)
+  <|> Try (letE k)
+  <|> varCmd k
+--  <|> withE k
+
 --  <|> letRec
 
 value k

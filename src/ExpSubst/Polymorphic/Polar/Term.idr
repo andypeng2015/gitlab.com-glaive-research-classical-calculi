@@ -3,6 +3,7 @@ module ExpSubst.Polymorphic.Polar.Term
 import ExpSubst.Polymorphic.Polar.Ty
 import ExpSubst.Polymorphic.Polar.Kind
 import ExpSubst.Polymorphic.Polar.Raw
+import ExpSubst.Polymorphic.Polar.Ctx
 
 import Ctxs.Ctx1
 import Ctxs.SubList
@@ -12,27 +13,19 @@ import Data.List.Elem
 
 %hide Data.List1.infixr.(:::)
 
-public export
-Ctx : List (Name, Kind) -> Type
-Ctx = Ctx1 (Name, Kind)
-
-public export
-Map1 : {ks : List (a, b)} -> a -> b -> Ctx1 (a, b) ks -> Type
-Map1 {ks} a b ctx1 = Elem1 {ks} (a, b) ctx1
-
 mutual
   public export
-  data Cmd : (k : Kind) -> Ctx ls -> Ctx rs -> Type where
+  data Cmd : (k : Kind) -> Ctx1 ls -> Ctx1 rs -> Type where
     C   : {k : Kind} -> Term g k d -> Match g k d -> Cmd k g d
     Let : {k : Kind} -> {bienv : BiEnv n n' m m'} -> Cmd k g d -> BiEnv2 bienv g g' d d' -> Cmd k g' d'
 
   public export
-  data Term : Ctx ls -> Kind -> Ctx rs -> Type where
+  data Term : Ctx1 ls -> Kind -> Ctx1 rs -> Type where
     Val : Value g k d -> Term g k d
     Mu  : (s : String) -> (a : Ty ls k rs) -> Cmd k {ls=ls, rs=rs} g ((s, k) :: d) -> Term g k d
 
   public export
-  data Value : Ctx ls -> Kind -> Ctx rs -> Type where
+  data Value : Ctx1 ls -> Kind -> Ctx1 rs -> Type where
     Var : {s : String} -> Map1 {ks} s k g -> Value {ls=ks, rs} g k d
     Pair  : Value g k d -> Value g k d -> Value g k d
     Inl   : Value g k d -> Value g k d
@@ -45,7 +38,7 @@ mutual
     In   :  Value g k d -> Value g k d
 
   public export
-  data Match : Ctx ls -> Kind -> Ctx rs -> Type where
+  data Match : Ctx1 ls -> Kind -> Ctx1 rs -> Type where
     CoVar  : {s : String} -> Map1 {ks} s k d -> Match {ls, rs=ks} g k d
     Mut     : (s : Name) -> (a : Ty ls k rs) -> Cmd k {ls=ls, rs=rs} ((s, k)::g) d       -> Match  g k d
     MatP    : (sa, sb : Name) -> (a, b : Ty ls k rs) -> Cmd k {ls=ls, rs=rs} ((sa, k)::(sb, k)::g) d  -> Match g k d
@@ -55,15 +48,18 @@ mutual
     MatNeg  : {op : Kind} -> Dual op k -> (s : Name) -> (a : Ty ls op rs) -> Cmd op {ls=ls, rs=rs} ((s, op)::g) d -> Match g k d
     MatDown : {op : Kind} -> Dual op k -> (s : Name) -> (a : Ty ls op rs) -> Cmd op {ls=ls, rs=rs} g ((s, op)::d) -> Match g k d
 
-  0 Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx a -> Ctx a' -> Ctx c -> Type
+  public export
+  0 Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx1 a -> Ctx1 a' -> Ctx1 c -> Type
   Sub2 s g g' d = {s : String} -> {0 k : Kind} -> Map1 s k g -> Value g' k d
 
-  0 Stk2 : {a, b, b' : Ctx} -> Stk a b b' -> Ctx a -> Ctx b -> Ctx b' -> Type
+  public export
+  0 Stk2 : {a, b, b' : Ctx} -> Stk a b b' -> Ctx1 a -> Ctx1 b -> Ctx1 b' -> Type
   Stk2 s g d d' = {s : String} -> {0 k : Kind} -> Map1 s k d -> Match g k d'
 
-  data BiEnv2 : BiEnv a a' b b' -> Ctx a -> Ctx a' -> Ctx b -> Ctx b' -> Type where
-    Env2 : {suba : IsSubList al a'} -> {subb : IsSubList br b'} -> {env : Sub a a' br}
-      -> {stk : Stk al b b'}
+  public export
+  data BiEnv2 : BiEnv a a' b b' -> Ctx1 a -> Ctx1 a' -> Ctx1 b -> Ctx1 b' -> Type where
+    Env2 : {suba : IsSubList al a'} -> {subb : IsSubList br b'}
+      -> {env : Sub a a' br} -> {stk : Stk al b b'}
       -> IsSubCtx1 suba gr g' -> IsSubCtx1 subb dl d' -> Sub2 env g g' dl -> Stk2 stk gr d d'
       -> BiEnv2 (Env suba subb env stk) g g' d d'
 
@@ -73,29 +69,29 @@ mutual
   forgetCmd (Let x y) = forgetCmd x -- TODO: env is ignored
 
   forgetValue : Value g k d -> Value k
-  forgetValue (Var {s} x) = Var s
+  forgetValue (Var {s} x) = Var "tmpV"
   forgetValue (Pair x y) = Pairs $ (forgetValue x :: forgetValue y :: Nil)
   forgetValue (Inl x) = Inl $ forgetValue x
   forgetValue (Inr x) = Inr $ forgetValue x
   forgetValue Triv = Triv
   forgetValue (Neg prf v) = Neg prf $ forgetValue v
   forgetValue (Down prf v) = Down prf $ forgetMatch v
-  forgetValue (Pack a x) = Pack (?forgetTy a) (forgetValue x)
+  forgetValue (Pack a x) = Pack (forgetTy a) (forgetValue x)
   forgetValue (In x) = In $ forgetValue x
 
   forgetTerm : Term g k d -> Term k
   forgetTerm (Val x) = Val $ forgetValue x
-  forgetTerm (Mu s a x) = ?whx_1
+  forgetTerm (Mu s a x) = Mu' (s, (forgetTy a)) (forgetCmd x)
 
   forgetMatch : Match g k d -> CoTerm k
-  forgetMatch (CoVar {s} x)        = CoVar s
-  forgetMatch (Mut s a x)          = ?whxx_1
-  forgetMatch (MatP sa sb a b x)   = ?whxx_2
-  forgetMatch (MatS sa sb a b x y) = ?whxx_3
-  forgetMatch (Unpack sf str f x)  = ?whxx_4
-  forgetMatch (Out sf str f x)     = ?whxx_5
-  forgetMatch (MatNeg x s a y)     = ?whxx_6
-  forgetMatch (MatDown x s a y)    = ?whxx_7
+  forgetMatch (CoVar {s} x)        = CoVar "tmpV"
+  forgetMatch (Mut s a x)          = Mut (s, forgetTy a) (forgetCmd x)
+  forgetMatch (MatP sa sb a b x)   = Split [(sa, forgetTy a), (sb, forgetTy b)] (forgetCmd x)
+  forgetMatch (MatS sa sb a b x y) = Case [(sa, forgetTy a, forgetCmd x), (sb, forgetTy b, forgetCmd y)]
+  forgetMatch (Unpack sf k f x)  = Unpack  (sf, forgetTy f) k (forgetCmd x)
+  forgetMatch (Out sf k f x)     = Out (sf, forgetTy f) k (forgetCmd x)
+  forgetMatch (MatNeg x s a y)     = MatNeg x (s, forgetTy a) (forgetCmd y)
+  forgetMatch (MatDown x s a y)    = MatDown x (s, forgetTy a) (forgetCmd y)
 
 mutual
   public export
@@ -242,5 +238,5 @@ iterx f x = case f x of
   (Ok2 (fst ** snd)) => assert_total $ iterx f snd
 
 public export
-stepIter : {a, b : Ctx} -> {g : Ctx a} -> {d : Ctx b} -> {k : Kind} -> Cmd k g d -> Either String (k' ** Cmd k' g d)
+stepIter : {a, b : Ctx} -> {g : Ctx1 a} -> {d : Ctx1 b} -> {k : Kind} -> Cmd k g d -> Either String (k' ** Cmd k' g d)
 stepIter = iterx reduce

@@ -7,15 +7,7 @@ import Ctxs.SubList
 import Data.Vect
 import Decidable.Equality
 import ExpSubst.Polymorphic.Polar.Kind
-
-public export
-Ctx : Type
-Ctx = List (Name, Kind)
-
-public export
-Map : a -> b -> List (a, b) -> Type
-Map a b xs = Elem (a, b) xs
-
+import ExpSubst.Polymorphic.Polar.Ctx
 mutual
   public export
   data Ty : Ctx -> Kind -> Ctx -> Type where

@@ -132,7 +132,7 @@ namedTy b k = do
 -- Parsing Signatures
 public export
 CtxTy : Kind -> Type
-CtxTy k = List (Name, (Ty k))
+CtxTy k = List (Name, Ty k)
 
 -- Parsing one side of a context
 -- LHS has type variables, so we pass True to namedTy
