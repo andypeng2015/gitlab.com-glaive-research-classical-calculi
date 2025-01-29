@@ -49,21 +49,15 @@ checkTy k (Not {op} prf ty) a b = do
   ty' <- checkTy op ty a b
   pure (Not prf ty')
 
---isIxElem : String -> (env : List StructSig) -> Either String (lx ** yx ** (i ** IxElem {x=lx, y=yx} i (f env)))
---isIxElem str [] = Left "No"
---isIxElem str (Str n ctxa ctxb ctxg ctxd kind cmd :: xs) with (decEq str n)
---  isIxElem n (Str n ctxa ctxb ctxg ctxd kind cmd :: xs) | (Yes Refl) = Right (ctxa ** ctxb ** (ctxg, kind, ctxd) ** Z)
---  isIxElem str (Str n ctxa ctxb ctxg ctxd kind cmd :: xs) | (No _)  with (isIxElem str xs)
---    isIxElem str (Str name ctxa ctxb ctxg ctxd kind cmd :: xs) | (No _) | (Right (lx ** yx ** i ** xxs)) = Right (lx ** yx ** i ** S {x=lx, y=yx, b=(ctxg, kind, ctxd)} xxs)
---    isIxElem str (Str n ctxa ctxb ctxg ctxd kind cmd :: xs) | (No _) | (Left no) = Left no
-
 findElems : {nms : List _} -> {hctx : List.All.All _ nms} -> (n : String) -> (cs : LowerTriangular hctx)
   -> Either String (r : (String, Ctx, Ctx) ** rec ** IxElem {p = NCtxs, z=fst r, x= fst $ snd r, y=snd $ snd r} rec hctx) -- (IxElem {p = NCtxs} (MkNCtxs x y z) hctx)
 findElems n [<] = Left $ "Cmd variable " ++ n ++ " not found"
 findElems {nms= (s, (nx, mx))::vs} {hctx=(MkNCtxs k g d)::as} n ((:<) {s, k} env cmd) with (decEq n s)
   findElems {nms= (s, (nx, mx))::vs} {hctx=(MkNCtxs k g d)::as} n ((:<) {s = n, k} env cmd) | (Yes Refl)
     = Right $ ((n, (nx, mx)) ** MkNCtxs k g d ** Z)
-  findElems n ((:<) {s = s, k} env cmd) | (No contra) = ?argh_1
+  findElems n ((:<) {s = s, k} env cmd) | (No _) with (findElems n env)
+    findElems n ((:<) {s = s, k} env cmd) | (No _) | (Left no) = Left no
+    findElems n ((:<) {s = s, k} env cmd) | (No _) | (Right ((fst ** (snd ** prf)))) = Right (fst ** snd ** S prf)
 
 public export
 env1' : Value hctx g k d -> BiEnv2 hctx IdEnv ((name, k) :: g) g d d
