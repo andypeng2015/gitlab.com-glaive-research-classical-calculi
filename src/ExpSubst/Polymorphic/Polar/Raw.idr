@@ -52,9 +52,10 @@ mutual
   public export
   data Cmd : (k : Kind) -> Type where
     C : {k : Kind} -> Term k -> CoTerm k -> Cmd k
-    Let : (Name, Ty k) -> Value k -> Cmd k -> Cmd k
     With1 : Cmd k -> (Name, Ty k) -> CoTerm k -> Cmd k
-    Let2 : (x, y : (Name, Ty k)) -> Value Set -> Value Set -> Cmd Set -> Cmd Set
+
+    Let : (Name, Ty k) -> Value k -> Cmd k -> Cmd k
+    Let2 : (x, y : (Name, Ty k)) -> Value k -> Value k -> Cmd k -> Cmd k
 
     VarC : Name -> Cmd k
 
@@ -81,11 +82,10 @@ mutual
   public export
   data CoTerm : Kind -> Type where
     CoVar : Name -> CoTerm k
-    Empty : CoTerm k
     Mut   : (Name, Ty k) -> Cmd k -> CoTerm k
     Split : List (Name, Ty k) -> Cmd k -> CoTerm k
     Case  : List (Name, Ty k, Cmd k) -> CoTerm k
-    AppC  : Value k -> CoTerm k -> CoTerm k
+--    AppC  : Value k -> CoTerm k -> CoTerm k
     Out : (Name, Ty k) -> (s : Name) -> Cmd k -> CoTerm k
     Unpack : (Name, Ty k) -> (s : Name) -> Cmd k -> CoTerm k
     MatNeg : {op : Kind} -> Dual op k -> (Name, Ty op) -> Cmd op -> CoTerm k
@@ -125,8 +125,7 @@ mutual
     showPrec d (Out sf f x) = "show out"
     showPrec d (Unpack sf f x) = "show unpack"
     showPrec d (Mut (s, ty) x) = "η " ++ s ++ " : " ++ show ty ++ " " ++ show x
-    showPrec d (AppC x y) = show x ++ " . "  ++ show y
+--    showPrec d (AppC x y) = show x ++ " . "  ++ show y
     showPrec d (Split anns z) = "split " ++ (unlines $ map show anns) ++ " " ++ show z
-    showPrec d Empty = "Empty"
     showPrec _ (MatNeg _ (s, ty) cmd) = "neg " ++ show s ++ " . " ++ show cmd
     showPrec _ (MatDown _ (s, ty) cmd) = "neg " ++ show s ++ " . " ++ show cmd

@@ -17,9 +17,16 @@ import Data.List1.Quantifiers as List1
 import Ctxs.Triangular
 import Ctxs.SubList
 
+import Data.Vect
+
 %hide Ctxs.Ctx1.infixr.(:::)
 
--- by now we've checked k, so we don't need the inner one from TVar
+trav : (Ty k -> Either String (Ty a k b)) -> List (String, Ty k) -> Either String (List (String, Ty a k b))
+trav f ns = traverse (\(l, r) => do
+  v <- f r
+  pure (l, v)) ns
+
+-- by now we've checked k, so we don't need the inner one from TVar.
 checkTy : (k : Kind) -> Raw.Ty k -> (a, b : Ctx) -> Either String (Ty a k b)
 checkTy k (TVar str k) a b = case isElem (str, k) a of
   (Yes prf) => Right $ (TVar prf)
@@ -30,21 +37,23 @@ checkTy k (TCoVar str k) a b = case isElem (str, k) b of
 checkTy k Zero a b = Right Zero
 checkTy k One a b = Right One
 checkTy k (NAdd xs) a b = do
---  x' <- checkTy x a b
---  y' <- checkTy y a b
-  pure (Variant ?xs')
+  tys <- trav (\x => checkTy k x a b) xs
+  pure (Variant tys)
 checkTy k (NMult xs) a b = do
---  x' <- checkTy x a b
---  y' <- checkTy y a b
-  pure (NTen ?xss')
+  tys <- traverse (\x => checkTy k x a b) xs
+  pure (NTen $ fromList tys)
 checkTy Set (Mu name x) a b = do
   x' <- checkTy Set x ((name, Set)::a) b
-  pure (Mu name ?x'')
+  pure (Mu name x')
 checkTy Set (Exists name x) a b = do
   x' <- checkTy Set x ((name, Set)::a) b
   pure (Exists name x')
-checkTy Op (Mu _ _) _ _     = ?checkTy_missing_case_1
-checkTy Op (Exists _ _) _ _ = ?checkTy_missing_case_2
+checkTy Op (Mu name x) a b     = do
+  x' <- checkTy Op x a ((name, Op)::b)
+  pure (Nu name x')
+checkTy Op (Exists name x) a b = do
+  x' <- checkTy Op x a ((name, Op)::b)
+  pure (Forall name x')
 checkTy k (Not {op} prf ty) a b = do
   ty' <- checkTy op ty a b
   pure (Not prf ty')
@@ -65,6 +74,12 @@ env1' c = Env2 (\case
   Here => c
   There t => Var t) CoVar
 
+env2' : Value hctx g k1 d -> Value hctx g k2 d -> BiEnv2 hctx IdEnv ((n1, k1) :: ((n2, k2) :: g)) g d d
+env2' v1 v2 = Env2 (\case
+  Here => v1
+  There Here => v2
+  (There (There t)) => Var t) CoVar
+
 -- TODO: uses massive believe_me hack
 mutual
   checkCmd : {nms : List _} -> {hctx : List.All.All _ nms} -> {g, d : Ctx} -> (str : Ctxs (g, d)) -> Cmd str.kind -> (cs : LowerTriangular hctx)
@@ -81,12 +96,15 @@ mutual
       v' <- checkValue (MkCtxs kind ctxg ctxd) v env
       c' <- checkCmd (MkCtxs kind ((name, kind)::ctxg) ctxd) c env
       pure (Let c' (env1' v'))
-
--- test value
---      pure (Let (believe_me (SOAT.C (Val $ Var Here) (CoVar Here))) (env1' v'))
+    (Let2 (name1, ty1) (name2, ty2) v1 v2 c) => do
+        ty1' <- checkTy kind ty1 g d
+        ty2' <- checkTy kind ty2 g d
+        v1' <- checkValue (MkCtxs kind ctxg ctxd) v1 env
+        v2' <- checkValue (MkCtxs kind ctxg ctxd) v2 env
+        c' <- checkCmd (MkCtxs kind ((name1, kind)::(name2, kind)::ctxg) ctxd) c env
+        pure (SOAT.Let c' (env2' v1' v2'))
 
     (With1 x y z) => ?x0s_2
-    (Let2 x y z w v) => ?x0s_3
 
     (VarC str) => case findElems str env of
       (Left x) => Left x
@@ -97,52 +115,86 @@ mutual
   checkTerm ctx (Val v) env = do
     v' <- checkValue ctx v env
     pure (Val v')
-
   checkTerm (MkCtxs kind ctxg ctxd) (Mu' (name, ty) cmd) env = do
     ty' <- checkTy kind ty g d
     cmd' <- checkCmd (MkCtxs kind ctxg ((name, kind) :: ctxd)) cmd env
     pure (Mu name ty' cmd')
-
-  checkValue : {g, d : Ctx} -> {k : Kind} -> (str : Ctxs (g, d)) -> Raw.Value k -> (cs : LowerTriangular hctx)
+  checkValue :  {nms : List _} -> {hctx : List.All.All _ nms} -> {g, d : Ctx} -> (str : Ctxs (g, d)) -> Raw.Value str.kind -> (cs : LowerTriangular hctx)
           -> Either String (Value hctx str.ctxg str.kind str.ctxd)
   checkValue (MkCtxs kind ctxg ctxd) v env = case v of
     (Var n) => case isElem1 (n, kind) ctxg of
       (Just prf) => Right $ Var {s=n} prf
       Nothing => Left $ "Variable " ++ n ++ " not found in " ++ show g
-
     (Pairs (x::y::xs)) => do
       x' <- checkValue (MkCtxs kind ctxg ctxd) x env
       y' <- checkValue (MkCtxs kind ctxg ctxd) y env
       pure (Pair x' y')
     (Pairs ps) => Left $ "unimplemented pairs " ++ show ps
-
-    (Inl x) => ?ox_2
-    (Inr x) => ?ox_3
+    (Inl x) => do
+      x' <- checkValue (MkCtxs kind ctxg ctxd) x env
+      pure (Inl x')
+    (Inr x) => do
+      x' <- checkValue (MkCtxs kind ctxg ctxd) x env
+      pure (Inr x')
+    (In x) => do
+      x' <- checkValue (MkCtxs kind ctxg ctxd) x env
+      pure (In x')
     Triv => Right Triv
-    (In x) => ?ox_5
-    (Pack x y) => ?packs
-    (Neg prf v) => do
+    (Pack ty val) => do
+      ty' <- checkTy kind ty g d
       v' <- checkValue (MkCtxs kind ctxg ctxd) v env
-      pure ?sssn --(Neg prf v')
+      pure (Pack ty' v')
+    (Neg {op} prf v) => do
+      v' <- checkValue (MkCtxs op ctxg ctxd) v env
+      pure (SOAT.Neg prf v')
+    (Down {op} prf v) => do
+      v' <- checkCoTerm (MkCtxs op ctxg ctxd) v env
+      pure (SOAT.Down prf v')
 
-    (Down x y) => ?ox_8
-
-  checkCoTerm : {g, d : Ctx} -> (str : Ctxs (g, d)) -> Raw.CoTerm k -> (cs : LowerTriangular hctx)
+  checkCoTerm : {g, d : Ctx} ->  {nms : List _} -> {hctx : List.All.All _ nms}
+          -> (str : Ctxs (g, d)) -> Raw.CoTerm str.kind -> (cs : LowerTriangular hctx)
           -> Either String (Match hctx str.ctxg str.kind str.ctxd)
   checkCoTerm (MkCtxs kind ctxg ctxd) m env = case m of
     (CoVar n) => case isElem1 (n, kind) ctxd of
       (Just prf) => Right $ CoVar prf
       Nothing => Left $ "CoVariable " ++ n ++ " not found"
-
-    Empty => ?x0000_1
-    (Mut x y) => ?x0000_2
-    (Split xs x) => ?x0000_3
-    (Case xs) => ?x0000_4
-    (AppC x y) => ?x0000_5
-    (Out x name y) => ?x0000_6
-    (Unpack x name y) => ?x0000_7
-    (MatNeg x (name, a) y) => ?matnegs
-    (MatDown x (name, a) y) => ?matnegsdown
+    (Mut (s, ty) c) => do
+      ty' <- checkTy kind ty g d
+      c' <- checkCmd (MkCtxs kind ((s, kind) :: ctxg) ctxd) c env
+      pure (Mut s ty' c')
+    (Split ((n1, ty1)::(n2, ty2)::Nil) c) => do
+      ty1' <- checkTy kind ty1 g d
+      ty2' <- checkTy kind ty2 g d
+      c' <- checkCmd (MkCtxs kind ((n1, kind) :: (n2, kind) :: ctxg) ctxd) c env
+      pure (MatP n1 n2 ty1' ty2' c')
+    (Case ((n1, ty1, c1)::(n2, ty2, c2)::Nil)) => do
+      ty1' <- checkTy kind ty1 g d
+      ty2' <- checkTy kind ty2 g d
+      c1' <- checkCmd (MkCtxs kind ((n1, kind) :: ctxg) ctxd) c1 env
+      c2' <- checkCmd (MkCtxs kind ((n2, kind) :: ctxg) ctxd) c2 env
+      pure (MatS n1 n2 ty1' ty2' c1' c2')
+    (Split xs x) => Left "N-ary pairs not implemented"
+    (Case xs) => Left "N-ary sums not implemented"
+    (Out (sf, ty) k c) => do
+      ty' <- checkTy kind ty ((k, kind)::g) d
+      c' <- checkCmd (MkCtxs kind ((sf, kind) :: ctxg) ctxd) c env
+      pure (Out sf k ty' c')
+    (Unpack (sf, ty) k c) => do
+      ty' <- checkTy kind ty ((k, kind)::g) d
+      c' <- checkCmd (MkCtxs kind ((sf, kind) :: (k, kind) ::: ctxg) ctxd) c env
+      pure (SOAT.Unpack sf k ty' c')
+    (MatNeg {op} prf (name, ty) c) => do
+      ty' <- checkTy op ty g d
+      c' <- checkCmd (MkCtxs op ((name, op) :: ctxg) ctxd) c env
+      pure (MatNeg prf name ty' c')
+    (MatDown {op} prf (name, ty) c) => do
+      ty' <- checkTy op ty g d
+      c' <- checkCmd (MkCtxs op ctxg ((name, op) :: ctxd)) c env
+      pure (SOAT.MatDown prf name ty' c')
+--    (AppC v m) => do
+--      z' <- checkValue (MkCtxs kind ctxg ctxd) v env
+--      w' <- checkCoTerm (MkCtxs kind ctxg ctxd) m env
+--      pure (AppC z' w')
 
 checkCmdStructs : {xs : List (String, (Ctx, Ctx))} -> (structs : List.All.All StructSig xs)
                 -> Either String (LowerTriangular {nms=xs} (strToCtxs structs))
