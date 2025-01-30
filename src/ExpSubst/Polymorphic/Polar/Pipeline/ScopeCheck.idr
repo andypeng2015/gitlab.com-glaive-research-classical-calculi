@@ -87,7 +87,6 @@ mutual
 
     (With1 x y z) => ?x0s_2
     (Let2 x y z w v) => ?x0s_3
---    (VarC str) => Left $ "look for var " ++ str ++ " in " ++ show env
 
     (VarC str) => case findElems str env of
       (Left x) => Left x

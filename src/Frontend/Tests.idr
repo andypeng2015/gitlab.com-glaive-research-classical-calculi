@@ -50,7 +50,7 @@ id : (i : x) :- (o : b)
 
 |
 
-leId :  :- (o : x)
+leId : :- (o : x)
   let (i : 1) = () in (id)
 
 """
