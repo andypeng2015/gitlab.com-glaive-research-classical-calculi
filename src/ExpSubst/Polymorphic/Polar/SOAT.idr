@@ -20,7 +20,7 @@ mutual
        -> Cmd ctx2 (MkCtxs k g d)
        -> BiEnv2 ctx2 bienv g g' d d' -> Cmd ctx2 (MkCtxs k g' d')
 
-    VarC : {z : String} -> {rec : NCtxs' z x y} ->IxElem {p=NCtxs, x, y, z} rec ctx2 -> Cmd {n=x, m=y} ctx2 (MkCtxs rec.kind rec.ctxg rec.ctxd)
+    VarC : {z : String} -> {rec : NCtxs' z x y} -> IxElem {p=NCtxs, x, y, z} rec ctx2 -> Cmd {n=x, m=y} ctx2 (MkCtxs rec.kind rec.ctxg rec.ctxd)
 
   public export
   data Term : All NCtxs nms -> Ctx1 n -> Kind -> Ctx1 m -> Type where
@@ -79,7 +79,7 @@ mutual
 
   public export
   forgetValue : Value ctx2 g k d -> Value k
-  forgetValue (Var {s} x) = Var "tmpVar"
+  forgetValue (Var {s} x) = Var s
   forgetValue (Pair x y) = Pairs $ (forgetValue x :: forgetValue y :: Nil)
   forgetValue (Inl x) = Inl $ forgetValue x
   forgetValue (Inr x) = Inr $ forgetValue x
@@ -91,7 +91,7 @@ mutual
 
   public export
   forgetMatch : Match ctx2 g k d -> CoTerm k
-  forgetMatch (CoVar {s} x)        = CoVar "tmpVar"
+  forgetMatch (CoVar {s} x)        = CoVar s
   forgetMatch (Mut s a x)          = Mut (s, forgetTy a) (forgetCmd x)
   forgetMatch (MatP sa sb a b x)   = Split [(sa, forgetTy a), (sb, forgetTy b)] (forgetCmd x)
   forgetMatch (MatS sa sb a b x y) = Case [(sa, forgetTy a, forgetCmd x), (sb, forgetTy b, forgetCmd y)]

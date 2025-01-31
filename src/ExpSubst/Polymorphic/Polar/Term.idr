@@ -69,7 +69,7 @@ mutual
   forgetCmd (Let x y) = forgetCmd x -- TODO: env is ignored
 
   forgetValue : Value g k d -> Value k
-  forgetValue (Var {s} x) = Var "tmpV"
+  forgetValue (Var {s} x) = Var s
   forgetValue (Pair x y) = Pairs $ (forgetValue x :: forgetValue y :: Nil)
   forgetValue (Inl x) = Inl $ forgetValue x
   forgetValue (Inr x) = Inr $ forgetValue x
@@ -84,7 +84,7 @@ mutual
   forgetTerm (Mu s a x) = Mu' (s, (forgetTy a)) (forgetCmd x)
 
   forgetMatch : Match g k d -> CoTerm k
-  forgetMatch (CoVar {s} x)        = CoVar "tmpV"
+  forgetMatch (CoVar {s} x)        = CoVar s
   forgetMatch (Mut s a x)          = Mut (s, forgetTy a) (forgetCmd x)
   forgetMatch (MatP sa sb a b x)   = Split [(sa, forgetTy a), (sb, forgetTy b)] (forgetCmd x)
   forgetMatch (MatS sa sb a b x y) = Case [(sa, forgetTy a, forgetCmd x), (sb, forgetTy b, forgetCmd y)]

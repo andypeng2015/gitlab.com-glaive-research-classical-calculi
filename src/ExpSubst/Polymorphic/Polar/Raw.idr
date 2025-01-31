@@ -85,11 +85,11 @@ mutual
     Mut   : (Name, Ty k) -> Cmd k -> CoTerm k
     Split : List (Name, Ty k) -> Cmd k -> CoTerm k
     Case  : List (Name, Ty k, Cmd k) -> CoTerm k
---    AppC  : Value k -> CoTerm k -> CoTerm k
     Out : (Name, Ty k) -> (s : Name) -> Cmd k -> CoTerm k
     Unpack : (Name, Ty k) -> (s : Name) -> Cmd k -> CoTerm k
     MatNeg : {op : Kind} -> Dual op k -> (Name, Ty op) -> Cmd op -> CoTerm k
     MatDown : {op : Kind} -> Dual op k -> (Name, Ty op) -> Cmd op -> CoTerm k
+--    AppC  : Value k -> CoTerm k -> CoTerm k
 
 mutual
   public export

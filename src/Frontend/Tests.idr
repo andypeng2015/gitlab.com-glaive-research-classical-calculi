@@ -32,25 +32,25 @@ f : :-
 
 id : Raw
 id = """
-id : (i : x) :- (o : b)
+id : (i : x) :- (o : x)
   i =: o
 """
 
 letId : Raw
 letId = """
-id : :- (o : x)
+id : :- (o : One)
   let (i : 1) = () in (i =: o)
 """
 
 letImport : Raw
 letImport = """
 
-id : (i : x) :- (o : b)
+id : (i : x) :- (o : x)
   i =: o
 
 |
 
-leId : :- (o : x)
+letId : :- (o : One)
   let (i : 1) = () in (id)
 
 """

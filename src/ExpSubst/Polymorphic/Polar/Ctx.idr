@@ -22,7 +22,7 @@ data IxElem : {0 z : n} -> {0 x, y : a} -> p (z, x, y) -> {0 xs : List (n, a, a)
 --  (:::) : {0 xs : List (n, a, a)} -> p (z, x, y) -> All2 p xs -> All2 p ((z, x, y) :: xs)
 
 --public export
---data IxAll : (q : {0 x : a} -> p x -> Type) ->All p xs -> Type where
+--data IxAll : (q : {0 x : a} -> p x -> Type) -> All p xs -> Type where
 --  Nil : {0 q : {x : a} -> p x -> Type}
 --     -> IxAll {p} {xs = []} q []
 --  (::) : {0 q : {x : a} -> p x -> Type}
