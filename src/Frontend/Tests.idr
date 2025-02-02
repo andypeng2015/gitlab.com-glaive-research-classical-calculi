@@ -16,81 +16,81 @@ Raw = String
 
 empty : Raw
 empty = """
-empty : :-
-"""
+  empty : :-
+  """
 
 empty' : Raw
 empty' = """
-empty : -:
+  empty : -:
 
-"""
+  """
 
 oneZero : Raw
 oneZero = """
-f : :-
-"""
+  f : :-
+  """
 
 id : Raw
 id = """
-id : (i : x) :- (o : b)
-  i =: o
-"""
+  id : (i : x) :- (o : b)
+    i =: o
+  """
 
 letId : Raw
 letId = """
-id : :- (o : x)
-  let (i : 1) = () in (i =: o)
-"""
+  id : :- (o : x)
+    let (i : 1) = () in (i =: o)
+  """
 
 letImport : Raw
 letImport = """
 
-id : (i : x) :- (o : b)
-  i =: o
+  id : (i : x) :- (o : b)
+    i =: o
 
-|
+  |
 
-leId : :- (o : x)
-  let (i : 1) = () in (id)
+  letId : :- (o : x)
+    let (i : 1) = () in (id)
 
-"""
+  """
 
 idOp : Raw
 idOp = """
-id : (o : x) -: (i : y)
-  o := i
-"""
+  id : (o : x) -: (i : y)
+    o := i
+  """
 
 letIdOp : Raw
 letIdOp = """
-id : -: (i : x)
-  let (o : 1) = neg () in (o := i)
-"""
+  id : -: (i : x)
+    let (o : 1) = neg () in (o := i)
+  """
 
 letIdOp' : Raw
 letIdOp' = """
-id : (o : T) -: (i : x)
-  let (o : T) = T in (o := i)
-"""
+  id : (o : T) -: (i : x)
+    let (o : T) = T in (o := i)
+  """
 
 withId : Raw
 withId = """
-id : (o : x) -:
-  o := i
-  with
-    (i : 1) = ()
-"""
+  id : (o : x) -:
+    o := i
+    with
+      (i : 1) = ()
+  """
 
 ps : Raw
 ps = """
-id : (i : x), (a : y) :- (o : (x * o * n))
-"""
+  id : (i : x), (a : y) :- (o : (x * o * n))
+  """
 
 fst : Raw
 fst = """
-fst : (o : a) -: (i : (a & b))
-  Fst := i
-"""
+  fst : (o : a) -: (i : (a & b))
+    Fst := i
+  """
 
 introPair : Raw
 introPair = """
@@ -219,7 +219,6 @@ and : (a : 1 + 1), (b : 1 + 1) :- (o : 1 + 1)
         (true : 1) =>
           True := o
 """
-{-
 
 or : Raw
 or = """
@@ -344,4 +343,4 @@ allTests =
 
 public export
 parseTests : String
-parseTests = unlines $ map (show . parse) allTests
+parseTests = show (mainParse letImport)
