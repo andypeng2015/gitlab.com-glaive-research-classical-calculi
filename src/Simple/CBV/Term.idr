@@ -5,11 +5,11 @@ import Simple.CBV.Ty
 import Data.List.Elem
 import Ctxs.SubList
 
+
 mutual
   public export
   data Cmd : Ctx -> Ctx -> Type where
     C : {a : Ty} -> Term g a d -> CoTerm g a d -> Cmd g d
-
     Let : {a : Ty} -> Value g a d -> Cmd (a::g) d -> Cmd g d
     LetRec : {a : Ty} -> Value (a::g) a d -> Cmd (a::g) d -> Cmd g d
 

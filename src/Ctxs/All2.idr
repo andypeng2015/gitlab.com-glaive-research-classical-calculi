@@ -3,11 +3,19 @@ import Ctxs.Ctx1
 
 import ExpSubst.Polymorphic.Polar.SOAT
 
+data All2 : (0 _ : (a -> Type)) -> Ctx1 a as -> Type where
+  Nil : All2 p Nil
+  (::) : {0 xs : Ctx1 a as} -> p x -> All2 p xs -> All2 p (x :: xs)
+  (:::) : {0 xs : Ctx1 a as} -> p x -> All2 p xs -> All2 p (x ::: xs)
+
+{-
 public export
 data All2 : (0 _ : (a -> Type)) -> Ctx1 a as -> Type where
   Nil : All2 p Nil
   (::) : {0 xs : Ctx1 a as} -> p x -> All2 p xs -> All2 p (x :: xs)
   (:::) : {0 xs : Ctx1 a as} -> p x -> All2 p xs -> All2 p (x ::: xs)
+-- this looks more correct:
+--  (:::) : {0 xs : Ctx1 a as} -> (k : p x) -> All2 p xs -> All2 p (k ::: xs)
 
 public export
 indexAll2 : Elem1 a ctx2 -> All2 p ctx2 -> p a

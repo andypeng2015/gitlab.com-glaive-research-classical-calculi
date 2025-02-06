@@ -68,7 +68,12 @@ mutual
     Iter  : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n, m} (sf :: g) d -> CoTerm g d
     MatchNPair : {ns : Nat} -> {tys : Vect ns String} -> All (Scope (Ty n m)) tys -> Cmd {n, m} (addV tys g) d -> CoTerm {n, m} g d
 
---  Iter  : Cmd ((subst1t f b) :: g) d -> CoTerm g (Fix f) d
+-- (f b -> b) -> Fix f -> b
+
+--  Iter  : Cmd (subst1t f b :: g) d -> CoTerm g (Fix f) d
+--  Iter  : Cmd (subst1t f b :: g) (b::d) -> CoTerm g (Fix f) d
+
+-- CoIter : Cmd g (subst f b :: d) -> CoTerm
 --  Figure 3.2: iteration https://repository.ubn.ru.nl/bitstream/handle/2066/190323/190323.pdf
 
 -- Figure 4: system T with iteration: https://par.nsf.gov/servlets/purl/10173477

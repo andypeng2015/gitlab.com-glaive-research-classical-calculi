@@ -1,6 +1,7 @@
 module Ctxs.Ctx1
 import Decidable.Equality
 import Data.Vect
+import Data.List.Quantifiers
 
 import Ctxs.SubList
 %hide Data.List1.infixr.(:::)
@@ -13,6 +14,14 @@ data Ctx1 : (a : Type) -> List a -> Type where
   Nil : Ctx1 a []
   (::) : a -> Ctx1 a g -> Ctx1 a g
   (:::) : (k : a) -> Ctx1 a g -> Ctx1 a (k :: g)
+
+--Ctx : Type
+--Ctx = List String
+--
+--data Ty : (Ctx, Ctx) -> Type where
+--
+--NamedCtxs : (ctxs : List (Ctx, Ctx)) -> Type
+--NamedCtxs ctxs = (Ctx, All Ty ctxs)
 
 public export
 (++) : Ctx1 a ns -> Ctx1 a ns -> Ctx1 a ns

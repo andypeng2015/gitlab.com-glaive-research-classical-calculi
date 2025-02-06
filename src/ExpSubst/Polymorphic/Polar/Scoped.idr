@@ -30,6 +30,7 @@ mutual
     Pair  : Value g k d -> Value g k d -> Value g k d
     Inl   : Value g k d -> Value g k d
     Inr   : Value g k d -> Value g k d
+    Lam : (s : Name) -> Value {ls, rs} ((s, k)::g) k d -> Value {ls, rs} g k d
     Triv  : Value g k d
     Neg  : {op : Kind} -> Dual op k -> Value g op d -> Value g k d
     Down : {op : Kind} -> Dual op k -> Match g op d -> Value g k d
@@ -61,3 +62,12 @@ mutual
     Env2 : {env : Sub a a' b'} -> {stk : Stk a' b b'}
         -> Sub2 env g g' d' -> Stk2 stk g' d d'
         -> BiEnv2 (Env suba subb env stk) g g' d d'
+
+
+%name Scoped.Cmd c, c1, c2, c3
+
+%name Scoped.Term t, t1, t2, t3
+
+%name Scoped.Value v, v1, v2, v3
+
+%name Scoped.Match m, m1, m2, m3

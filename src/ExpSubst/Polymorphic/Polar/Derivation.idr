@@ -9,6 +9,7 @@ import Data.List.Elem
 import Ctxs.Ctx1
 import Ctxs.MaybeQuantifiers
 import Data.List.Quantifiers
+import Ctxs.Map
 
 
 --public export
@@ -27,43 +28,55 @@ public export
 Ty' : (Ctx, Kind, Ctx) -> Type
 Ty' (g, k, d) = Ty g k d
 
----- Map with List of Variables - need Ctx1
---data Map1 : List Name -> All (AllM Ty') as -> Type where
+-- using `as` to track each individual type context
+--public export
+--data Map1 : Ctx1 (Name, Kind) ns -> All (AllM $ Ty') as -> Type where
 --  Nil : Map1 [] []
---  Cons : (s : Name) -> (ty : Ty' el) -> Map1 ns tys
---      -> Map1 (s::ns) (Some {x=el} ty::tys)
---  Skip : (s : String) -> Map1 ns tys -> Map1 (s::ns) (Nil::tys)
+--  Cons : (s : Name) -> (k : Kind) -> (ty : Ty a k b') -> Map1 {as} ns tys
+--      -> Map1 {as=Just (a, k, b')::as} ((s, k)::ns) (Some {x=(a, k, b')} ty::tys)
+--  Skip : (s : (Name, Kind)) -> Map1 {as} ns tys -> Map1 {as=Nothing::as} (s::ns) (Nil::tys)
+
+-- all type contexs are smooshed into one
+public export
+data CtxTy : List (Name, Kind) -> Type where
+  Nil1   : CtxTy []
+  Cons1  : (s : Name) -> Maybe (Ty g k g) -> CtxTy g -> CtxTy g
+  (:::) : (s : Name) -> (k : Kind) -> CtxTy g -> CtxTy ((s, k) :: ks)
+
 
 public export
-data Map1 : Ctx1 (Name, Kind) ns -> All (AllM Ty') as -> Type where
-  Nil : Map1 [] []
-  Cons : (s : (Name, Kind)) -> (ty : Ty' el) -> Map1 ns tys
-      -> Map1 (s::ns) (Some {x=el} ty::tys)
-  Skip : (s : (Name, Kind)) -> Map1 ns tys -> Map1 (s::ns) (Nil::tys)
+data Map1 : Ctx1 (Name, Kind) ns -> CtxTy ns -> Type where
+  Nil : Map1 [] Nil1
+  Cons : (s : Name) -> (k : Kind) -> (ty : Ty a k a) -> Map1 ns tys
+      -> Map1 ((s, k)::ns) (Cons1 s (Just ty) tys)
+  Skip : (s : Name) -> (k : Kind) -> Map1 ns tys
+      -> Map1 ((s, k)::ns) (Cons1 s Nothing tys)
 
 
---ElemMap : {el : (Ctx, (Kind, Ctx))}  -> (s : Name) -> (b : Ty' el)
--- {el : (Ctx, (Kind, Ctx))} ->
 mutual
   public export
-  data Cmd : {ls, rs : Ctx} -> {k : Kind} -> (g : Ctx1 ls) -> (d : Ctx1 rs)
-            -> Map1 {ns=ls} g gNames -> Map1 {ns=rs} d dNames
-            -> Cmd {ls, rs} k g d -> Type where
-    C : Term {ls, rs, k} g d mg md term ty -> Match {ls, rs, k} g d mg md match ty
-      -> Cmd {ls, rs, k} g d mg md (C term coterm)
+  data Cmd : (k : Kind) -> (g : Ctx1 ls) -> (d : Ctx1 ls)
+            -> Map1 {ns=ls} g gtys -> Map1 {ns=ls} d dtys
+            -> Cmd {ls, rs=ls} k g d -> Type where
+    C : Term {ls} k g d mg md term ty -> Match {ls} k g d mg md match ty
+      -> Cmd {ls} k g d mg md (C term coterm)
 
   public export
-  data Term : {ls, rs : Ctx} ->  {k : Kind} -> (g : Ctx1 ls) -> (d : Ctx1 rs)
-            -> Map1 {ns=ls} g gNames -> Map1 {ns=rs} d dNames
-            -> Term {ls, rs} g k d -> Ty ls k rs -> Type where
-    Val : Value {ls, rs, k} g d mg md val ty -> Term {ls, rs, k} g d mg md (Val val) ty
-    Mu : Cmd  {ls, rs, k} g ((s, k)::d) mg (Cons (s, k) ty md) cmd
-      -> Term {ls, rs, k} g d mg md (Mu s cmd) ty'
+  data Term : (k : Kind) -> (g : Ctx1 ls) -> (d : Ctx1 ls)
+            -> Map1 {ns=ls} g gtys -> Map1 {ns=ls} d dtys
+            -> Term {ls, rs=ls} g k d -> Ty ls k ls -> Type where
+    Val : Value {ls} k g d mg md val ty -> Term {ls} k g d mg md (Val val) ty
+    Mu : Cmd  {ls} k g ((s, k)::d) mg (Cons {a=ls} s k ty md) cmd
+      -> Term {ls} k g d mg md (Mu s cmd) ty
 
   public export
-  data Value : {ls, rs : Ctx} -> {k : Kind} -> (g : Ctx1 ls) -> (d : Ctx1 rs)
-            -> Map1 {ns=ls} g gNames -> Map1 {ns=rs} d dNames
-            -> Value {ls, rs} g k d -> Ty ls k rs -> Type where
+  data Value : (k : Kind) -> (g : Ctx1 ls) -> (d : Ctx1 ls)
+            -> Map1 {ns=ls} g gtys -> Map1 {ns=ls} d dtys
+            -> Value {ls, rs=ls} g k d -> Ty ls k ls -> Type where
+
+    Inl   : Value {ls} g k d mg md val tx -> Value {ls} g k d mg md (Inl val) (Variant [(sx, tx), (sy, ty)])
+    Inr   : Value {ls} g k d mg md val ty -> Value {ls} g k d mg md (Inr val) (Variant [(sx, tx), (sy, ty)])
+    Triv : Value {ls} g k d mg md Triv One
 
 --    Var : {g : Map gs gtys} -> (e : Elem s gs) -> (prf : Elem (Just (E   ty)) gtys) -> DerivValue ks g d v ty
 
@@ -72,9 +85,9 @@ mutual
 --    In    : DerivValue ks g d v (subst1t f (Fix f)) -> DerivValue ks g d (In v) (Fix f)
 
   public export
-  data Match : {ls, rs : Ctx} -> {k : Kind} -> (g : Ctx1 ls) -> (d : Ctx1 rs)
-            -> Map1 {ns=ls} g gNames -> Map1 {ns=rs} d dNames
-            -> Match {ls, rs} g k d -> Ty ls k rs -> Type where
+  data Match :(k : Kind) -> (g : Ctx1 ls) -> (d : Ctx1 ls)
+            -> Map1 {ns=ls} g gtys -> Map1 {ns=ls} d dtys
+            -> Match {ls, rs=ls} g k d -> Ty ls k ls -> Type where
 
 --    Unpack  : DerivCmd (k :: ks) (Cons v (Just (E f)) g) d cmd
 --      -> DerivCoTerm ks g d (Unpack k v cmd) (Exists k f)

@@ -41,6 +41,15 @@ mutual
   data BiEnv : (g, g', d, d' : Ctx) -> Type where
     Env : IsSubList gr g' -> IsSubList dl d' -> Sub g g' dl -> Stk gr d d' -> BiEnv g g' d d'
 
+Ty' : (Ctx, Ctx) -> Type
+Ty' (a, b) = Ty a b
+
+-- is this progress?
+data Ctxs : List String -> List (Ctx, Ctx) -> Type where
+  Nil1   : Ctxs [] []
+  Cons1  : Ty' (a, b) -> Ctxs ks ctxs -> Ctxs ks ((a, b)::ctxs)
+  ConsK : (k : String) -> Ctxs ks gs -> Ctxs (k :: ks) gs
+
 mutual
   public export
   Show (Ty g d) where

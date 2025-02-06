@@ -108,14 +108,6 @@ runParser input
     (scoped   := mapFst ScopingPhase        (checkCmdStructs1 (str:::structs))) |>>>
     ()
 
-{-
-1 - ToTrace' does not work in `main` anymore
-2 - variables get lost somehow - tmpVar marks it
-3 - parser uses "|" to separate commands
-4 - need a file import thingy
-5 - if i use "let" or "in" in names then the parser crashes
-
--}
 partial public export
 main : String -> String
 main line =
