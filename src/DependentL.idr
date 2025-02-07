@@ -16,12 +16,18 @@ mutual
     SigmaP : Term -> Term -> Term
     MkSigmaP : Term -> Term -> Term
 
+    SigmaN : Term -> Term -> Term
+    CoMatchSigmaN : Cmd -> Cmd -> Term
+
   data CoTerm : Type where
     CoVar : Nat -> CoTerm
     MuT : Cmd -> CoTerm
     IfThenElse : Cmd -> Cmd -> CoTerm
     App : Term -> CoTerm -> CoTerm
     MatchSigmaP : Cmd -> CoTerm
+    FstSigmaN : CoTerm -> CoTerm
+    SndSigmaN : CoTerm -> CoTerm
+
 
 infixl 5 ::>
 infixl 5 <::
@@ -34,6 +40,8 @@ data Ctx : Type where
 data Elem : Term -> Ctx -> Type where
 
 subst1 : Term -> Term -> Term
+
+subst1' : CoTerm -> Term -> Term
 
 mutual
   data WfC : Ctx -> Type where
@@ -51,7 +59,9 @@ mutual
     DFalse : WfC ctx -> DerivTerm c False Bool
     DTy : WfC ctx -> DerivTerm c Ty Ty
     DMu : DerivCmd (ctx ::> m) c -> DerivTerm ctx (Mu c) m
-    DFun : DerivTerm ctx a Ty -> DerivTerm ctx b Ty -> DerivTerm ctx (Fun a b) Ty
+
+    DFun : DerivTerm ctx a Ty -> DerivTerm (ctx <:: a) b Ty -> DerivTerm ctx (Fun a b) Ty
+
     DLam : DerivCmd (ctx <:: a ::> b) c -> DerivTerm ctx (Lam c) (Fun a b)
 
     DSigma : DerivTerm ctx a Ty -> DerivTerm (ctx <:: x) b Ty -> DerivTerm ctx (SigmaP a b) Ty
@@ -59,10 +69,21 @@ mutual
     DMkSigma : DerivTerm ctx t1 a -> DerivTerm ctx (SigmaP a b) Ty
             -> DerivTerm ctx t2 (subst1 t1 b) -> DerivTerm ctx (MkSigmaP t1 t2) (SigmaP a b)
 
+    DSigmaN : DerivTerm ctx a Ty -> DerivTerm (ctx <:: x) b Ty -> DerivTerm ctx (SigmaN a b) Ty
+
+    DCoMatch : DerivCmd (ctx ::> a) c1 -> DerivCmd (ctx ::> (subst1 (Mu c1) b)) c2
+      -> DerivTerm ctx (CoMatchSigmaN c1 c2) (SigmaN a b)
+
   data DerivCoTerm : Ctx -> CoTerm -> Term -> Type where
     DCoVar : Elem ty ctx -> WfC ctx -> DerivCoTerm ctx m ty
     DIfThenElse : DerivCmd ctx c1 -> DerivCmd ctx c2 -> DerivCoTerm ctx (IfThenElse c1 c2) Bool
     DMuT : DerivCmd (ctx <:: m) c -> DerivCoTerm ctx (MuT c) m
-    DApp : DerivTerm ctx t a -> DerivCoTerm ctx m b -> DerivCoTerm ctx (App t m) (Fun a b)
     DMatchSigmaP : DerivCmd (ctx <:: a <:: b) cmd -> DerivTerm ctx (SigmaP a b) Ty
                 -> DerivCoTerm ctx (MatchSigmaP cmd) (SigmaP a b)
+
+    DApp : DerivTerm ctx t a -> DerivCoTerm ctx m (subst1 t b) -> DerivCoTerm ctx (App t m) (Fun a b)
+
+    DFstSigmaN : DerivCoTerm ctx m a -> DerivCoTerm ctx (FstSigmaN m) (SigmaN a b)
+    DSndSigmaN : DerivTerm ctx x (SigmaN a b)
+              -> DerivCoTerm (ctx <:: x) c2 (subst1 (Mu (C x (FstSigmaN (CoVar 0)))) (x))
+              -> DerivCoTerm ctx (SndSigmaN m2) (SigmaN a b)
