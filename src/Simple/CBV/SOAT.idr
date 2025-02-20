@@ -31,7 +31,7 @@ mutual
     Var2 : Elem (g, d) ctx2 -> Cmd ctx2 (g, d)
 
   data Term : List (Ctx, Ctx) -> Ctx -> Ty -> Ctx -> Type where
-    Val  : Value g a d  -> Term ctx2 g a d
+    Val  : Value g a d -> Term ctx2 g a d
     Mu   : Cmd ctx2 (g, (a::d)) -> Term ctx2 g a d
 
   data Value : List (Ctx, Ctx) -> Ctx -> Ty -> Ctx -> Type where

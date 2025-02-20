@@ -24,6 +24,8 @@ mutual
     Fix : (s : Name) -> Ty (s::g) d -> Ty g d
     Exists : (s : Name) -> Ty (s::g) d -> Ty g d
 
+    Pi : (a : String) -> Ty (a :: g) d -> Ty g d
+
     Bind : Ty g d -> BiEnv g g' d d' -> Ty g' d'
 
 --  NTen : List (String, Ty) -> Ty
@@ -64,6 +66,7 @@ mutual
     showPrec d (Exists s x) = "∃ " ++ s ++ " . " ++ showPrec d x
     showPrec d (Bind c env) = "Let " ++ show env ++ " in " ++ showPrec d c
     showPrec d (NTen tens) = "n-ten " ++ (?mapV  tens)
+    showPrec _ (Pi _ _) = ?showPrec_missing_case_1
 
   Show (BiEnv a a' b b') where
     showPrec d env = "Env"
@@ -105,6 +108,7 @@ mutual
   bind env (Exists s x) =  Exists s $ bind (extl env) x
   bind env (Bind t f) = bind (kl f env) t
   bind env (NTen tens) = ?bind_missing_case_1
+  bind env (Pi _ _) = ?bind_missing_case_1s
 
 idSub : (g : Ctx) -> Sub g g d
 idSub [] = absurd

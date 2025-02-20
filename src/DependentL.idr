@@ -1,4 +1,15 @@
 
+
+ifte : (a : Bool) -> Either Nat Bool
+ifte False = Left 2
+ifte True = Right False
+
+app : Either Nat Bool
+app = ?apps ifte True
+
+sigBool : DPair Bool ifte
+sigBool = (False ** ?xs)
+
 mutual
   data Cmd : Type where
     C : Term -> CoTerm -> Cmd
@@ -54,8 +65,8 @@ mutual
 
   data DerivTerm : Ctx -> Term -> Term -> Type where
     DVar : Elem ty ctx -> WfC ctx -> DerivTerm ctx t ty
-    DBool : WfC ctx -> DerivTerm c Bool Ty
-    DTrue : WfC ctx -> DerivTerm c True Bool
+    DBool : WfC ctx  -> DerivTerm c Bool Ty
+    DTrue : WfC ctx  -> DerivTerm c True Bool
     DFalse : WfC ctx -> DerivTerm c False Bool
     DTy : WfC ctx -> DerivTerm c Ty Ty
     DMu : DerivCmd (ctx ::> m) c -> DerivTerm ctx (Mu c) m
@@ -64,9 +75,9 @@ mutual
 
     DLam : DerivCmd (ctx <:: a ::> b) c -> DerivTerm ctx (Lam c) (Fun a b)
 
-    DSigma : DerivTerm ctx a Ty -> DerivTerm (ctx <:: x) b Ty -> DerivTerm ctx (SigmaP a b) Ty
+    DSigmaP : DerivTerm ctx a Ty -> DerivTerm (ctx <:: x) b Ty -> DerivTerm ctx (SigmaP a b) Ty
 
-    DMkSigma : DerivTerm ctx t1 a -> DerivTerm ctx (SigmaP a b) Ty
+    DMkSigmaP : DerivTerm ctx t1 a -> DerivTerm ctx (SigmaP a b) Ty
             -> DerivTerm ctx t2 (subst1 t1 b) -> DerivTerm ctx (MkSigmaP t1 t2) (SigmaP a b)
 
     DSigmaN : DerivTerm ctx a Ty -> DerivTerm (ctx <:: x) b Ty -> DerivTerm ctx (SigmaN a b) Ty
@@ -85,5 +96,5 @@ mutual
 
     DFstSigmaN : DerivCoTerm ctx m a -> DerivCoTerm ctx (FstSigmaN m) (SigmaN a b)
     DSndSigmaN : DerivTerm ctx x (SigmaN a b)
-              -> DerivCoTerm (ctx <:: x) c2 (subst1 (Mu (C x (FstSigmaN (CoVar 0)))) (x))
+              -> DerivCoTerm (ctx <:: x) c2 (subst1 (Mu (C x (FstSigmaN (CoVar 0)))) x)
               -> DerivCoTerm ctx (SndSigmaN m2) (SigmaN a b)

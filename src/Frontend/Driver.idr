@@ -66,17 +66,6 @@ CompilerPipeline = ( _ : String) .-
                    ( _ : (k' ** Cmd k' str.ctxg str.ctxd)) .-
                    []
 
-public export
-ParserPipeline : Right.Telescope ?
-ParserPipeline = ( _ : String) .-
-                   ( _ : List Char) .-
-                   ( _ : List (Bounded Token)) .-
-                   ( (c ::: cs) : List1 SigCmd) .-
-                   ( (str ::: structs) : All StructSig ((c.name, (mapTyCtx c.ctxg), (mapTyCtx c.ctxd)) ::: mapSigs cs)) .-
-                   ( ts : LowerTriangular1 {nms=((c.name, (mapTyCtx c.ctxg), (mapTyCtx c.ctxd)) ::: mapSigs cs)}
-                                         (MkNCtxs str.kind str.ctxg str.ctxd ::: strToCtxs structs) ) .-
-                   []
-
 
 --(Singleton s, Ctx1 ns, Kind, Ctx1 ms)
 [TOKENS] Show (List (Bounded Token)) where
@@ -98,30 +87,12 @@ runCompiler input
     -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
     ()
 
-partial public export
-runParser : ToImplM CompilerM ParserPipeline
-runParser input
-  = (chars    := Right (unpack input)) |>>>
-    (tokens   := mapFst TokenizingPhase     (tokenise chars)) |>>>
-    (t:::tree := mapFst ParsingPhase        (parseLambda tokens)) |>>>
-    (str:::structs := mapFst StructurePhase (pure $ toStructs1 (t:::tree) )) |>>>
-    (scoped   := mapFst ScopingPhase        (checkCmdStructs1 (str:::structs))) |>>>
-    ()
 
 partial public export
 main : String -> String
 main line =
   let ln = TOKENS
-      Right (a ** b ** (c ::: cs) ** (str ::: structs ** (_ ** (_ ** ((v) ** _)))) )
+      Right (a ** b ** (c ::: cs) ** (str ::: structs ** (_ ** (_ ** (v ** _)))) )
      = ToRun' CompilerM CompilerPipeline runCompiler line
      | Left err => "compiler failed with error: \{show err}"
   in show v
-
-partial public export
-mainParse : String -> String
-mainParse line =
-  let ln = TOKENS
-      Right (a ** b ** (c ::: cs) ** (str ::: structs ** (scoped ** ())))
-     = ToRun' CompilerM ParserPipeline runParser line
-     | Left err => "compiler failed with error: \{show err}"
-  in show scoped

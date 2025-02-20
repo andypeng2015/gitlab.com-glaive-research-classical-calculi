@@ -25,6 +25,11 @@ mutual
     Not : Dual c op -> Ty g c d -> Ty g op d
     Shift : Dual c op -> Ty g c d -> Ty g op d
 
+    Pi : (s : String) -> (a : Kind) -> Ty ((s, a) :: ls) Set rs -> Ty ls Set rs
+--    Pi : (a : Kind) -> Ty (a :: g) Set -> Ty g Set
+
+--    DLam : Term (a :: ks) (a ::: g) b -> Term ks g (Pi a b)
+
   public export
   0 Sub : Ctx -> Ctx -> Ctx -> Type
   Sub g g' d = {s : String} -> {0 k : Kind} -> Map s k g -> Ty g' k d
@@ -52,6 +57,7 @@ forgetTy (Forall s x) = ?wx_9
 forgetTy (Bind x y) = ?wx_10
 forgetTy (Not x y) = ?wx_11
 forgetTy (Shift x y) = ?wx_12
+forgetTy (Pi _ _ _) = ?forgetTy_missing_case_1
 
 mutual
   public export
@@ -116,6 +122,7 @@ mutual
   bind env (Nu s x) = Nu s $ bind (extr env) x
   bind env (Not _ _) = ?bind_missing_case_1
   bind env (Shift _ _) = ?bind_missing_case_2
+  bind env (Pi _ _ _) = ?bind_msissing_case_1
 
 public export
 IdEnv : BiEnv g g d d

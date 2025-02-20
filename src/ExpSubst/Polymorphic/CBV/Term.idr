@@ -42,6 +42,11 @@ mutual
     Pack  : (a : Ty n m)
       -> Value {n, m} g d -> Value {n, m} g d
     Lam : (sa, sb : String) -> (a, b : Ty n m) -> Cmd {n, m} (sa :: g) (sb :: d) -> Value g d
+--    DLam : Cmd {n= a::n} (a ::: g) (b :: d) -> Value {n} g d
+--    DLam : DerivCmd (ctx <:: a ::> b) c -> DerivTerm ctx (Lam c) (Fun a b)
+
+--    DApp : Term (a::ks) (a:::g) t -> Term ks g (subst1t t b) -> Term ks g (Pi a t)
+
     Triv : Value g d
     Pairs : {n : Nat} -> Vect n (Value g d) -> Value g d
     Rec : Value (a::g) d -> Value g d
@@ -67,6 +72,7 @@ mutual
     Out   : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n, m} (sf :: g) d -> CoTerm g d
     Iter  : {k : String} -> (sf : String) -> (f : Ty (k :: n) m) -> Cmd {n, m} (sf :: g) d -> CoTerm g d
     MatchNPair : {ns : Nat} -> {tys : Vect ns String} -> All (Scope (Ty n m)) tys -> Cmd {n, m} (addV tys g) d -> CoTerm {n, m} g d
+
 
 -- (f b -> b) -> Fix f -> b
 
