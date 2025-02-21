@@ -3,19 +3,22 @@ module ExpSubst.Simple.Scoped
 import Data.List.Elem
 import Ctxs.SubList
 import Ctxs.Run
-import Data.List.Quantifiers
+import ExpSubst.Simple.SnocVect
+import Data.Vect
 
-
+public export
 data Kind : Type where
   Set : Kind
   Op : Kind
 
+public export
 data Dual : Kind -> Kind -> Type where
   L : Dual Set Op
   R : Dual Op Set
 
-Ctx : Type
-Ctx = (SnocList (String, Kind), Kind, List (String, Kind))
+public export
+Ctx : Nat -> Nat -> Type
+Ctx n m = (SnocVect n (String, Kind), Kind, Vect m (String, Kind))
 
 --public export
 --data Elem : (k : Kind) -> Ty k -> Ctx -> Type where
@@ -24,17 +27,16 @@ Ctx = (SnocList (String, Kind), Kind, List (String, Kind))
 
 mutual
   public export
-  data Cmd : Ctx -> Type where
-    C   : Term (g, k, d) -> Match (g, k, d) -> Cmd (g, k, d)
+  data Cmd : Ctx n m -> Type where
+    C : Term (g, k, d) -> Match (g, k, d) -> Cmd (g, k, d)
 
   public export
-  data Term : Ctx -> Type where
+  data Term : Ctx n m -> Type where
     Val : Value (g, k, d) -> Term (g, k, d)
     Mu  : (s : String) -> Cmd (g, k, ((s, k) :: d)) -> Term (g, k, d)
 
   public export
-  data Value : Ctx -> Type where
-
+  data Value : Ctx n m-> Type where
 --    Var : {s : String} -> Map1 {ks} s k g -> Value {ls=ks, rs} (g, k, d)
     Pair  : Value (g, k, d) -> Value (g, k, d) -> Value (g, k, d)
     Inl   : Value (g, k, d) -> Value (g, k, d)
@@ -46,7 +48,7 @@ mutual
     -- TODO: Compare with Lam that has proper kinds
 
   public export
-  data Match : Ctx -> Type where
+  data Match : Ctx n m -> Type where
 --    CoVar  : {s : String} -> Map1 {ks} s k d -> Match {ls, rs=ks} (g, k, d)
     Mut     : (s : String) -> Cmd (g :< (s, k), k, d) -> Match (g, k, d)
     MatP    : (sa, sb : String) -> Cmd (g :< (sa, k) :< (sb, k), k, d)  -> Match (g, k, d)
