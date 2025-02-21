@@ -20,6 +20,10 @@ public export
 Ctx : Nat -> Nat -> Type
 Ctx n m = (SnocVect n (String, Kind), Kind, Vect m (String, Kind))
 
+public export
+getKind : Ctx n m -> Kind
+getKind (l, k, r) = k
+
 --public export
 --data Elem : (k : Kind) -> Ty k -> Ctx -> Type where
 --  Here  : Elem k x (x :: xs)
@@ -28,7 +32,7 @@ Ctx n m = (SnocVect n (String, Kind), Kind, Vect m (String, Kind))
 mutual
   public export
   data Cmd : Ctx n m -> Type where
-    C : Term (g, k, d) -> Match (g, k, d) -> Cmd (g, k, d)
+    C : Term (g1, k, d) -> Match (g2, k, d) -> g = g1 ++ g2 ->Cmd (g, k, d)
 
   public export
   data Term : Ctx n m -> Type where
@@ -36,7 +40,7 @@ mutual
     Mu  : (s : String) -> Cmd (g, k, ((s, k) :: d)) -> Term (g, k, d)
 
   public export
-  data Value : Ctx n m-> Type where
+  data Value : Ctx n m -> Type where
 --    Var : {s : String} -> Map1 {ks} s k g -> Value {ls=ks, rs} (g, k, d)
     Pair  : Value (g, k, d) -> Value (g, k, d) -> Value (g, k, d)
     Inl   : Value (g, k, d) -> Value (g, k, d)
