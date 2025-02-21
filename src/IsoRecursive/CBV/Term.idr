@@ -29,7 +29,7 @@ mutual
   public export
   data Value : Ctx -> Ty n -> Ctx -> Type where
     Var  : Elem (E a) g -> Value g a d
-    Pair : Value g a d -> Value g b d -> Value g (Ten a b) d
+    Pair : Value g a d  -> Value g b d -> Value g (Ten a b) d
     Inl : {x, y : Ty n} -> Value g x d -> Value g (Sum x y) d
     Inr : {x, y : Ty n} -> Value g y d -> Value g (Sum x y) d
     Lam  : {n : Nat} -> {a, b : Ty n} -> Cmd (E a::g) (E b::d) -> Value g (Imp a b) d
