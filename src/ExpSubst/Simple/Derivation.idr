@@ -3,6 +3,12 @@ module ExpSubst.Simple.Derivation
 import ExpSubst.Simple.Scoped as Scoped
 import ExpSubst.Simple.SnocVect
 import Data.Vect
+import Data.List.Quantifiers
+import Data.SnocList.Quantifiers
+import Ctxs.Cover
+import Ctxs.SnocCover
+import Ctxs.IxCover
+import Ctxs.IxSnocCover
 
 public export
 data Ty : Kind -> Type where
@@ -29,8 +35,8 @@ data Foc : Type -> Type where
   Yes : a -> Foc a
 
 public export
-CtxTy : Nat -> Kind -> Nat -> Type
-CtxTy n k m = (SnocVect n (Ty k), Foc (Ty k), Vect m (Ty k))
+CtxTy : Ctx -> Type
+CtxTy ctx = (All (const (Ty ctx.kind)) ctx.ctxg, Foc (Ty ctx.kind), All (const (Ty ctx.kind)) ctx.ctxd)
 
 --public export
 --data Elem : (k : Kind) -> Ty k -> Ctx -> Type where
@@ -39,38 +45,43 @@ CtxTy n k m = (SnocVect n (Ty k), Foc (Ty k), Vect m (Ty k))
 
 mutual
   public export
-  data Cmd : (ctx : Ctx n m) -> CtxTy n k m -> Scoped.Cmd ctx -> Type where
-    C : Term (gns1, k, dns) (gtys1, tya, dtys) trm -> Match (gns2, k, dns) (gtys2, tya, dtys) match
-      -> (covn : gns = gns1++gns2) -> (covty : gtys = gtys1++gtys2)
-      -> Cmd (gns, k, dns) (gtys, No, dtys1) (C {g=gns, g1=gns1, g2=gns2} trm match covn)
+  data Cmd : (ctx : Ctx) -> CtxTy ctx -> Scoped.Cmd ctx -> Type where
+    C : Term (Con g1 k d1) (gtys1, tya, dtys1) trm
+      -> Match (Con g2 k d2) (gtys2, tya, dtys2) match
+      -> (covg : Cover g1 g2 g) -> (covd : Cover d1 d2 d)
+      -> (covtyg : IxCover gtys1 gtys2 gtys)
+      -> (covtyd : IxCover dtys1 dtys2 dtys)
+      -> Cmd (Con g k d) (gtys, No, dtys) (C covg covd trm match)
 
   public export
-  data Term : (ctx : Ctx n m) -> CtxTy n k m -> Scoped.Term ctx -> Type where
-    Val : Value (gns, k, dns) (gtys, Yes tya, dtys) val -> Term (gns, k, dns) (gtys, Yes tya, dtys) (Val trm)
+  data Term : (ctx : Ctx) -> CtxTy ctx -> Scoped.Term ctx -> Type where
+    Val : Value (Con gns k dns) (gtys, Yes tya, dtys) val
+       -> Term (Con gns k dns) (gtys, Yes tya, dtys) (Val trm)
 
-    Mu  : (s : String) -> {0 cmd : Cmd (gns, (k, (s, k) :: dns))}
-        -> Cmd (gns, k, ((s, k) :: dns)) (gtys, No, ((tya) :: dtys)) cmd
-        -> Term (gns, k, dns) (gtys, Yes tya, dtys) (Mu s cmd)
+    Mu  : (s : String) -> {0 cmd : Cmd (Con gns k ((s, k) :: dns))}
+       -> Cmd (Con gns k ((s, k) :: dns)) (gtys, No, ((tya) :: dtys)) cmd
+       -> Term (Con gns k dns) (gtys, Yes tya, dtys) (Mu s cmd)
 
   public export
-  data Value : (ctx : Ctx n m) -> CtxTy n k m -> Scoped.Value ctx -> Type where
---    Var : {s : String} -> Map1 {ks} s k g -> Value {ls=ks, rs} (g, k, d)
-    Pair  : Value (gns, k, dns) (gtys, Yes tya, dtys) val1 -> Value (gns, k, dns) (gtys, Yes tyb, dtys) val2
-        -> Value (gns, k, dns) (gtys, (Yes $ Mult tya tyb), dtys) (Pair val1 val2)
-    Inl   : Value (gns, k, dns) (gtys, Yes tya, dtys) val1 -> Value (gns, k, dns) (gtys, Yes tya, dtys) (Inl val1)
-    Inr   : Value (gns, k, dns) (gtys, Yes tya, dtys) val1 -> Value (gns, k, dns) (gtys, Yes tya, dtys) (Inr val1)
---    Triv  : Value (g, k, d)
+  data Value : (ctx : Ctx) -> CtxTy ctx -> Scoped.Value ctx -> Type where
+    Var : {s : String} -> (ty : Ty k) -> Value (Con [< (s, k)] k []) ([< ty], Yes ty, []) Var
+    Pair  : Value (Con gns k dns) (gtys, Yes tya, dtys) val1 -> Value (Con gns k dns) (gtys, Yes tyb, dtys) val2
+        -> Value (Con gns k dns) (gtys, (Yes $ Mult tya tyb), dtys) (Pair val1 val2)
+    Inl   : Value (Con gns k dns) (gtys, Yes tya, dtys) val1 -> Value (Con gns k dns) (gtys, Yes tya, dtys) (Inl val1)
+    Inr   : Value (Con gns k dns) (gtys, Yes tya, dtys) val1 -> Value (Con gns k dns) (gtys, Yes tya, dtys) (Inr val1)
+    Triv  : Value (Con [<] k []) ([<], Yes tya, []) Triv
+
 --    Neg  : {op : Kind} -> Dual op k -> Value (g, op, d) -> Value (g, k, d)
 --    Down : {op : Kind} -> Dual op k -> Match (g, op, d) -> Value (g, k, d)
 --    Lam  : (l, r : String) -> Cmd (g:< (l, Set), Set, (r, Set)::d) -> Value (g, Set, d)
     -- TODO: Compare with Lam that has proper kinds
 
   public export
-  data Match : (ctx : Ctx n m) -> CtxTy n k m -> Scoped.Match ctx -> Type where
---    CoVar  : {s : String} -> Map1 {ks} s k d -> Match {ls, rs=ks} (g, k, d)
-    Mut     : (s : String) -> {cmd : Cmd (gns :< (s, k), k, dns)}
-            -> Cmd (gns :< (s, k), k, dns) (gtys :< tya, No, dtys) cmd
-            ->  Match (gns, k, dns) (gtys, Yes tya, dtys) (Mut s cmd)
+  data Match : (ctx : Ctx) -> CtxTy ctx -> Scoped.Match ctx -> Type where
+    CoVar : {s : String} -> (ty : Ty k) -> Match (Con [<] k [(s, k)]) ([<], Yes ty, [ty]) CoVar
+    Mut     : (s : String) -> {0 cmd : Cmd (Con (gns :< (s, k)) k dns)}
+            -> Cmd (Con (gns :< (s, k)) k dns) (gtys :< tya, No, dtys) cmd
+            ->  Match (Con gns k dns) (gtys, Yes tya, dtys) (Mut s cmd)
 
 --    MatP    : (sa, sb : String) -> Cmd (g :< (sa, k) :< (sb, k), k, d)  -> Match (g, k, d)
 --    MatS    : (sa, sb : String) -> Cmd (g :< (sa, k), k, d) -> Cmd (g :< (sb, k), k, d) -> Match (g, k, d)
