@@ -35,8 +35,19 @@ data Foc : Type -> Type where
   Yes : a -> Foc a
 
 public export
+Scope : (String, Kind) -> Type
+Scope rec = Ty (snd rec)
+
+public export
 CtxTy : {k : Kind} -> Ctx k -> Type
-CtxTy ctx = (All (const (Ty k)) ctx.ctxg, Foc (Ty k), All (const (Ty k)) ctx.ctxd)
+CtxTy ctx = (All Scope ctx.ctxg, Foc (Ty k), All Scope ctx.ctxd)
+
+
+--CtxTy' : {k : Kind} -> Ctx k -> Type
+--CtxTy' ctx = All Scope ctx.ctxg
+
+--exCtx : CtxTy' (Con [< ("s", Set)] [])
+--exCtx = [< Zero]
 
 --public export
 --data Elem : (k : Kind) -> Ty k -> Ctx -> Type where
@@ -64,7 +75,7 @@ mutual
 
   public export
   data Value : (ctx : Ctx k) -> CtxTy ctx -> Scoped.Value ctx -> Type where
-    Var : {s : String} -> (ty : Ty k) -> Value (Con [< (s, k)] []) ([< ty], Yes ty, []) Var
+    Var : {s : String} -> (ty : Ty k) -> Value (exl s k Empty) ([< ty], Yes ty, []) Var
     Pair  : Value (Con gns dns) (gtys, Yes tya, dtys) val1
          -> Value (Con gns dns) (gtys, Yes tyb, dtys) val2
          -> Value (Con gns dns) (gtys, (Yes $ Mult tya tyb), dtys) (Pair $ ProConv ?dblcov val1 val2)

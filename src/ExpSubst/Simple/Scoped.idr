@@ -90,7 +90,7 @@ mutual
 
   public export
   data Value : Ctx k -> Type where
-    Var : {s : String} -> Value (exl s k Empty)
+    Var : {s : String} -> Value {k} (exl s k Empty)
     Pair  : ProDay DoubleCov Value Value (Con g d) -> Value (Con g d)
 --    Pair  : Value (Con g d) -> Value (Con g d) -> Value (Con g d)
     Inl   : Value rec -> Value rec
@@ -103,7 +103,7 @@ mutual
 
   public export
   data Match : Ctx k -> Type where
-    CoVar : {s : String} -> Match (exr s k Empty)
+    CoVar : {s : String} -> Match {k} (exr s k Empty)
     Mut     : (s : String) -> {k : Kind} -> {ctx : Ctx k}
           -> Cmd (exl s k ctx) -> Match ctx
     MatP    : (sa, sb : String) -> Cmd (Con (g :< (sa, k) :< (sb, k)) d) -> Match (Con g d)
