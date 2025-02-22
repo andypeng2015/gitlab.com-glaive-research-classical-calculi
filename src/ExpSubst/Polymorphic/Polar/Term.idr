@@ -48,6 +48,9 @@ mutual
     MatNeg  : {op : Kind} -> Dual op k -> (s : Name) -> (a : Ty ls op rs) -> Cmd op {ls=ls, rs=rs} ((s, op)::g) d -> Match g k d
     MatDown : {op : Kind} -> Dual op k -> (s : Name) -> (a : Ty ls op rs) -> Cmd op {ls=ls, rs=rs} g ((s, op)::d) -> Match g k d
 
+    MatNeg'  : {op : Kind} -> Dual op k -> (s : Name) -> (a : Ty ls op rs) -> Cmd k {ls=ls, rs=rs} ((s, op)::g) d -> Match g k d
+    -- ^this is the original rule.
+
   public export
   0 Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx1 a -> Ctx1 a' -> Ctx1 c -> Type
   Sub2 s g g' d = {s : String} -> {0 k : Kind} -> Map1 s k g -> Value g' k d
@@ -92,6 +95,7 @@ mutual
   forgetMatch (Out sf k f x)     = Out (sf, forgetTy f) k (forgetCmd x)
   forgetMatch (MatNeg x s a y)     = MatNeg x (s, forgetTy a) (forgetCmd y)
   forgetMatch (MatDown x s a y)    = MatDown x (s, forgetTy a) (forgetCmd y)
+  forgetMatch (MatNeg' _ _ _ _) = ?forgetMatch_missing_case_1
 
 mutual
   public export
@@ -188,6 +192,7 @@ mutual
   bindMatch {env} env2 (MatP sx sy x y z)   = MatP sx sy (bind env x) (bind env y) (bind2 (extl2 (extl2 env2)) z)
   bindMatch {env} env2 (MatNeg prf sx x y)  = MatNeg prf sx (bind env x) (bind2 (extl2 env2) y)
   bindMatch {env} env2 (MatDown prf sx x y)  = MatDown prf sx (bind env x) (bind2 (extr2 env2) y)
+  bindMatch (Env2 _ _ _ _) (MatNeg' _ _ _ _) = ?bindMatch_missing_case_1
 
 coenv1 : Match g k d -> BiEnv2 IdEnv g g ((s, k) :: d) d
 coenv1 c = Env2 Id Id Var (\case
@@ -210,6 +215,11 @@ envTy : (t : Ty a k b) -> Value g k d -> BiEnv2 (Env1 t) ((sf, k) :: ((s, k) :::
 envTy t v = Env2 Id Id (\case
   Here => v
   There (ThereK t) => Var t) CoVar
+
+reduce' : Cmd k g d -> Run2 String (Cmd k g d)
+reduce' (C {k = Op} (Val (Neg L n)) (MatNeg' L _ _ c))   = Ok2 $ Let c (env1 n)
+reduce' (C {k = Set} (Val (Neg R n)) (MatNeg' R _ _ c))  = Ok2 $ Let c (env1 n)
+reduce' _ = Stop2
 
 reduce : Cmd k g d -> Run2 String (k' ** Cmd k' g d)
 reduce (Let {k} c env2)                      = Ok2 $ (k ** bind2 env2 c)

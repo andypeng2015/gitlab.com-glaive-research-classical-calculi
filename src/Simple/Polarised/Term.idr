@@ -41,6 +41,7 @@ mutual
     MatS  : {x, y : Ty Set} -> Cmd (x::g) Set d -> Cmd (y::g) Set d -> CoTermP g (Sum x y) d
     MatNegL : {a : Ty Op} -> Cmd g Set (a::d) -> CoTermP g (NotN a) d
     MatDown : {a : Ty Op} -> Cmd (a::g) Set d -> CoTermP g (Down a) d
+    MatNegL' : {a : Ty Op} -> Cmd g Set d -> CoTermP g (NotN a) d
 
   public export
   data CoTermN : Ctx -> Ty Op -> Ctx -> Type where
