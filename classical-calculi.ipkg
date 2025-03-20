@@ -13,7 +13,7 @@ authors = "Zanzi Mihejevs"
 -- langversion
 
 -- packages to add to search path
-depends = parser, contrib
+depends = parser, contrib, pipelines
 
 -- modules to install
 modules = Classical_calculi

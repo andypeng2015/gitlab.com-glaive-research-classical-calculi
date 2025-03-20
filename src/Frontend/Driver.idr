@@ -1,7 +1,7 @@
 module Frontend.Driver
 
 import Data.String
-import Data.DPipeline
+import Pipeline.Dependent
 import Data.List.Quantifiers
 import Text.Bounds
 import Text.Parse.Manual
@@ -66,19 +66,6 @@ CompilerPipeline = ( _ : String) .-
                    ( _ : (k' ** Cmd k' str.ctxg str.ctxd)) .-
                    []
 
-public export
-ParserPipeline : Right.Telescope ?
-ParserPipeline = ( _ : String) .-
-                   ( _ : List Char) .-
-                   ( _ : List (Bounded Token)) .-
-                   ( (c ::: cs) : List1 SigCmd) .-
-                   ( (str ::: structs) : All StructSig ((c.name, (mapTyCtx c.ctxg), (mapTyCtx c.ctxd)) ::: mapSigs cs)) .-
-                   ( ts : LowerTriangular1 {nms=((c.name, (mapTyCtx c.ctxg), (mapTyCtx c.ctxd)) ::: mapSigs cs)}
-                                         (MkNCtxs str.kind str.ctxg str.ctxd ::: strToCtxs structs) ) .-
-                   []
-
-
---(Singleton s, Ctx1 ns, Kind, Ctx1 ms)
 [TOKENS] Show (List (Bounded Token)) where
   show x = unwords (map (show . val) x)
 
@@ -98,6 +85,22 @@ runCompiler input
     -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
     ()
 
+public export
+parse : String -> String
+parse line =
+  let ln = TOKENS
+      Right (_ ** _ ** tree ** _)
+     = RunTraceDepM CompilerM CompilerPipeline runCompiler line
+     | Left err => "compiler failed with error: \{show err}"
+  in show tree
+
+covering
+main : IO ()
+main = do
+  [fileName] <- getArgs
+    | _ => putStrLn "could not read argument"
+  putStrLn fileName
+
 partial public export
 runParser : ToImplM CompilerM ParserPipeline
 runParser input
@@ -116,20 +119,11 @@ runParser input
 5 - if i use "let" or "in" in names then the parser crashes
 
 -}
-partial public export
-main : String -> String
-main line =
-  let ln = TOKENS
-      Right (a ** b ** (c ::: cs) ** (str ::: structs ** (_ ** (_ ** ((v) ** _)))) )
-     = ToRun' CompilerM CompilerPipeline runCompiler line
-     | Left err => "compiler failed with error: \{show err}"
-  in show v
-
-partial public export
-mainParse : String -> String
-mainParse line =
-  let ln = TOKENS
-      Right (a ** b ** (c ::: cs) ** (str ::: structs ** (scoped ** ())))
-     = ToRun' CompilerM ParserPipeline runParser line
-     | Left err => "compiler failed with error: \{show err}"
-  in show scoped
+--partial public export
+--main : String -> String
+--main line =
+--  let ln = TOKENS
+--      Right (a ** b ** (c ::: cs) ** (str ::: structs ** (_ ** (_ ** ((v) ** _)))) )
+--     = ToRun' CompilerM CompilerPipeline runCompiler line
+--     | Left err => "compiler failed with error: \{show err}"
+--  in show v

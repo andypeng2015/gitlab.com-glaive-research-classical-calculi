@@ -14,6 +14,23 @@ TODO:
 Raw : Type
 Raw = String
 
+idTest : Raw
+idTest = """
+id : (i : x) :- (o : x)
+  i =: o
+"""
+
+letId : Raw
+letId = """
+  id : :- (o : x)
+    let (i : 1) = () in (i =: o)
+  """
+
+leftInj : Raw
+leftInj = """
+  leftInj : (i : a) :- (o : a + b)
+    Left i =: o
+  """
 empty : Raw
 empty = """
 empty : :-
@@ -116,6 +133,12 @@ rightInj : (i : a) :- (o : a + b)
   Right i =: o
 """
 
+introPair : Raw
+introPair = """
+introPair : (x : a), (y : b) :- (o : a * b)
+  (x * y) =: o
+"""
+
 delete : Raw
 delete = """
 delete : (a : t) :- (u : 1)
@@ -140,6 +163,11 @@ apply : (f : a ~> b), (arg : a) :- (out : b)
 -- TODO: Can we use * in the name of swapTen
 swapTen : Raw
 swapTen = """
+  swapTen : (x : a * b) :- (o : b * a)
+    x =: split
+      (l : a , r : b)
+        (r * l) =: o
+  """
 swapTen : (x : (a * b)) :- (o : (b * a))
   x =: split
     (l : a , r : b)
@@ -149,6 +177,33 @@ swapTen : (x : (a * b)) :- (o : (b * a))
 -- TODO: needs identifiers, we want to use swapTen rather than copy-paste it
 letTen : Raw
 letTen = """
+  swapTen : (x : a * b) :- (o : b * a)
+    x =: split
+      (l : a , r : b)
+        (r * l) =: o
+
+  testTen : :- (o : 1 * (1 + 1))
+    def swapTen : (x : a * b) :- (o : b * a) in
+    let (x : (1 + 1) * 1) = (Left () * ()) in
+        swapTen
+  """
+
+fst : Raw
+fst = """
+  fst : (i : a * b) :- (o : a)
+    i =: split
+      (l : a , r : b)
+        l =: o
+
+  snd : (i : a * b) :- (o : a)
+    i =: split
+      (l : a , r : b)
+        r =: o
+  """
+
+snd : Raw
+snd = """
+  """
 testTen : :- (o : x)
   let (x : (1 + 1) * 1) = (Left () * ()) in
     (x =: split

@@ -23,6 +23,10 @@ mapScope : (a -> b) -> Scope a x -> Scope b x
 mapScope f (InScope v x) = InScope (f v) x
 
 mutual
+  data Module : Type where
+    Nil : Module
+    Def : String -> Cmd cIn cOut -> Module -> Module
+
   public export
   data Cmd : Ctx1 n -> Ctx1 m -> Type where
     C : Term g d -> CoTerm g d -> Cmd g d
