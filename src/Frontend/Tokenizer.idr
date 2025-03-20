@@ -195,25 +195,51 @@ tok st c ('-' :: ':' :: xs)
   = tok (st :< bounded TTurnstileOp c (addCol 2 c)) (addCol 2 c) xs
 tok st c ('.' :: xs) = tok (st :< bounded TDot c (incCol c)) (incCol c) xs
 -- Reserved
-tok st c ('i' :: 'n' :: xs)
-  = tok (st :< bounded LTIn c (addCol 2 c)) (addCol 2 c) xs
-tok st c ('l' :: 'e' :: 't' :: xs)
-  = tok (st :< bounded TLet c (addCol 3 c)) (addCol 3 c) xs
-tok st c ('w' :: 'i' :: 't' :: 'h' :: xs)
-  = tok (st :< bounded TLet c (addCol 4 c)) (addCol 4 c) xs
+tok st c ('i' :: 'n' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded LTIn c (addCol 2 c)) (addCol 2 c) xs
+       else assert_total $ ident st c (addCol 2 c) ['i','n'] xs
+tok st c ('l' :: 'e' :: 't' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded TLet c (addCol 3 c)) (addCol 3 c) xs
+       else assert_total $ ident st c (addCol 3 c) (unpack "let") xs
+tok st c ('w' :: 'i' :: 't' :: 'h' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded TLet c (addCol 4 c)) (addCol 4 c) xs
+       else assert_total $ ident st c (addCol 4 c) (unpack "with") xs
 -- Values
-tok st c ('L' :: 'e' :: 'f' :: 't' :: xs) = tok (st :< bounded TLeft c (addCol 4 c)) (addCol 4 c) xs
-tok st c ('R' :: 'i' :: 'g' :: 'h' :: 't' :: xs) = tok (st :< bounded TRight c (addCol 5 c)) (addCol 5 c) xs
-tok st c ('l' :: 'a' :: 'm' :: xs) = tok (st :< bounded TLam c (addCol 3 c)) (addCol 3 c) xs
+tok st c ('L' :: 'e' :: 'f' :: 't' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded TLeft c (addCol 4 c)) (addCol 4 c) xs
+       else assert_total $ ident st c (addCol 4 c) (unpack "Left") xs
+
+tok st c ('R' :: 'i' :: 'g' :: 'h' :: 't' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded TRight c (addCol 5 c)) (addCol 5 c) xs
+       else assert_total $ ident st c (addCol 5 c) (unpack "Right") xs
+tok st c ('l' :: 'a' :: 'm' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded TLam c (addCol 3 c)) (addCol 3 c) xs
+       else assert_total $ ident st c (addCol 3 c) (unpack "lam") xs
 tok st c ('(' :: ')' :: xs)
   = tok (st :< bounded TTriv c (addCol 2 c)) (addCol 2 c) xs
-tok st c ('n' :: 'e' :: 'g' :: xs)
-  = tok (st :< bounded TNeg c (addCol 3 c)) (addCol 3 c) xs
-tok st c ('I' :: 'n' :: xs)
-  = tok (st :< bounded TIn c (addCol 2 c)) (addCol 2 c) xs
+tok st c ('n' :: 'e' :: 'g' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded TNeg c (addCol 3 c)) (addCol 3 c) xs
+       else assert_total $ ident st c (addCol 3 c) (unpack "neg") xs
+tok st c ('I' :: 'n' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded TIn c (addCol 2 c)) (addCol 2 c) xs
+       else assert_total $ ident st c (addCol 2 c) (unpack "In") xs
 -- CoTerms
-tok st c ('s' :: 'p' :: 'l' :: 'i' :: 't' :: xs) = tok (st :< bounded TSplit c (addCol 5 c)) (addCol 5 c) xs
-tok st c ('c' :: 'a' :: 's' :: 'e' :: xs) = tok (st :< bounded TCase c (addCol 4 c)) (addCol 4 c) xs
+tok st c ('s' :: 'p' :: 'l' :: 'i' :: 't' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded TSplit c (addCol 5 c)) (addCol 5 c) xs
+       else assert_total $ ident st c (addCol 5 c) (unpack "split") xs
+tok st c ('c' :: 'a' :: 's' :: 'e' :: xs@(x :: _))
+  = if isSpace x
+       then tok (st :< bounded TCase c (addCol 4 c)) (addCol 4 c) xs
+       else assert_total $ ident st c (addCol 4 c) (unpack "case") xs
 tok st c (x :: xs) =
   if isSpace x then tok st (incCol c) xs
   else if isDigit x then lit st c (incCol c) (cast $ digit x) xs
