@@ -148,7 +148,8 @@ reduce (C (Val (Pair x y)) (MatP c)) = Ok $ Let c (env2 x y)
 reduce (C (Val (Inl x)) (MatS c _))  = Ok $ Let c (env1 x)
 reduce (C (Val (Inr x)) (MatS _ c))  = Ok $ Let c (env1 x)
 reduce (C (Val (Lam c)) (AppC l r))  = Ok $ Let c (bienv l r)
-reduce (Let c e) = Ok $ bind e c
+reduce (Let (C x y) e) = Ok $ C (bindTerm e x) (bindCoTerm e y)
+reduce (Let (Let c e1) e2) = Ok $ Let c (kl e1 e2)
 reduce _ = Stop
 
 stepIter : {g, d : List Ty} -> Cmd g d -> Cmd g d

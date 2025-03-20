@@ -184,13 +184,13 @@ mutual
   bindTerm {env} env2 (Mu s a x) = Mu s (bind env a) (bind2 (extr2 env2) x)
 
   bindMatch : {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Match g k d -> Match g' k d'
-  bindMatch (Env2 subg subd f f1) (CoVar x) = believe_me $ f1 x -- TODO: terrible hack
-  bindMatch {env} env2 (MatS sx sy x y z w) = MatS sx sy (bind env x) (bind env y) (bind2 (extl2 env2) z) (bind2 (extl2 env2) w)
-  bindMatch {env} env2 (Out sf sk f x)   = Out sf sk (bind (extl env) f) (bind2 (extl2 env2) x)
-  bindMatch {env} env2 (Unpack sf sk f x) = Unpack sf sk (bind (extl env) f) $ bind2 (extl2 $ extlk env2) x
-  bindMatch {env} env2 (Mut sa a x)      = Mut sa (bind env a) $ bind2 (extl2 env2) x
-  bindMatch {env} env2 (MatP sx sy x y z)   = MatP sx sy (bind env x) (bind env y) (bind2 (extl2 (extl2 env2)) z)
-  bindMatch {env} env2 (MatNeg prf sx x y)  = MatNeg prf sx (bind env x) (bind2 (extl2 env2) y)
+  bindMatch (Env2 subg subd f f1) (CoVar x)  = believe_me $ f1 x -- TODO: terrible hack
+  bindMatch {env} env2 (MatS sx sy x y z w)  = MatS sx sy (bind env x) (bind env y) (bind2 (extl2 env2) z) (bind2 (extl2 env2) w)
+  bindMatch {env} env2 (Out sf sk f x)       = Out sf sk (bind (extl env) f) (bind2 (extl2 env2) x)
+  bindMatch {env} env2 (Unpack sf sk f x)    = Unpack sf sk (bind (extl env) f) $ bind2 (extl2 $ extlk env2) x
+  bindMatch {env} env2 (Mut sa a x)          = Mut sa (bind env a) $ bind2 (extl2 env2) x
+  bindMatch {env} env2 (MatP sx sy x y z)    = MatP sx sy (bind env x) (bind env y) (bind2 (extl2 (extl2 env2)) z)
+  bindMatch {env} env2 (MatNeg prf sx x y)   = MatNeg prf sx (bind env x) (bind2 (extl2 env2) y)
   bindMatch {env} env2 (MatDown prf sx x y)  = MatDown prf sx (bind env x) (bind2 (extr2 env2) y)
   bindMatch (Env2 _ _ _ _) (MatNeg' _ _ _ _) = ?bindMatch_missing_case_1
 
