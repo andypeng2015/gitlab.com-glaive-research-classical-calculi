@@ -2,7 +2,7 @@ import ExpSubst.Polymorphic.Polar.Term
 import ExpSubst.Polymorphic.Polar.Ty
 import Ctxs.Ctx1
 import Data.List.Elem 
-
+{-
 BOOL : Ty g k d
 BOOL = One + One
 

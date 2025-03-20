@@ -11,11 +11,9 @@ import Data.Vect.Quantifiers
 import Data.Vect
 import Decidable.Equality
 
-%hide Data.List1.infixr.(:::)
+import ExpSubst.Polymorphic.CBV.Ctx
 
-public export
-Ctx : Ctx -> Type
-Ctx = Ctx1 Name
+%hide Data.List1.infixr.(:::)
 
 public export
 data Scope : Type -> String -> Type where
@@ -30,17 +28,17 @@ mutual
     Def : String -> Cmd cIn cOut -> Module -> Module
 
   public export
-  data Cmd : Ctx n -> Ctx m -> Type where
+  data Cmd : Ctx1 n -> Ctx1 m -> Type where
     C : Term g d -> CoTerm g d -> Cmd g d
     Let : {bienv : BiEnv n n' m m'} -> Cmd {n, m} g d -> BiEnv2 bienv g g' d d' -> Cmd {n=n', m=m'} g' d'
 
   public export
-  data Term : Ctx n -> Ctx m -> Type where
+  data Term : Ctx1 n -> Ctx1 m -> Type where
     Val  : Value g d -> Term g d
-    Mu   : {n : Ctx} -> {g : Ctx n} -> (s : String) -> (a : Ty n m) -> Cmd {n, m} g (s :: d) -> Term g d
+    Mu   : (s : String) -> (a : Ty n m) -> Cmd {n, m} g (s :: d) -> Term g d
 
   public export
-  data Value : Ctx n -> Ctx m -> Type where
+  data Value : Ctx1 n -> Ctx1 m -> Type where
     Var : {s : String} -> Elem1 {ks} s g -> Value {n=ks} g d
     Inl : Value g d -> Value g d
     Inr : Value g d -> Value g d
@@ -63,7 +61,7 @@ mutual
 
 -- Example 7.7 induction for Nat: www.cs.ru.nl/~herman/PUBS/RecTypes_ext.pdf
   public export
-  data CoTerm : Ctx n -> Ctx m -> Type where
+  data CoTerm : Ctx1 n -> Ctx1 m -> Type where
     CoVar : {s : String} -> Elem1 {ks} s d -> CoTerm {m=ks} g d
     Case  : (sx, sy  : String) -> (x, y : Ty n m) -> Cmd {n, m}  (sx :: g) d -> Cmd (sy :: g) d -> CoTerm g d
     Unpack : (sf, k : String) -> (f : Ty (k :: n) m) -> Cmd {n=k::n, m} (sf :: k ::: g) d -> CoTerm {n} g d
@@ -82,14 +80,14 @@ mutual
 --    MatchNPair : Cover tys g tysg -> Cmd tysg d -> CoTerm g (NTen tys) d
 --    MatchCase : All (\ty => Cmd (ty::g) d) tys -> CoTerm g (NSum tys) d
 
-  0 Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx a -> Ctx a' -> Ctx c -> Type
+  0 Sub2 : {a, a', c : Ctx} -> Sub a a' d -> Ctx1 a -> Ctx1 a' -> Ctx1 c -> Type
   Sub2 s g g' d = {s : String} -> Elem1 s g -> Value g' d
 
-  0 Stk2 : {a, b, b' : Ctx} -> Stk a b b' -> Ctx a -> Ctx b -> Ctx b' -> Type
+  0 Stk2 : {a, b, b' : Ctx} -> Stk a b b' -> Ctx1 a -> Ctx1 b -> Ctx1 b' -> Type
   Stk2 s g d d' = {s : String} -> Elem1 s d -> CoTerm g d'
 
-  data BiEnv2 : BiEnv a a' b b' -> Ctx a -> Ctx a' -> Ctx b -> Ctx b' -> Type where
-    Env2 : {al : Ctx} -> {gr : Ctx al} -> {suba : IsSubList al a'} -> {subb : IsSubList br b'} -> {env : Sub a a' br}
+  data BiEnv2 : BiEnv a a' b b' -> Ctx1 a -> Ctx1 a' -> Ctx1 b -> Ctx1 b' -> Type where
+    Env2 : {al : Ctx} -> {gr : Ctx1 al} -> {suba : IsSubList al a'} -> {subb : IsSubList br b'} -> {env : Sub a a' br}
       -> {stk : Stk al b b'}
       -> IsSubCtx1 suba gr g' -> IsSubCtx1 subb dl d' -> Sub2 env g g' dl -> Stk2 stk gr d d'
       -> BiEnv2 (Env suba subb env stk) g g' d d'
@@ -142,53 +140,56 @@ mutual
     showPrec d e = "Env"
 
 mutual
-  kl2 : {a'' : Ctx} -> {g' : Ctx a''} -> {e1 : BiEnv a a' b b'} -> {e2 : BiEnv a' a'' b' b''} -> BiEnv2 e1 x g y d -> BiEnv2 e2 g g' d d' -> BiEnv2 (kl e1 e2) x g' y d'
+  kl2 : {a'' : Ctx} -> {g' : Ctx1 a''} -> {e1 : BiEnv a a' b b'} -> {e2 : BiEnv a' a'' b' b''}
+     -> BiEnv2 e1 x g y d -> BiEnv2 e2 g g' d d' -> BiEnv2 (kl e1 e2) x g' y d'
   kl2 (Env2 {env=sub1, suba, subb, stk=stk1} subg subd f f1) (Env2 {env=sub2, stk} subg' subd' g g1) =
     Env2 {suba=Id, subb=Id} Id Id
-      (kl2v {sub1, sub2, stk = stk . acts subb} subg' subd' (g1 . actsK subd) f g)
-      (kl2c {sub = sub2 . acts suba, stk1, stk2=stk} subg' subd' (g . actsK subg) f1 g1)
+      (bindValue (Env2 {stk = stk . acts subb, env=sub2} subg' subd' g (g1 . actsK subd)) . f)
+      (bindCoTerm (Env2 {stk, env= sub2 . acts suba} subg' subd' (g . actsK subg) g1) . f1)
 
-  kl2v : {a' : Ctx} -> {g' : Ctx a'} -> {ar : Ctx} -> {gr : Ctx ar} -> {s1 : IsSubList ar a'} -> {s2 : IsSubList bl b'} -> {sub1 : Sub _ _ _} -> {sub2 : Sub _ _ _} -> {stk: Stk _ _ _} -> IsSubCtx1 s1 gr g' -> IsSubCtx1 s2 dl d'
-    -> Stk2 stk gr suby d' -> Sub2 sub1 x g suby -> Sub2 sub2 g g' dl -> Sub2 (kle s1 s2 stk sub1 sub2) x g' d'
-  kl2v subg subd g1 f1 f2 = \a => bindValue (Env2 {env = sub2, stk = stk} subg subd f2 g1) (f1 a)
-
-  kl2c :  {a' : Ctx} -> {g' : Ctx a'} -> {ar : Ctx} -> {gr : Ctx ar} -> {s1 : IsSubList ar a'} -> {s2 : IsSubList bl b'} -> {sub : Sub _ _ _} -> {stk1 : Stk _ _ _} -> {stk2 : Stk _ _ _} -> IsSubCtx1 s1 gr g' -> IsSubCtx1 s2 dl d'
-    -> Sub2 sub grx g' dl -> Stk2 stk1 grx y d -> Stk2 stk2 gr d d' -> Stk2 (klc s1 s2 sub stk1 stk2) g' y d'
-  kl2c subg' subd' g f1 f2 = \a => bindCoTerm (Env2 {env = sub, stk = stk2} subg' subd' g f2) (f1 a)
-
-  liftS :  {a' : Ctx} -> {ctx' : Ctx a'} -> {n : String} -> {env : Sub a a' d} -> Sub2 env ctx ctx' dl -> Sub2 env (n :: ctx) (n :: ctx') dl
+  liftS :  {a' : Ctx} -> {ctx' : Ctx1 a'} -> {n : String} -> {env : Sub a a' d}
+       -> Sub2 env ctx ctx' dl -> Sub2 env (n :: ctx) (n :: ctx') dl
   liftS f Here = Var Here
   liftS f (There y) = bindValue (Env2 {env = TVar, stk = TCoVar} Id Id (Var . There) CoVar) (f y)
 
-  liftSK  : {a' : Ctx} -> {g' : Ctx a'} -> {k : String} -> {env : Sub a a' d} -> Sub2 env g g' dl -> Sub2 (liftS env) (k ::: g) (k ::: g') dl
+  liftSK : {a' : Ctx} -> {g' : Ctx1 a'} -> {k : String} -> {env : Sub a a' d}
+        -> Sub2 env g g' dl -> Sub2 (liftS env) (k ::: g) (k ::: g') dl
   liftSK f (ThereK x) = bindValue (Env2 {env = TVar . There, stk = TCoVar} (ConsK Id) Id (Var . ThereK) CoVar) (f x)
 
-  liftC : {a : Ctx} -> {g : Ctx a} -> {n : String} -> {stk : Stk a b b'} -> Stk2 stk g ctx ctx' -> Stk2 stk g (n :: ctx) (n :: ctx')
+  liftC : {a : Ctx} -> {g : Ctx1 a} -> {n : String} -> {stk : Stk a b b'}
+       -> Stk2 stk g ctx ctx' -> Stk2 stk g (n :: ctx) (n :: ctx')
   liftC f Here = CoVar Here
   liftC f (There y) = bindCoTerm (Env2 {env = TVar, stk = TCoVar} Id Id Var (CoVar . There)) (f y)
 
-  extl2 : {a' : Ctx} -> {g' : Ctx a'} -> {n : String} -> {bienv : BiEnv a a' b b'} -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv (n :: g) (n :: g') d d'
+  extl2 : {a' : Ctx} -> {g' : Ctx1 a'} -> {n : String} -> {bienv : BiEnv a a' b b'}
+       -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv (n :: g) (n :: g') d d'
   extl2 (Env2 {env} x y g f1) = Env2 (Cons x) y (liftS {env} g) f1
 
-  extr2 : {a' : Ctx} -> {g' : Ctx a'} -> {n : String} -> {bienv : BiEnv a a' b b'} -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv g g' (n :: d) (n :: d')
+  extr2 : {a' : Ctx} -> {g' : Ctx1 a'} -> {n : String} -> {bienv : BiEnv a a' b b'}
+       -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv g g' (n :: d) (n :: d')
   extr2 (Env2 {stk, al} x y g f1) = Env2 x (Cons y) g (liftC {stk} f1)
 
-  extlk : {a' : Ctx} -> {g' : Ctx a'} -> {n : String} -> {bienv : BiEnv a a' b b'} -> BiEnv2 bienv g g' d d' -> BiEnv2 (extl bienv) (n ::: g) (n ::: g') d d'
+  extlk : {a' : Ctx} -> {g' : Ctx1 a'} -> {n : String} -> {bienv : BiEnv a a' b b'}
+       -> BiEnv2 bienv g g' d d' -> BiEnv2 (extl bienv) (n ::: g) (n ::: g') d d'
   extlk (Env2 {env} x y f f1) = Env2 (ConsK x) y (liftSK {env} f) f1
 
-  extN : {tys : Vect ns Name} -> {a' : Ctx} -> {g' : Ctx a'} -> {bienv : BiEnv a a' b b'} -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv (addV tys g) (addV tys g') d d'
+  extN : {tys : Vect ns Name} -> {a' : Ctx} -> {g' : Ctx1 a'} -> {bienv : BiEnv a a' b b'}
+      -> BiEnv2 bienv g g' d d' -> BiEnv2 bienv (addV tys g) (addV tys g') d d'
   extN {tys = []} env = env
   extN {tys = (x :: xs)} env = extl2 $ extN {tys=xs} env
 
-  bind2 : {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Cmd g d -> Cmd g' d'
+  bind2 : {a' : Ctx} -> {g' : Ctx1 a'} -> {env : BiEnv a a' b b'}
+       -> BiEnv2 env g g' d d' -> Cmd g d -> Cmd g' d'
   bind2 {env} env2 (C x y) = C (bindTerm env2 x) (bindCoTerm env2 y)
   bind2 {env} env2 (Let c f) = bind2 (kl2 f env2) c
 
-  bindTerm :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Term g d -> Term g' d'
+  bindTerm :  {a' : Ctx} -> {g' : Ctx1 a'} -> {env : BiEnv a a' b b'}
+          -> BiEnv2 env g g' d d' -> Term g d -> Term g' d'
   bindTerm {env} env2 (Val x) = Val $ bindValue env2 x
   bindTerm {env} env2 (Mu s a x) = Mu s (bind env a) (bind2 (extr2 env2) x)
 
-  bindValue :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> Value g d -> Value g' d'
+  bindValue :  {a' : Ctx} -> {g' : Ctx1 a'} -> {env : BiEnv a a' b b'}
+           -> BiEnv2 env g g' d d' -> Value g d -> Value g' d'
   bindValue (Env2 subg subd f f1) (Var x) = believe_me $ f x -- TODO: terrible hack
   bindValue {env} env2 (Inl x)    = Inl $ bindValue env2 x
   bindValue {env} env2 (Inr x)    = Inr $ bindValue env2 x
@@ -199,7 +200,8 @@ mutual
   bindValue {env} env2 (Pairs p) = Pairs $ map (bindValue env2) p
   bindValue {env} env2 (Rec r) = ?bindValue_missing_case_2
 
-  bindCoTerm :  {a' : Ctx} -> {g' : Ctx a'} -> {env : BiEnv a a' b b'} -> BiEnv2 env g g' d d' -> CoTerm g d -> CoTerm g' d'
+  bindCoTerm :  {a' : Ctx} -> {g' : Ctx1 a'} -> {env : BiEnv a a' b b'}
+            -> BiEnv2 env g g' d d' -> CoTerm g d -> CoTerm g' d'
   bindCoTerm (Env2 subg subd f f1) (CoVar x) = believe_me $ f1 x -- TODO: terrible hack
   bindCoTerm {env} env2 (Case sx sy x y z w) = Case sx sy (bind env x) (bind env y) (bind2 (extl2 env2) z) (bind2 (extl2 env2) w)
   bindCoTerm {env} env2 (Out sf f x) = Out sf (bind (extl env) f) (bind2 (extl2 env2) x)
@@ -211,7 +213,7 @@ mutual
   bindCoTerm {env} env2 (MatchNPair scs c) = MatchNPair (mapProperty (mapScope $ bind env) scs) (bind2 (extN env2) c)
 
 public export
-idEnv2 : {a : Ctx} -> {g : Ctx a} -> BiEnv2 IdEnv g g d d
+idEnv2 : {a : Ctx} -> {g : Ctx1 a} -> BiEnv2 IdEnv g g d d
 idEnv2 = Env2 Id Id Var CoVar
 
 
@@ -222,25 +224,25 @@ idEnv2 = Env2 Id Id Var CoVar
 --extEnv (x :: y) env (There z) = extEnv y env z
 
 public export
-coenv1 : {a : Ctx} -> {g : Ctx a} -> CoTerm g d -> BiEnv2 IdEnv g g (s :: d) d
+coenv1 : {a : Ctx} -> {g : Ctx1 a} -> CoTerm g d -> BiEnv2 IdEnv g g (s :: d) d
 coenv1 c = Env2 Id Id Var (\case
   Here => c
   There t => CoVar t)
 
 public export
-env1 : {a : Ctx} -> {g : Ctx a} -> Value g d -> BiEnv2 IdEnv (s :: g) g d d
+env1 : {a : Ctx} -> {g : Ctx1 a} -> Value g d -> BiEnv2 IdEnv (s :: g) g d d
 env1 c = Env2 Id Id (\case
   Here => c
   There t => Var t) CoVar
 
 public export
-envTy : {a : Ctx} -> {g : Ctx a} -> (t : Ty a b) -> Value g d -> BiEnv2 (Env1 t) (s :: (k ::: g)) g d d
+envTy : {a : Ctx} -> {g : Ctx1 a} -> (t : Ty a b) -> Value g d -> BiEnv2 (Env1 t) (s :: (k ::: g)) g d d
 envTy t v = Env2 Id Id (\case
   Here => v
   There (ThereK t) => Var t) CoVar
 
 public export
-bienv : {a : Ctx} -> {g : Ctx a} -> Value g d -> CoTerm g d -> BiEnv2 IdEnv (s1 :: g) g (s2 :: d) d
+bienv : {a : Ctx} -> {g : Ctx1 a} -> Value g d -> CoTerm g d -> BiEnv2 IdEnv (s1 :: g) g (s2 :: d) d
 bienv v c = Env2 Id Id
   (\case
     Here => v
@@ -250,20 +252,20 @@ bienv v c = Env2 Id Id
     There t => CoVar t)
 
 public export
-env2 : {a : Ctx} -> {g : Ctx a} -> Value g d -> Value g d -> BiEnv2 IdEnv (s1 :: (s2 :: g)) g d d
+env2 : {a : Ctx} -> {g : Ctx1 a} -> Value g d -> Value g d -> BiEnv2 IdEnv (s1 :: (s2 :: g)) g d d
 env2 v1 v2 = Env2 Id Id (\case
   Here => v1
   There Here => v2
   (There (There t)) => Var t) CoVar
 
-extEnv : {a, b : Ctx} -> {g : Ctx a} -> {d : Ctx b} -> {ns : Nat} -> {as : Vect ns Name}
+extEnv : {a, b : Ctx} -> {g : Ctx1 a} -> {d : Ctx1 b} -> {ns : Nat} -> {as : Vect ns Name}
       -> All (Scope (Value g d)) as -> Sub2 {d = b} TVar (addV as g) g d
 extEnv [] t = Var t
 extEnv (InScope v t :: y) Here = v
 extEnv (x :: y) (There z) = extEnv y z
 
 public export
-envN : {a, b : Ctx} -> {g : Ctx a} -> {d : Ctx b} -> {ns : Nat} -> {as : Vect ns Name} -> All (Scope (Value g d)) as -> BiEnv2 IdEnv (addV as g) g d d
+envN : {a, b : Ctx} -> {g : Ctx1 a} -> {d : Ctx1 b} -> {ns : Nat} -> {as : Vect ns Name} -> All (Scope (Value g d)) as -> BiEnv2 IdEnv (addV as g) g d d
 envN vs = Env2 Id Id (extEnv vs) CoVar
 
 trans : {tys : Vect ns Name} -> Vect ns (Value g d) -> All (Scope (Ty a m)) tys -> All (Scope (Value g d)) tys
@@ -271,7 +273,7 @@ trans [] [] = []
 trans (v :: xs) ((InScope t n) :: z) = InScope v n :: trans xs z
 
 public export
-reduce : {a, b : Ctx} -> {g : Ctx a} -> {d : Ctx b} -> Cmd g d -> Run2 String (Cmd g d)
+reduce : {a, b : Ctx} -> {g : Ctx1 a} -> {d : Ctx1 b} -> Cmd g d -> Run2 String (Cmd g d)
 reduce (Let c env2)                      = Ok2 $ bind2 env2 c
 reduce (C (Mu _ _ c) e)                    = Ok2 $ Let c (coenv1 e)
 --reduce (C (Val (FixV t c)) co)           = Ok2 $ bisubst c (FixV t c) co
@@ -289,7 +291,7 @@ reduce _ = Stop2
 
 
 public export
-stepIter : {a, b : Ctx} -> {g : Ctx a} -> {d : Ctx b} -> Cmd g d -> Either String (Cmd g d)
+stepIter : {a, b : Ctx} -> {g : Ctx1 a} -> {d : Ctx1 b} -> Cmd g d -> Either String (Cmd g d)
 stepIter = iter3 reduce
 
 idCmd : Cmd ["x"] ["y"]
@@ -297,4 +299,3 @@ idCmd = C (Val $ Var Here) (CoVar Here)
 
 exTerm : Value ["x"] []
 exTerm = Var Here
-

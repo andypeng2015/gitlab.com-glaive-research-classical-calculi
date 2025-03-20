@@ -1,7 +1,5 @@
 module Frontend.Tests
 
-import ExpSubst.Polymorphic.CBV.Pipeline.Parser.Ty
-
 import Frontend.Driver
 import Data.String
 
@@ -33,6 +31,101 @@ leftInj = """
   leftInj : (i : a) :- (o : a + b)
     Left i =: o
   """
+empty : Raw
+empty = """
+empty : :-
+"""
+
+empty' : Raw
+empty' = """
+empty : -:
+
+"""
+
+oneZero : Raw
+oneZero = """
+f : :-
+"""
+
+id : Raw
+id = """
+id : (i : x) :- (o : b)
+  i =: o
+"""
+
+letId : Raw
+letId = """
+id : :- (o : x)
+  let (i : 1) = () in (i =: o)
+"""
+
+letImport : Raw
+letImport = """
+
+id : (i : x) :- (o : b)
+  i =: o
+
+|
+
+leId : :- (o : x)
+  let (i : 1) = () in (id)
+
+"""
+
+idOp : Raw
+idOp = """
+id : (o : x) -: (i : y)
+  o := i
+"""
+
+letIdOp : Raw
+letIdOp = """
+id : -: (i : x)
+  let (o : 1) = neg () in (o := i)
+"""
+
+letIdOp' : Raw
+letIdOp' = """
+id : (o : T) -: (i : x)
+  let (o : T) = T in (o := i)
+"""
+
+withId : Raw
+withId = """
+id : (o : x) -:
+  o := i
+  with
+    (i : 1) = ()
+"""
+
+ps : Raw
+ps = """
+id : (i : x), (a : y) :- (o : (x * o * n))
+"""
+
+fst : Raw
+fst = """
+fst : (o : a) -: (i : (a & b))
+  Fst := i
+"""
+
+introPair : Raw
+introPair = """
+iPair : (x : a), (y : b) :- (o : (a * b))
+  (x * y) =: o
+"""
+
+outPar : Raw
+outPar = """
+oPar : (x : a), (y : b) -: (o : (a | b))
+  (x | y) := o
+"""
+
+leftInj : Raw
+leftInj = """
+leftInj : (i : a) :- (o : a + b)
+  Left i =: o
+"""
 
 rightInj : Raw
 rightInj = """
@@ -75,6 +168,11 @@ swapTen = """
       (l : a , r : b)
         (r * l) =: o
   """
+swapTen : (x : (a * b)) :- (o : (b * a))
+  x =: split
+    (l : a , r : b)
+      (r * l) =: o
+"""
 
 -- TODO: needs identifiers, we want to use swapTen rather than copy-paste it
 letTen : Raw
@@ -106,6 +204,28 @@ fst = """
 snd : Raw
 snd = """
   """
+testTen : :- (o : x)
+  let (x : (1 + 1) * 1) = (Left () * ()) in
+    (x =: split
+      (l : (1 + 1) , r : 1)
+        (r * l) =: o)
+"""
+
+fstTen : Raw
+fstTen = """
+fst : (i : a * b) :- (o : a)
+  i =: split
+    (l : a , r : b)
+      l =: o
+"""
+
+snd : Raw
+snd = """
+snd : (i : a * b) :- (o : a)
+  i =: split
+    (l : a , r : b)
+      r =: o
+"""
 
 -- TODO: "CoVariable taht not found" - why does it reverse the name of `that`?
 sumOut : Raw

@@ -35,7 +35,6 @@ iter3 f x = case f x of
   Stop2 => Right x
   Ok2 a => iter3 f a
 
-
 -- example of a function computed with iteration
 addStep : (Nat, Nat) -> Either (Nat, Nat) Nat 
 addStep (0, y) = Right y
