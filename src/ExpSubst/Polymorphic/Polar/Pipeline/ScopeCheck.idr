@@ -59,14 +59,15 @@ checkTy k (Not {op} prf ty) a b = do
   pure (Not prf ty')
 
 findElems : {nms : List _} -> {hctx : List.All.All _ nms} -> (n : String) -> (cs : LowerTriangular hctx)
-  -> Either String (r : (String, Ctx, Ctx) ** rec ** IxElem {p = NCtxs, z=fst r, x= fst $ snd r, y=snd $ snd r} rec hctx) -- (IxElem {p = NCtxs} (MkNCtxs x y z) hctx)
+  -> Either String (r : BiContext ** rec : NCtxs r ** IxElem {bictx = r} NCtxs rec hctx)
 findElems n [<] = Left $ "Cmd variable " ++ n ++ " not found"
-findElems {nms= (s, (nx, mx))::vs} {hctx=(MkNCtxs k g d)::as} n ((:<) {s, k} env cmd) with (decEq n s)
-  findElems {nms= (s, (nx, mx))::vs} {hctx=(MkNCtxs k g d)::as} n ((:<) {s = n, k} env cmd) | (Yes Refl)
-    = Right $ ((n, (nx, mx)) ** MkNCtxs k g d ** Z)
+findElems {nms = MkBicontext s nx mx ::vs} {hctx=(MkNCtxs k g d)::as} n ((:<) {s, k} env cmd) with (decEq n s)
+  findElems {nms = MkBicontext s nx mx ::vs} {hctx=(MkNCtxs k g d)::as} s ((:<) {s = s, k} env cmd) | (Yes Refl)
+    = Right $ (MkBicontext s nx mx ** MkNCtxs k g d ** Z )
   findElems n ((:<) {s = s, k} env cmd) | (No _) with (findElems n env)
     findElems n ((:<) {s = s, k} env cmd) | (No _) | (Left no) = Left no
-    findElems n ((:<) {s = s, k} env cmd) | (No _) | (Right ((fst ** (snd ** prf)))) = Right (fst ** snd ** S prf)
+    findElems n ((:<) {s = s, k} env cmd) | (No _) | (Right (r ** r' ** prf))
+      = let xx = S prf {b = MkNCtxs k ?a _} in Right (r ** r' ** ?hole)
 
 public export
 env1' : Value hctx g k d -> BiEnv2 hctx IdEnv ((name, k) :: g) g d d
@@ -196,20 +197,20 @@ mutual
 --      w' <- checkCoTerm (MkCtxs kind ctxg ctxd) m env
 --      pure (AppC z' w')
 
-checkCmdStructs : {xs : List (String, (Ctx, Ctx))} -> (structs : List.All.All StructSig xs)
+checkCmdStructs : {xs : List BiContext} -> (structs : List.All.All StructSig xs)
                 -> Either String (LowerTriangular {nms=xs} (strToCtxs structs))
 checkCmdStructs [] = Right Lin
-checkCmdStructs {xs = (name, g, d)::xs} (Str kind ctxg ctxd cmd :: env) = do
+checkCmdStructs {xs = MkBicontext name g d::xs} (Str kind ctxg ctxd cmd :: env) = do
   env' <- checkCmdStructs env
   cmd' <- checkCmd (MkCtxs kind ctxg ctxd) cmd env'
   pure ((:<) env' cmd')
 
 
 export
-checkCmdStructs1 : {n : Name} -> {g, d : Ctx} -> {xs : List (String, (Ctx, Ctx))} ->
-                   (strs : All StructSig ((n, g, d) ::: xs)) ->
+checkCmdStructs1 : {n : Name} -> {g, d : Ctx} -> {xs : List BiContext} ->
+                   (strs : All StructSig (MkBicontext n g d ::: xs)) ->
                    Either String
-                    (LowerTriangular1 {nms=((n, g, d) ::: xs)} (MkNCtxs (head strs).kind (head strs).ctxg (head strs).ctxd ::: strToCtxs (tail strs)))
+                    (LowerTriangular1 {nms=(MkBicontext n g d ::: xs)} (MkNCtxs (head strs).kind (head strs).ctxg (head strs).ctxd ::: strToCtxs (tail strs)))
 checkCmdStructs1 (Str kind ctxg ctxd cmd ::: env) = do
   env' <- checkCmdStructs env
   cmd' <- checkCmd (MkCtxs kind ctxg ctxd) cmd env'

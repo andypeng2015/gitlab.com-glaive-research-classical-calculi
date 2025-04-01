@@ -25,13 +25,6 @@ import Ctxs.Ctx1
 -- This module exists to turn the result of parsing command signatures into a more structured form
 
 public export
-record BiContext where
-  constructor MkBicontext
-  name : String
-  fwdContext : Ctx
-  bwdContext : Ctx
-
-public export
 record StructSig (ctx : BiContext) where
   constructor Str
   kind : Kind
@@ -105,17 +98,29 @@ toStructs1 : (cs : List1 SigCmd) ->
 toStructs1 (head ::: tail) = toStruct head ::: toStructs tail
 
 public export
-strToCtxs : List.All.All StructSig xs -> List.All.All NCtxs xs
-strToCtxs [] = []
-strToCtxs {xs = (a, b, c)::xs} ((::) rec rs) = MkNCtxs rec.kind rec.ctxg rec.ctxd :: strToCtxs rs
+StructSigToNCtx : StructSig x -> NCtxs x
+StructSigToNCtx x = MkNCtxs x.kind x.ctxg x.ctxd
 
 public export
-strToCtxs1 : {xs : List (Name, Ctx, Ctx)} -> All StructSig ((n, g, d) ::: xs) -> All NCtxs ((n, g, d) ::: xs)
-strToCtxs1 (rec ::: rs) = MkNCtxs rec.kind rec.ctxg rec.ctxd ::: strToCtxs rs
+mapAll : (f : {0 x : a} -> p x -> q x) -> List.All.All p l -> List.All.All q l
+mapAll f [] = []
+mapAll f (p::pl) = f p :: mapAll f pl
+
+public export
+strToCtxs : List.All.All StructSig xs -> List.All.All NCtxs xs
+strToCtxs xs = mapAll StructSigToNCtx xs
+
+-- public export
+-- strToCtxs1 : {xs : List (Name, Ctx, Ctx)} -> All StructSig ((n, g, d) ::: xs) -> All NCtxs ((n, g, d) ::: xs)
+-- strToCtxs1 (rec ::: rs) = MkNCtxs rec.kind rec.ctxg rec.ctxd ::: strToCtxs rs
 
 public export
 head : All p (x ::: xs) -> p x
 head (px ::: env) = px
+
+public export
+(.head) : {0 xs : List1 a} -> All p xs -> p (head xs)
+(.head) (px ::: env) = px
 
 public export
 tail : All p (x ::: xs) -> All p xs

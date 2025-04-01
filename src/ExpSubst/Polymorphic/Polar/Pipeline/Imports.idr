@@ -20,9 +20,9 @@ import Ctxs.Triangular
 
 data HEnv : List.All.All NCtxs nms -> Type where
   HNil : HEnv []
-  (:::) : Cmd {ls, rs} k g d -> {s : String} -> HEnv {nms} gds -> HEnv {nms= (s, ls, rs) ::nms} (MkNCtxs k g d :: gds)
+  (:::) : Cmd {ls, rs} k g d -> {s : String} -> HEnv {nms} gds -> HEnv {nms= MkBicontext s ls rs ::nms} (MkNCtxs k g d :: gds)
 
-lookup : IxElem {p = NCtxs} rec hctx -> HEnv hctx -> Core.Cmd rec.kind rec.ctxg rec.ctxd
+lookup : IxElem NCtxs rec hctx -> HEnv hctx -> Core.Cmd rec.kind rec.ctxg rec.ctxd
 lookup Z ((:::) cmd env) = cmd
 lookup (S x) ((:::) cmd env) = lookup x env
 
@@ -62,12 +62,14 @@ mutual
 public export
 convEnv : LowerTriangular hctx -> HEnv hctx
 convEnv [<] = HNil
-convEnv ((:<) {s} env cmd)  = let henv = convEnv env in
-  (:::) (convCmd henv cmd) (convEnv env)
+convEnv ((:<) {s} env cmd)  =
+  let henv : ?
+      henv = convEnv env
+  in (:::) (convCmd henv cmd) (convEnv env)
 
 public export
-convertTopLevel1 : LowerTriangular1 {nms=((n, g, d) ::: xs)} (str ::: structs)
-  -> Core.Cmd str.kind str.ctxg str.ctxd
+convertTopLevel1 : LowerTriangular1 {nms= xs} structs
+  -> Core.Cmd structs.head.kind structs.head.ctxg structs.head.ctxd
 convertTopLevel1 (env ::< cmd) = convCmd (convEnv env) cmd
 
 

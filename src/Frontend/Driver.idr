@@ -55,16 +55,17 @@ Show CompilerError where
 
 public export
 CompilerPipeline : Right.Telescope ?
-CompilerPipeline = ( _ : String) .-
-                   ( _ : List Char) .-
-                   ( _ : List (Bounded Token)) .-
-                   ( (c ::: cs) : List1 SigCmd) .-
-                   ( (str ::: structs) : All StructSig ((c.name, (mapTyCtx c.ctxg), (mapTyCtx c.ctxd)) ::: mapSigs cs)) .-
-                   ( ts : LowerTriangular1 {nms=((c.name, (mapTyCtx c.ctxg), (mapTyCtx c.ctxd)) ::: mapSigs cs)}
-                                         (MkNCtxs str.kind str.ctxg str.ctxd ::: strToCtxs structs) ) .-
-                   ( _ : Core.Cmd str.kind str.ctxg str.ctxd) .-
-                   ( _ : (k' ** Cmd k' str.ctxg str.ctxd)) .-
-                   []
+CompilerPipeline =
+  ( _ : String) .-
+  ( _ : List Char) .-
+  ( _ : List (Bounded Token)) .-
+  ( cs : List1 SigCmd) .-
+  ( structs : All StructSig (map CmdToBiCxt cs)) .-
+  ( ts : LowerTriangular1 {nms= map CmdToBiCxt cs}
+           (mapAll StructSigToNCtx structs) ) .-
+  ( _ : Core.Cmd structs.head.kind structs.head.ctxg structs.head.ctxd) .-
+  ( _ : (k' ** Cmd k' structs.head.ctxg structs.head.ctxd)) .-
+  []
 
 [TOKENS] Show (List (Bounded Token)) where
   show x = unwords (map (show . val) x)
@@ -78,8 +79,8 @@ runCompiler input
   = (chars    := Right (unpack input)) |>>>
     (tokens   := mapFst TokenizingPhase     (tokenise chars)) |>>>
     (tree := mapFst ParsingPhase        (parseLambda tokens)) |>>>
-    (str:::structs := pure (toStructs1 (t:::tree) )) |>>>
-    (scoped   := mapFst ScopingPhase        (checkCmdStructs1 (str:::structs))) |>>>
+    (structs := pure (toStructs1 tree)) |>>>
+    (scoped   := mapFst ScopingPhase        (checkCmdStructs1 structs)) |>>>
     (expanded := pure (convertTopLevel1 scoped)) |>>>
     (normal   := mapFst EvaluationPhase     (stepIter expanded)) |>>>
     -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>

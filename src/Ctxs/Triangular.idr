@@ -17,13 +17,13 @@ data LowerTriangular : List.All.All NCtxs nms -> Type where
   Lin : LowerTriangular []
   (:<) : {k : Kind} -> LowerTriangular {nms} as -> {s : String}
     -> Cmd {n, m} as (MkCtxs k g d)
-    -> LowerTriangular {nms = (s, n, m) :: nms}  (MkNCtxs k g d :: as)
+    -> LowerTriangular {nms = MkBicontext s n m :: nms}  (MkNCtxs k g d :: as)
 
 public export
 data LowerTriangular1 : List1.All.All NCtxs nms -> Type where
   (::<) : {k : Kind} -> LowerTriangular {nms} as -> {s : String}
       -> Cmd {n, m} as (MkCtxs k g d)
-      -> LowerTriangular1 {nms = (s, n, m) ::: nms}  (MkNCtxs k g d ::: as)
+      -> LowerTriangular1 {nms = MkBicontext s n m ::: nms}  (MkNCtxs k g d ::: as)
 
 public export
 Show (LowerTriangular n) where
