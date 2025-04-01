@@ -20,7 +20,7 @@ mutual
        -> Cmd ctx2 (MkCtxs k g d)
        -> BiEnv2 ctx2 bienv g g' d d' -> Cmd ctx2 (MkCtxs k g' d')
 
-    VarC : {z : String} -> {rec : NCtxs' z x y} ->IxElem {p=NCtxs, x, y, z} rec ctx2 -> Cmd {n=x, m=y} ctx2 (MkCtxs rec.kind rec.ctxg rec.ctxd)
+    VarC : {z : String} -> {rec : NCtxs' z x y} -> IxElem {p=NCtxs, x, y, z} rec ctx2 -> Cmd {n=x, m=y} ctx2 (MkCtxs rec.kind rec.ctxg rec.ctxd)
 
   public export
   data Term : All NCtxs nms -> Ctx1 n -> Kind -> Ctx1 m -> Type where

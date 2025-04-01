@@ -77,10 +77,10 @@ runCompiler : ToImplM CompilerM CompilerPipeline
 runCompiler input
   = (chars    := Right (unpack input)) |>>>
     (tokens   := mapFst TokenizingPhase     (tokenise chars)) |>>>
-    (t:::tree := mapFst ParsingPhase        (parseLambda tokens)) |>>>
-    (str:::structs := mapFst StructurePhase (pure $ toStructs1 (t:::tree) )) |>>>
+    (tree := mapFst ParsingPhase        (parseLambda tokens)) |>>>
+    (str:::structs := pure (toStructs1 (t:::tree) )) |>>>
     (scoped   := mapFst ScopingPhase        (checkCmdStructs1 (str:::structs))) |>>>
-    (expanded := mapFst ImportsPhase        (pure $ convertTopLevel1 scoped)) |>>>
+    (expanded := pure (convertTopLevel1 scoped)) |>>>
     (normal   := mapFst EvaluationPhase     (stepIter expanded)) |>>>
     -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
     ()
@@ -94,6 +94,7 @@ parse line =
      | Left err => "compiler failed with error: \{show err}"
   in show tree
 
+{-
 covering
 main : IO ()
 main = do

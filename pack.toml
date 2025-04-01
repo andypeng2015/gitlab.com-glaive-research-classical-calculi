@@ -9,9 +9,9 @@ type = "local"
 path = "test"
 ipkg = "test.ipkg"
 
-[custom.all.pipelines]
-type   = "git"
-url    = "https://gitlab.com/glaive-research/pipelines.git"
-commit = "main"
-ipkg   = "pipelines.ipkg"
+# [custom.all.pipelines]
+# type   = "git"
+# url    = "https://gitlab.com/glaive-research/pipelines.git"
+# commit = "main"
+# ipkg   = "pipelines.ipkg"
 

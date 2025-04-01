@@ -205,9 +205,10 @@ checkCmdStructs {xs = (name, g, d)::xs} (Str kind ctxg ctxd cmd :: env) = do
   pure ((:<) env' cmd')
 
 
-public export
-checkCmdStructs1 : {n : Name} -> {g, d : Ctx} -> {xs : List (String, (Ctx, Ctx))} -> (strs : All StructSig ((n, g, d) ::: xs))
-                -> Either String
+export
+checkCmdStructs1 : {n : Name} -> {g, d : Ctx} -> {xs : List (String, (Ctx, Ctx))} ->
+                   (strs : All StructSig ((n, g, d) ::: xs)) ->
+                   Either String
                     (LowerTriangular1 {nms=((n, g, d) ::: xs)} (MkNCtxs (head strs).kind (head strs).ctxg (head strs).ctxd ::: strToCtxs (tail strs)))
 checkCmdStructs1 (Str kind ctxg ctxd cmd ::: env) = do
   env' <- checkCmdStructs env

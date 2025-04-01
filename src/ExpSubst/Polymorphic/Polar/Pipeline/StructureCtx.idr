@@ -25,23 +25,26 @@ import Ctxs.Ctx1
 -- This module exists to turn the result of parsing command signatures into a more structured form
 
 public export
-record StructSig' (name : String) (ctxa : Ctx) (ctxb : Ctx) where
+record BiContext where
+  constructor MkBicontext
+  name : String
+  fwdContext : Ctx
+  bwdContext : Ctx
+
+public export
+record StructSig (ctx : BiContext) where
   constructor Str
   kind : Kind
-  ctxg : Ctx1 (Name, Kind) ctxa
-  ctxd : Ctx1 (Name, Kind) ctxb
+  ctxg : Ctx1 (Name, Kind) ctx.fwdContext
+  ctxd : Ctx1 (Name, Kind) ctx.bwdContext
   cmd : Cmd kind
 
 public export
-StructSig : (Name, Ctx, Ctx) -> Type
-StructSig (n, g, d) = StructSig' n g d
+{rec : BiContext} -> Show (StructSig rec) where
+  show {rec = MkBicontext x y z} (Str kind ctxg ctxd cmd) = show cmd
 
 public export
-{rec : _} -> Show (StructSig rec) where
-  show {rec = (x, y, z)} (Str kind ctxg ctxd cmd) = show cmd
-
-public export
-toCtxs : {n : String} -> StructSig (n, g, d) -> Ctxs (g, d)
+toCtxs : {n : String} -> StructSig bi -> Ctxs (bi.fwdContext, bi.bwdContext)
 toCtxs (Str kind ctxg ctxd cmd) = MkCtxs kind ctxg ctxd
 
 public export
@@ -78,7 +81,11 @@ fromListX' [] = []
 fromListX' ((s, ty) :: xs) = (s, k) :: inferTyCtx ty +++ fromListX' xs
 
 public export
-toStruct : (s : SigCmd) -> StructSig (s.name, mapTyCtx s.ctxg, mapTyCtx s.ctxd)
+CmdToBiCxt : SigCmd -> BiContext
+CmdToBiCxt x = MkBicontext x.name (mapTyCtx x.ctxg) (mapTyCtx x.ctxd)
+
+public export
+toStruct : (s : SigCmd) -> StructSig (CmdToBiCxt s)
 toStruct (Sig name kind ctxg ctxd cmdRaw) =
   Str kind (fromListX' ctxg) (fromListX' ctxd) cmdRaw
 
@@ -88,12 +95,13 @@ mapSigs [] = []
 mapSigs (x :: xs) = (x.name, mapTyCtx x.ctxg, mapTyCtx x.ctxd) :: mapSigs xs
 
 public export
-toStructs : (cs : List SigCmd) -> All StructSig (mapSigs cs)
+toStructs : (cs : List SigCmd) -> All StructSig (map CmdToBiCxt cs)
 toStructs [] = []
 toStructs (x :: xs) = toStruct x :: toStructs xs
 
-public export
-toStructs1 : (cs : List1 SigCmd) -> All StructSig ((cs.head.name, mapTyCtx cs.head.ctxg, mapTyCtx cs.head.ctxd) ::: mapSigs cs.tail)
+export
+toStructs1 : (cs : List1 SigCmd) ->
+             All StructSig (map CmdToBiCxt cs)
 toStructs1 (head ::: tail) = toStruct head ::: toStructs tail
 
 public export
