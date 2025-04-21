@@ -1,10 +1,14 @@
 module Frontend.Driver
 
+import Data.List1
 import Data.String
-import Pipeline.Dependent
 import Data.List.Quantifiers
+import Data.List1.Quantifiers
+import Data.Maybe.All
+
 import Text.Bounds
 import Text.Parse.Manual
+import Pipeline.Dependent
 
 import Frontend.Tokenizer
 import ExpSubst.Polymorphic.Polar.Pipeline.Parser.Parser
@@ -22,10 +26,14 @@ import ExpSubst.Polymorphic.Polar.Pipeline.ScopeCheck
 import ExpSubst.Polymorphic.Polar.SOAT
 import ExpSubst.Polymorphic.Polar.Pipeline.Imports
 
-import Data.List1.Quantifiers
 import Ctxs.Triangular
 
 import System
+
+import Stellar.CLI
+import Stellar.API.Maybe
+import Stellar.API.Continuation.Effect
+import Stellar.API.Continuation.Effect.Filesystem
 
 %hide Data.Telescope.Telescope.infixr.(.-)
 
@@ -85,45 +93,41 @@ runCompiler input
     -- (compiled := mapFst TypecheckingPhase (typecheck scoped)) |>>>
     ()
 
-public export
-parse : String -> String
-parse line =
-  let ln = TOKENS
-      Right (_ ** _ ** tree ** _)
-     = RunTraceDepM CompilerM CompilerPipeline runCompiler line
-     | Left err => "compiler failed with error: \{show err}"
-  in show tree
+data DriverMessages
+  = RunSimple
+  | RunREPL
+  | RunDebug
 
-covering
+commands : Commands
+commands =
+  MkCommand () Void "repl" "Run the repl" :::
+  [ MkCommand String String "build" "Expect a string inline and returns its evaluation"
+  , MkCommand String String "debug" "Expect a string inline and returns its evaluation, also print the output of each compiler phase"
+  ]
+
+Str2 : API
+Str2 = Twice String
+
+DriverAPI : API
+DriverAPI = (() :- Void) + (Str2 + Str2)
+
+cmdParser : CLI =&> All.Maybe DriverAPI
+cmdParser = genCLI' commands
+
+compilerCostate : Effect.Costate IO IO Str2
+compilerCostate = readFile `compose` pure $ choice ?aaa ?compilerCostate_rhs
+
+replCostate : Costate (() :- Void)
+replCostate = ?replCostate_rhs
+
+driverCostate : Effect.Costate IO IO DriverAPI
+driverCostate = choice {c1 = () :- Void, c2 = End, c4 = End, c3 = Str2 + Str2}
+                       (pure replCostate)
+                       (choice {c1 = Str2, c2 = End, c4 = End, c3 = Str2} ?what ?wue `compose` dia)
+                    `compose` dia
+
+compilerFrontend : CLI -[IO]> End
+compilerFrontend = pure cmdParser `compose` ?compilerFrontend_rhs
+
 main : IO ()
-main = do
-  [fileName] <- getArgs
-    | _ => putStrLn "could not read argument"
-  putStrLn fileName
-
-partial public export
-runParser : ToImplM CompilerM ParserPipeline
-runParser input
-  = (chars    := Right (unpack input)) |>>>
-    (tokens   := mapFst TokenizingPhase     (tokenise chars)) |>>>
-    (t:::tree := mapFst ParsingPhase        (parseLambda tokens)) |>>>
-    (str:::structs := mapFst StructurePhase (pure $ toStructs1 (t:::tree) )) |>>>
-    (scoped   := mapFst ScopingPhase        (checkCmdStructs1 (str:::structs))) |>>>
-    ()
-
-{-
-1 - ToTrace' does not work in `main` anymore
-2 - variables get lost somehow - tmpVar marks it
-3 - parser uses "|" to separate commands
-4 - need a file import thingy
-5 - if i use "let" or "in" in names then the parser crashes
-
--}
---partial public export
---main : String -> String
---main line =
---  let ln = TOKENS
---      Right (a ** b ** (c ::: cs) ** (str ::: structs ** (_ ** (_ ** ((v) ** _)))) )
---     = ToRun' CompilerM CompilerPipeline runCompiler line
---     | Left err => "compiler failed with error: \{show err}"
---  in show v
+main = Effect.cli {io = IO} compilerFrontend
