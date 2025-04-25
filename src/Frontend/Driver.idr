@@ -34,7 +34,7 @@ import System.File
 import Stellar.CLI
 import Stellar.API.Maybe
 import Stellar.API.Continuation.Effect
-import Stellar.API.Continuation.Effect.Filesystem
+import Stellar.API.Continuation.Effect.System
 
 %hide Data.Telescope.Telescope.infixr.(.-)
 
@@ -131,7 +131,7 @@ readFileForCompiler = readFile `compose` handleError
 
   handleError : FSError + Str2 -[IO]> End
   handleError = Effect.choice {c1 = FSError, c3 = Str2, c2 = End, c4 = End}
-                    (exitMessage printFSError) compilerCostate `compose` dia
+                    (exitMessage printFSError) (pure compilerCostate) `compose` dia
 
 replCostate : Costate (() :- Void)
 replCostate = ?replCostate_rhs
