@@ -33,6 +33,7 @@ import System.File
 import Stellar.CLI
 import Stellar.API.Maybe
 import Stellar.API.Continuation.Effect
+import Stellar.API.Continuation.Effect.Maybe
 import Stellar.API.Continuation.Effect.System
 
 %hide Ctxs.Ctx1.infixr.(:::)
@@ -43,6 +44,7 @@ data DriverMessages
   | RunREPL
   | RunDebug
 
+-- The repl has three commands, build a file normall, build a file in debug mode, or run the REPL
 commands : Commands
 commands =
   MkCommand () Void "repl" "Run the repl" :::
@@ -50,42 +52,60 @@ commands =
   , MkCommand String String "debug" "Expect a string inline and returns its evaluation, also print the output of each compiler phase"
   ]
 
-Str2 : API
-Str2 = Twice String
+StringAPI : API
+StringAPI = Through String
 
+-- The Driver's API is one of:
+-- - Running the REPL forever
+-- - Running the compiler by providing a file name and obtaining the output
+-- - Runnnig the copmiler by providing an expression inline and obtaining the output
 DriverAPI : API
-DriverAPI = (() :- Void) + (Str2 + Str2)
+DriverAPI = Forever  -- Running the REPL forever
+          + (StringAPI  -- Running the compiler with a file
+          + StringAPI)  -- Running the compiler with an expression
 
+-- The command-line interface reads flags and converts them into one of the messages the driver expects
 cmdParser : CLI =&> All.Maybe DriverAPI
 cmdParser = genCLI' commands
 
+-- Run the compiler using the input string as an expression and print the result as a string
 partial
-compilerCostate : Morphism.Costate Str2
+compilerCostate : Morphism.Costate StringAPI
 compilerCostate = costate compilerPrint
 
+-- Read input commands from the command line and print them out continuously
 partial
-readFileForCompiler : Effect.Costate IO IO Str2
+replCostate : Effect.Costate IO IO Forever
+replCostate = Effect.forever' {m = IO} (readLinePrint `compose` pure compilerCostate)
+
+-- Read the input string as
+partial
+readFileForCompiler : Effect.Costate IO IO StringAPI
 readFileForCompiler = readFile `compose` handleError
   where
   printFSError : FileError -> String
   printFSError err = "filesystem error: \{show err}"
 
-  handleError : FSError + Str2 -[IO]> End
-  handleError = Effect.choice {c1 = FSError, c3 = Str2, c2 = End, c4 = End}
+  -- Print the errors in STDOut and end the process
+  handleError : FSError + StringAPI -[IO]> End
+  handleError = Effect.choice {c1 = FSError, c3 = StringAPI, c2 = End, c4 = End}
                     (exitMessage printFSError) (pure compilerCostate) `compose` dia
 
+-- run the driver using the previouly defined runners, one for each endpoint
 partial
-replCostate : Costate (() :- Void)
-replCostate = System.forever replInteraction
-
 driverCostate : Effect.Costate IO IO DriverAPI
-driverCostate = choice {c1 = () :- Void, c2 = End, c4 = End, c3 = Str2 + Str2}
-                       (pure replCostate)
-                       (choice {c1 = Str2, c2 = End, c4 = End, c3 = Str2} ?what ?wue `compose` dia)
+driverCostate = choice {c1 = () :- Void, c2 = End, c4 = End, c3 = StringAPI + StringAPI}
+                       replCostate
+                       (choice {c1 = StringAPI, c2 = End, c4 = End, c3 = StringAPI} ?what ?wue `compose` dia)
                     `compose` dia
 
-compilerFrontend : CLI -[IO]> End
-compilerFrontend = pure cmdParser `compose` ?compilerFrontend_rhs
+handleParseError : End -[IO]> End
+handleParseError = costate1 (const (putStrLn "Could not parse command"))
 
+partial
+compilerFrontend : CLI -[IO]> End
+compilerFrontend = pure cmdParser `compose` Maybe.All.maybe {a = End, b = DriverAPI} handleParseError driverCostate
+
+partial
 main : IO ()
 main = Effect.cli {io = IO} compilerFrontend
