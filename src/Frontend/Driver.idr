@@ -36,6 +36,8 @@ import Stellar.API.Continuation.Effect
 import Stellar.API.Continuation.Effect.Maybe
 import Stellar.API.Continuation.Effect.System
 
+import Data.String.Parser
+
 %hide Ctxs.Ctx1.infixr.(:::)
 %default total
 
@@ -44,12 +46,16 @@ data DriverMessages
   | RunREPL
   | RunDebug
 
+noParse : Parser ()
+noParse = pure ()
+
 -- The repl has three commands, build a file normall, build a file in debug mode, or run the REPL
+covering
 commands : Commands
 commands =
-  MkCommand () Void "repl" "Run the repl" :::
-  [ MkCommand String String "build" "Expect a string inline and returns its evaluation"
-  , MkCommand String String "debug" "Expect a string inline and returns its evaluation, also print the output of each compiler phase"
+  toCmd (MkFlagCommand @{noParse} () Void (MkFlag "repl") "Run the REPL") :::
+  [ toCmd $ MkFlagCommand @{parseString} String String (MkFlag "build") "Expect a string inline and returns its evaluation"
+  , toCmd $ MkFlagCommand @{parseString} String String (MkFlag "debug") "Expect a string inline and returns its evaluation, also print the output of each compiler phase"
   ]
 
 StringAPI : API
@@ -65,6 +71,7 @@ DriverAPI = Forever  -- Running the REPL forever
           + StringAPI)  -- Running the compiler with an expression
 
 -- The command-line interface reads flags and converts them into one of the messages the driver expects
+covering
 cmdParser : CLI =&> All.Maybe DriverAPI
 cmdParser = genCLI' commands
 
@@ -96,7 +103,7 @@ partial
 driverCostate : Effect.Costate IO IO DriverAPI
 driverCostate = choice {c1 = () :- Void, c2 = End, c4 = End, c3 = StringAPI + StringAPI}
                        replCostate
-                       (choice {c1 = StringAPI, c2 = End, c4 = End, c3 = StringAPI} ?what ?wue `compose` dia)
+                       (choice {c1 = StringAPI, c2 = End, c4 = End, c3 = StringAPI} readFileForCompiler (pure compilerCostate) `compose` dia)
                     `compose` dia
 
 handleParseError : End -[IO]> End
