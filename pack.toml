@@ -18,7 +18,7 @@ ipkg   = "pipelines.ipkg"
 [custom.all.stellar-api]
 type   = "git"
 url    = "https://gitlab.com/avidela/stellar/"
-commit = "e15dd705869cbf34def810be076db49c3eb20ae0"
+commit = "3b0467efefb0081ff2eed840a8e002f1397de557"
 ipkg   = "api/stellar-api.ipkg"
 
 # [custom.all.algdata]

@@ -54,8 +54,8 @@ covering
 commands : Commands
 commands =
   toCmd (MkFlagCommand @{noParse} () Void (MkFlag "repl") "Run the REPL") :::
-  [ toCmd $ MkFlagCommand @{parseString} String String (MkFlag "build") "Expect a string inline and returns its evaluation"
-  , toCmd $ MkFlagCommand @{parseString} String String (MkFlag "debug") "Expect a string inline and returns its evaluation, also print the output of each compiler phase"
+  [ toCmd $ MkFlagCommand @{parseString} String String (MkFlag "build") "Compile the given file"
+  , toCmd $ MkFlagCommand @{parseString} String String (MkFlag "exec") "execute the given expression"
   ]
 
 StringAPI : API
