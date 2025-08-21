@@ -12,6 +12,17 @@ ipkg = "test.ipkg"
 [custom.all.pipelines]
 type   = "git"
 url    = "https://gitlab.com/glaive-research/pipelines.git"
-commit = "main"
+commit = "da05824b6d5f345672a6bfa448abbefc789346cd"
 ipkg   = "pipelines.ipkg"
 
+[custom.all.stellar-api]
+type   = "git"
+url    = "https://gitlab.com/avidela/stellar/"
+commit = "3b0467efefb0081ff2eed840a8e002f1397de557"
+ipkg   = "api/stellar-api.ipkg"
+
+# [custom.all.algdata]
+# type   = "git"
+# url    = "https://gitlab.com/avidela/algebraic-data/"
+# commit = "f33b6a18183785e8667e0a6dfba8b2c575f56082"
+# ipkg   = "algdata.ipkg"
